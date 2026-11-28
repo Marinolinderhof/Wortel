@@ -1956,13 +1956,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         BrowserTabs.shared.page(for: id).toggleInspector()
     }
 
-    /// ⌘+ / ⌘- / ⌘0 with the keyboard in a browser's page zoom the page. The
+    /// ⌘+ / ⌘- / ⌘0 with the keyboard in a browser's page zoom the page, and
+    /// with a file in front size the previews, as in a preview window. The
     /// same selectors a terminal answers for its font size: the responder
     /// chain reaches a focused terminal first, and gets here only when there
-    /// is none.
-    @objc func increaseFontSize(_ sender: Any?) { keyboardBrowserPage?.zoom(by: 1) }
-    @objc func decreaseFontSize(_ sender: Any?) { keyboardBrowserPage?.zoom(by: -1) }
-    @objc func resetFontSize(_ sender: Any?) { keyboardBrowserPage?.zoom(by: 0) }
+    /// is none. A file tab had none of it until 2026-11-27: a PDF there could
+    /// not be zoomed (owner's report), nor any file's text.
+    @objc func increaseFontSize(_ sender: Any?) { zoom(by: 1) }
+    @objc func decreaseFontSize(_ sender: Any?) { zoom(by: -1) }
+    @objc func resetFontSize(_ sender: Any?) { zoom(by: 0) }
+
+    private func zoom(by step: Int) {
+        if let page = keyboardBrowserPage { return page.zoom(by: step) }
+        guard frontFileTab != nil else { return }
+        switch step {
+        case 1: previewTabs.settings.increase()
+        case -1: previewTabs.settings.decrease()
+        default: previewTabs.settings.reset()
+        }
+    }
+
+    /// The file tab in front, as find picks one: of the area you're in,
+    /// then the column, the main area and the strip. Nil when a browser is
+    /// in front of it there.
+    private var frontFileTab: String? {
+        for tab in frontRegions.compactMap({ gitPanel.activeTab(in: $0) }) {
+            if let path = tab.filePath { return path }
+            if tab.browserID != nil { return nil }
+        }
+        return nil
+    }
 
     /// ⌘/: the shortcut list, on the site because that is the one copy that
     /// is kept.
@@ -2600,7 +2623,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if menuItem.action == #selector(increaseFontSize(_:))
             || menuItem.action == #selector(decreaseFontSize(_:))
             || menuItem.action == #selector(resetFontSize(_:)) {
-            return keyboardBrowserPage != nil
+            return keyboardBrowserPage != nil || frontFileTab != nil
         }
         if menuItem.action == #selector(reopenClosedTab(_:)) {
             return gitPanel.canReopenClosedTab

@@ -390,10 +390,14 @@ does switching a file between Diff, Source and Rendered.
 |---|---|---|
 | Find in the file tab in front | ⌘F | everyone |
 | Next / previous match | ⌘G / ⇧⌘G (also Return) | everyone |
+| Bigger / smaller / actual size (text, and a PDF's pages) | ⌘+ / ⌘- / ⌘0 | Preview, Safari |
 | Open a file or server in the other place, this once | ⌥-click | |
 
 With a file and a page both showing, ⌘F takes the one in the area you're in.
-With neither showing, ⌘F is left to the terminal.
+With neither showing, ⌘F is left to the terminal. ⌘+ goes to the terminal
+when it has the keyboard, to a page when the page has it, and otherwise
+sizes the previews when a file is in front, every preview at once, as in a
+preview window (until 2026-11-27 it did nothing in a file tab).
 
 A file opens beside your terminal's tab, and a browser in the split beside
 your work, where Changes, History and Files open. Every time: Wortel no
