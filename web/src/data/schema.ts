@@ -62,7 +62,7 @@ export function homeSchema(LATEST: Release | null) {
       'Resumes agents that were still running at quit',
       'Built-in git panel: working-tree changes, commit history with a branch graph, and diffs',
       'Project file tree with drag-to-terminal path insertion',
-      'Preview windows for source, diffs, rendered Markdown and Quick Look',
+      'Preview windows for source, diffs, rendered Markdown, images, PDFs and Quick Look',
       `Mark-up on any preview or page, copied as a note an agent can read${betaNote(HOME.markup)}`,
       'A bundled wortel command that scripts the app over a socket, with no installer',
       'Almost nothing to configure: five settings and no dotfile',

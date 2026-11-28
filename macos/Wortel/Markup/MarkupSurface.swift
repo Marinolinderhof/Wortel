@@ -130,6 +130,17 @@ struct MarkupWhole {
     /// What is behind it where it draws nothing.
     var background = CGColor(gray: 1, alpha: 1)
 
+    /// Where a mark is in what it was made on, where that is not the
+    /// whole: a PDF's marks are on pages laid one under the other for the
+    /// picture, and the details name each one's page and its box on it.
+    struct Own {
+        /// The page, from 1.
+        var page: Int
+        /// The mark's box on that page, in its points from its top-left.
+        var bounds: CGRect
+    }
+    var own: [Int: Own] = [:]
+
     init(draw: @escaping @Sendable (CGContext) -> Void, size: CGSize, visible: CGRect,
          placements: [Int: MarkPlacement]) {
         source = .draw(draw)

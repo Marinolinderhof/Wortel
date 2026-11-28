@@ -28,17 +28,38 @@ final class PreviewFind {
     /// own, counted 0, 1, 2: `focusedLine` is the index of the one to show.
     /// Set by that preview's view, which may be made again; the lines are
     /// not searched while it is set.
-    @ObservationIgnored var searcher: ((String) -> Void)? {
+    @ObservationIgnored private(set) var searcher: ((String) -> Void)? {
         didSet { if searcher != nil { lines = [] } }
     }
+    /// Whose `searcher` it is: the view that set it last, which is the one
+    /// to let go of it when it is taken down, and no other.
+    @ObservationIgnored private weak var searcherOwner: AnyObject?
 
-    /// How many matches a searching preview found for `query`. One for a
-    /// query typed over since is dropped: its search was overtaken.
-    func found(_ count: Int, for query: String) {
+    /// `owner` searches what this find looks for, from now on.
+    func search(by owner: AnyObject, _ searcher: @escaping (String) -> Void) {
+        searcherOwner = owner
+        self.searcher = searcher
+    }
+
+    /// `owner` is gone: its matches with it, unless another took over.
+    func stopSearching(by owner: AnyObject) {
+        guard searcherOwner === owner else { return }
+        searcher = nil
+        searcherOwner = nil
+    }
+
+    /// The count stopped at the most a searching preview counts.
+    private(set) var hasMore = false
+
+    /// How many matches a searching preview found for `query`, and whether
+    /// it stopped counting there. One for a query typed over since is
+    /// dropped: its search was overtaken.
+    func found(_ count: Int, for query: String, more: Bool = false) {
         guard searcher != nil, query == self.query else { return }
         matches = Array(0..<count)
         current = min(current, max(0, count - 1))
         isSearching = false
+        hasMore = more
     }
 
     /// The line the table should scroll to and select, or nil when there's
@@ -53,7 +74,7 @@ final class PreviewFind {
 
     var summary: String {
         if query.isEmpty || isSearching { return "" }
-        return matches.isEmpty ? "No matches" : "\(current + 1) of \(matches.count)"
+        return matches.isEmpty ? "No matches" : "\(current + 1) of \(matches.count)\(hasMore ? "+" : "")"
     }
 
     /// The content changed under the search — a mode switch, or the file being
@@ -87,6 +108,7 @@ final class PreviewFind {
         if let searcher {
             // Until the preview answers, nothing is counted for this query.
             matches = []
+            hasMore = false
             if query.isEmpty { current = 0 }
             isSearching = !query.isEmpty
             searcher(query)

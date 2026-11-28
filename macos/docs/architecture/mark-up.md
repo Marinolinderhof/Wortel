@@ -488,21 +488,34 @@ times the previews' type size over its default, so ⌘+ and ⌘− zoom it with
 every other preview. A pinch zooms too, and is kept through a rebuild
 until the width changes. It reads the file whole off the main thread and
 never maps it: the next build truncates it. A read that is no PDF leaves
-the last good one on screen; a first read that is none (locked, damaged)
-goes to Quick Look, which can ask for a password. Rebuilt, it opens on
-the page and the point on it that were at the top of the view, and the
-same goes for a tab made again: the page and how far down it are noted
-in the document's `visibleLine` and `visibleOffset`, which are a line
-and a distance for every other preview. A `path.pdf:3` ⌘-clicked in a
-terminal opens on page 3. ⌘F searches the PDF's words in a document of
-its own off the main thread (300 pages took half a second on the main
-thread, a stall at every key), marks every match on the pages as Preview
-does, and steps through them (`PreviewFind.searcher`, `found`). A link
-in it goes where `PDFLink` says, never where PDFKit would send it: PDFKit
-opens any link with `NSWorkspace`, and a PDF's link to a `.command` ran
-it (found in review, 2026-11-27). A web address goes to the browser, as
-from rendered Markdown, a file is shown in the Finder, and another app's
-scheme does nothing.
+the last good one on screen, or, for a first read, waits for the next
+write: pdfTeX writes the catalog last, and a truncated PDF opened at no
+cut point (measured in review, 2026-11-27). Quick Look, which can ask
+for a password, takes a PDF that is locked, a file named `.pdf` that is
+no PDF (a Git LFS pointer), and one that says it is a PDF and has not
+opened 2 seconds on (`PDFPreviewCoordinator.patience`); a new write
+tries again (`PreviewDocument.pdfUnreadable`), and there is no Mark Up
+or ⌘F over Quick Look. Rebuilt, it opens on the page and the point on
+it that were at the top of the view, and across it when zoomed wider
+than the view; a tab made again opens on the page and how far down it,
+noted in the document's `visibleLine` and `visibleOffset`, which are a
+line and a distance for every other preview. A `path.pdf:3` ⌘-clicked in
+a terminal opens on page 3, without the mode switch a diff makes for a
+line (which ended mark-up). ⌘F searches the PDF's words off the main
+thread (300 pages took half a second on the main thread, a stall at
+every key): a pause in typing first (120 ms), the file parsed once a
+version on a queue of its own, one match after another up to 2,000
+("1 of 2000+"), and a search overtaken by the next key stops where it
+is. Five keys each parsing and searching a 1,000-page PDF held 4 GB at
+once (measured in review, 2026-11-27). It marks every match on the
+pages as Preview does and steps through them (`PreviewFind.search(by:)`,
+`found`); found again after a rebuild, the matches are marked and the
+reader is not moved. A link in it goes where `PDFLink` says, never where
+PDFKit would send it: PDFKit opens any link with `NSWorkspace`, and a
+PDF's link to a `.command` ran it (found in review, 2026-11-27). A web
+address goes to the browser, as from rendered Markdown, a file is shown
+in the Finder, and another app's scheme does nothing. Over a browser
+tab, a link does what a link on the page does (below).
 
 **Over a browser tab on a PDF** (`BrowserPage.pdf`), the page is covered
 with the same preview, as Page · Source covers a page with its file.
@@ -512,15 +525,30 @@ scripts (measured 2026-11-27, macOS 27.0.1): the whole PDF is one
 and nothing public gives the app its bytes. Mark-up over it tied every
 mark to the `<embed>`, and the marks stayed where they were drawn while
 the PDF scrolled under them. A `file:` PDF is read where it is, and
-followed as it is rewritten. A PDF from a server is fetched once more,
-with the page's cookies (matched to the address by hand, `sent`), into
-`…/Caches/<bundle id>/PDF/` (`BrowserPDF`), stopped at 256 MB as the
-bytes arrive,
-each time the page loads it, and only when what comes back is a PDF; the
-note names the page's address. One that cannot be fetched (a POST, a
-session the cookies do not carry) is WebKit's to show and has no Mark Up.
-The cover goes when the page goes elsewhere, and a fragment (`#page=3`)
-is not elsewhere.
+followed as it is rewritten. A PDF from a server is fetched once more
+by the tab's own web view, as a download nobody sees
+(`BrowserPDF.download`, `WKWebView.startDownload`): the page's cookies as
+WebKit scopes them, its redirects, and its exemption from App Transport
+Security. The first version used the app's `URLSession`, which ATS
+stopped for any plain-http host but `localhost` (`shop.test` failed
+before a request went out), which sent a cookie of `example.com` to its
+subdomains, and which carried the cookies through a redirect to another
+host (all found in review, 2026-11-27). It goes into
+`…/Caches/<bundle id>/PDF/`, each time the page loads it, only when
+what comes back is a PDF, refused at once when the server says it is
+over 256 MB and cancelled when more arrives, and moved over the file in
+one step. The note names the page's address. A PDF a POST made, or one
+that cannot be fetched, is WebKit's to show and has no Mark Up; a failed
+fetch takes an old cover away, so a newer page is not hidden behind it.
+The cover goes when the page goes elsewhere, and a fragment is not
+elsewhere: one that names a page (`#page=40`) opens the cover there.
+While covered, the web view takes no keyboard (`isCovered`, for Page ·
+Source too): keys typed to the hidden page went to WebKit, and ⌘[ was
+then Back, which took the cover and its note away (found in review). A
+link in the PDF loads in the tab, where its sign-in is, and another
+app's link is asked about, as on the page. Files are swept at launch
+and when a tab makes one, by name, skipping those tabs hold, once an
+hour old.
 
 ## Off, something changes, on again
 
@@ -1167,6 +1195,13 @@ looked at.
   is lost when they were changed.
 - A PDF in a frame of a page, not the page itself, is WebKit's, and is
   marked up as the page's one element.
+- A PDF with turned pages (`/Rotate 90`) keeps its page through a
+  rebuild, not its place down the page.
+- A browser tab's PDF from a server is covered once it is fetched again:
+  read in WebKit's view meanwhile, the cover opens on page 1 (or the page
+  the address names). WebKit's scroll in its PDF is not the app's to read.
+- The same PDF in two windows has one find between them, as a file has:
+  the matches are marked in the window that searched last.
 - In a file, a mark does not follow a code block or a wide table scrolled
   sideways inside a Markdown document, and a paragraph rewrapped by a
   narrower window moves under its mark.

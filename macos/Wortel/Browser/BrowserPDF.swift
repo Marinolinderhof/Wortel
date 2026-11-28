@@ -5,15 +5,16 @@ import WebKit
 /// can show it as a file tab shows one (`BrowserPage.pdf`).
 ///
 /// WebKit shows the PDF with its own plugin and gives the app no way to its
-/// bytes but private calls, so it is fetched once more: from the address
-/// the page loaded, with the page's own cookies, and only when what comes
-/// back is a PDF. A PDF that only a POST or a session the cookies do not
-/// carry would give back stays WebKit's to show, and is not marked up.
+/// bytes but private calls, so the tab's web view fetches it once more, as
+/// a download of its own (`download`): from the address the page loaded,
+/// and only when what comes back is a PDF. A PDF a POST made stays
+/// WebKit's to show, and is not marked up.
 ///
 /// The files are in `…/Caches/<bundle id>/PDF/`, one per tab, written again
 /// each time the page loads its PDF, and removed when the tab leaves it
-/// or closes. One left by an app that quit is removed by the next sweep,
-/// which skips the files tabs are showing.
+/// or closes. One left by an app that quit is removed by the next sweep
+/// (at launch, and whenever a tab makes a file), which skips the files
+/// tabs are showing and any touched in the last hour.
 enum BrowserPDF {
     /// The largest PDF fetched: past this, WebKit shows it alone.
     static let largest = 256 * 1024 * 1024
@@ -39,6 +40,16 @@ enum BrowserPDF {
         return bare(a) == bare(b)
     }
 
+    /// The page a PDF's address opens on (`#page=40`), as browsers read it.
+    static func page(in address: URL) -> Int? {
+        guard let fragment = address.fragment else { return nil }
+        for part in fragment.split(separator: "&") {
+            let pair = part.split(separator: "=", maxSplits: 1)
+            if pair.count == 2, pair[0].lowercased() == "page", let page = Int(pair[1]), page >= 1 { return page }
+        }
+        return nil
+    }
+
     /// A file for one tab's PDF. Making one is also when files no tab holds
     /// any more are swept: an app left running for weeks has no launch.
     @MainActor
@@ -58,152 +69,130 @@ enum BrowserPDF {
 
     /// Remove every file here no tab holds, untouched for an hour: one an
     /// app that quit left behind. Only `.pdf` files directly in the folder,
-    /// which are all this ever writes.
+    /// and the `.part` files of downloads cut short, which are all this
+    /// ever writes.
     nonisolated static func sweep(keeping: Set<String>, now: Date = Date(), in folder: URL = folder) {
         let files = FileManager.default
         guard let names = try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])
         else { return }
-        for file in names where file.pathExtension == "pdf" && !keeping.contains(file.lastPathComponent) {
+        for file in names where ["pdf", "part"].contains(file.pathExtension)
+            && !keeping.contains(file.lastPathComponent) {
             let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
             guard let modified, now.timeIntervalSince(modified) > 60 * 60 else { continue }
             try? files.removeItem(at: file)
         }
     }
 
-    /// The PDF at `address`, with `cookies` as the page has them, or nil
-    /// for anything that is not one.
-    /// `configure` and `most` are for the tests, which answer for the
-    /// server.
-    static func fetch(_ address: URL, cookies: [HTTPCookie], most: Int = largest,
-                      configure: (URLSessionConfiguration) -> Void = { _ in }) async -> Data? {
-        guard let scheme = address.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }
-        let configuration = URLSessionConfiguration.ephemeral
-        configure(configuration)
-        configuration.timeoutIntervalForRequest = 30
-        configuration.timeoutIntervalForResource = 120
-        configuration.httpCookieStorage = nil
-        var request = URLRequest(url: address)
-        request.httpShouldHandleCookies = false
-        for (field, value) in HTTPCookie.requestHeaderFields(with: sent(cookies, to: address)) {
-            request.setValue(value, forHTTPHeaderField: field)
-        }
-        guard let (data, response) = await Capped.load(request, configuration: configuration, most: most),
-              let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-              http.mimeType?.lowercased() == "application/pdf",
-              // A PDF says so in its first kilobyte, whatever the server says.
-              data.prefix(1024).range(of: Data("%PDF-".utf8)) != nil
-        else { return nil }
-        return data
-    }
-
-    /// A load that stops at `most` bytes: refused at once when the server
-    /// says it is larger, and cancelled when more than that arrives. Not a
-    /// load read whole and measured after, which holds all of whatever a
-    /// server sends (found in review, 2026-11-27).
-    private final class Capped: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-        // Touched only on the session's delegate queue, one call at a time.
-        private let most: Int
-        private var data = Data()
-        private var response: URLResponse?
-        private var finish: ((Data, URLResponse)?) -> Void
-
-        private init(most: Int, finish: @escaping ((Data, URLResponse)?) -> Void) {
-            self.most = most
-            self.finish = finish
-        }
-
-        static func load(_ request: URLRequest, configuration: URLSessionConfiguration,
-                         most: Int) async -> (Data, URLResponse)? {
-            let queue = OperationQueue()
-            queue.maxConcurrentOperationCount = 1
-            let running = Running()
-            return await withTaskCancellationHandler {
-                await withCheckedContinuation { continuation in
-                    let capped = Capped(most: most) { continuation.resume(returning: $0) }
-                    let session = URLSession(configuration: configuration, delegate: capped, delegateQueue: queue)
-                    let task = session.dataTask(with: request)
-                    running.start(task)
-                    session.finishTasksAndInvalidate()
+    /// Fetch the PDF at `address` into `file` through `webView`'s own
+    /// networking, as a download the person never sees: the page's
+    /// cookies as WebKit scopes them, its redirects, its user agent, and
+    /// the exemptions WebKit has from App Transport Security that the
+    /// app's own `URLSession` does not (a plain-http `shop.test` failed
+    /// there before any request, -1022; found in review, 2026-11-27).
+    /// Only a PDF is kept: refused at once when the server says it is
+    /// something else or larger than `most`, cancelled when more than
+    /// that arrives, and written over `file` in one move, so its preview
+    /// never reads half of one. False for anything else.
+    @MainActor
+    static func download(_ address: URL, in webView: WKWebView, to file: URL, most: Int = largest) async -> Bool {
+        // A server's only: a `file:` PDF is read where it is, and WebKit's
+        // network process may not read a file the page was not given.
+        guard let scheme = address.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return false }
+        let fetch = Fetch(file: file, most: most)
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                fetch.finish = { continuation.resume(returning: $0) }
+                webView.startDownload(using: URLRequest(url: address)) { download in
+                    fetch.start(download)
                 }
-            } onCancel: { running.cancel() }
-        }
-
-        /// The task, for a cancel that may come from any thread, before it
-        /// starts or after.
-        private final class Running: @unchecked Sendable {
-            private let lock = NSLock()
-            private var task: URLSessionDataTask?
-            private var cancelled = false
-
-            func start(_ task: URLSessionDataTask) {
-                lock.lock()
-                self.task = task
-                let cancelled = cancelled
-                lock.unlock()
-                if cancelled { task.cancel() } else { task.resume() }
             }
-
-            func cancel() {
-                lock.lock()
-                cancelled = true
-                let task = task
-                lock.unlock()
-                task?.cancel()
-            }
-        }
-
-        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
-                        completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
-            if response.expectedContentLength > Int64(most) { return completionHandler(.cancel) }
-            self.response = response
-            completionHandler(.allow)
-        }
-
-        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-            self.data.append(data)
-            if self.data.count > most {
-                self.data = Data()
-                dataTask.cancel()
-            }
-        }
-
-        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-            let answer = error == nil ? response.map { (data, $0) } : nil
-            let finish = self.finish
-            self.finish = { _ in }
-            finish(answer)
+        } onCancel: {
+            Task { @MainActor in fetch.cancel() }
         }
     }
 
-    /// The page's cookies a browser would send to `address`, and no others:
-    /// by domain, path, whether it is https, and not run out. Matched here:
-    /// a cookie storage made for one request kept nothing (2026-11-27).
-    static func sent(_ cookies: [HTTPCookie], to address: URL, now: Date = Date()) -> [HTTPCookie] {
-        guard let host = address.host()?.lowercased() else { return [] }
-        let path = address.path.isEmpty ? "/" : address.path
-        let secure = address.scheme?.lowercased() == "https"
-        return cookies.filter { cookie in
-            if let expires = cookie.expiresDate, expires < now { return false }
-            if cookie.isSecure, !secure { return false }
-            var domain = cookie.domain.lowercased()
-            let anySub = domain.hasPrefix(".")
-            if anySub { domain.removeFirst() }
-            guard host == domain || (host.hasSuffix("." + domain)) else { return false }
-            let prefix = cookie.path.isEmpty ? "/" : cookie.path
-            guard path == prefix || path.hasPrefix(prefix.hasSuffix("/") ? prefix : prefix + "/") else { return false }
-            return true
-        }
-    }
+    /// One download, from its answer to its file. Main actor throughout:
+    /// WebKit calls its delegate there.
+    @MainActor
+    private final class Fetch: NSObject, WKDownloadDelegate {
+        let file: URL
+        let most: Int
+        var finish: ((Bool) -> Void)?
+        private var download: WKDownload?
+        private var part: URL?
+        private var watch: NSKeyValueObservation?
+        private var cancelled = false
+        /// Kept until it finishes: a download holds its delegate weakly.
+        private static var running: Set<Fetch> = []
 
-    /// Write a fetched PDF, whole or not at all: its preview watches the
-    /// file, and must never read half of one.
-    static func write(_ data: Data, to file: URL) -> Bool {
-        do {
-            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try data.write(to: file, options: .atomic)
-            return true
-        } catch {
-            return false
+        init(file: URL, most: Int) {
+            self.file = file
+            self.most = most
+        }
+
+        func start(_ download: WKDownload) {
+            Self.running.insert(self)
+            self.download = download
+            download.delegate = self
+            if cancelled { download.cancel { _ in } }
+            watch = download.progress.observe(\.completedUnitCount) { [weak self] progress, _ in
+                let done = progress.completedUnitCount
+                Task { @MainActor in
+                    guard let self, done > Int64(self.most) else { return }
+                    _ = await self.download?.cancel()
+                }
+            }
+        }
+
+        func cancel() {
+            cancelled = true
+            download?.cancel { _ in }
+        }
+
+        private func end(_ kept: Bool) {
+            watch = nil
+            if !kept, let part { try? FileManager.default.removeItem(at: part) }
+            let finish = finish
+            self.finish = nil
+            finish?(kept)
+            Self.running.remove(self)
+        }
+
+        func download(_ download: WKDownload, decideDestinationUsing response: URLResponse,
+                      suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 200
+            guard !cancelled, (200..<300).contains(status), response.mimeType?.lowercased() == "application/pdf",
+                  response.expectedContentLength <= Int64(most) else { return completionHandler(nil) }
+            let folder = file.deletingLastPathComponent()
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            // WebKit refuses a destination that exists.
+            let part = folder.appendingPathComponent("\(UUID().uuidString).part")
+            self.part = part
+            completionHandler(part)
+        }
+
+        func download(_ download: WKDownload, willPerformHTTPRedirection response: HTTPURLResponse,
+                      newRequest request: URLRequest, decisionHandler: @escaping (WKDownload.RedirectPolicy) -> Void) {
+            // As the page's own load followed it: WebKit gives each host
+            // only its own cookies.
+            decisionHandler(.allow)
+        }
+
+        func downloadDidFinish(_ download: WKDownload) {
+            guard let part, let handle = try? FileHandle(forReadingFrom: part) else { return end(false) }
+            let head = (try? handle.read(upToCount: 1024)) ?? Data()
+            try? handle.close()
+            let size = (try? part.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? .max
+            // A PDF says so in its first kilobyte, whatever the server says.
+            guard head.range(of: Data("%PDF-".utf8)) != nil, size <= most else { return end(false) }
+            // One move over the file its preview watches.
+            guard rename(part.path, file.path) == 0 else { return end(false) }
+            self.part = nil
+            end(true)
+        }
+
+        func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+            end(false)
         }
     }
 }

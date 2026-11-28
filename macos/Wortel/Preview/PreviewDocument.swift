@@ -100,7 +100,10 @@ final class PreviewDocument {
     /// way to the file. Rendered Markdown stays rendered and lands on the
     /// block holding the line, which is the same place, readable.
     func reveal(line: Int) {
-        if mode == .diff, availableModes.contains(.source) { mode = .source }
+        // A PDF is one view in every mode, and a mode switch ends its
+        // mark-up: `report.pdf:3` is its page 3 (found in review,
+        // 2026-11-27).
+        if mode == .diff, !isPDF, availableModes.contains(.source) { mode = .source }
         // Also the place a view built from now on opens at: the tab copies
         // its last place into the anchor when it is built.
         visibleLine = line
@@ -170,11 +173,17 @@ final class PreviewDocument {
     /// A PDF: drawn by `PDFPreview`, whatever mode the window was opened in.
     var isPDF: Bool { PreviewMode.isPDF(url) }
 
+    /// A PDF that PDFKit will not open (locked, damaged, or no PDF at all),
+    /// shown by Quick Look: nothing to search or mark up there. Set by
+    /// `PDFPreview`, and cleared when the file is written again, which may
+    /// be the build that finishes it.
+    var pdfUnreadable = false
+
     /// Whether ⌘F has something to search here: the lines of Source and
     /// Diff, or a PDF's text. Not rendered Markdown, an image or anything
     /// Quick Look shows.
     var isSearchable: Bool {
-        if isPDF { return true }
+        if isPDF { return !pdfUnreadable }
         return mode != .rendered && !isBinary
     }
 
@@ -270,6 +279,7 @@ final class PreviewDocument {
             lastModified = modified
             isMissing = false
             isBinary = true
+            if pdfUnreadable { pdfUnreadable = false }
             sourceLines = []
             sourceHighlights = [:]
         case .text(let lines, let markdown, let modified, let truncated):

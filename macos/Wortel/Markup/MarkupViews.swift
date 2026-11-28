@@ -1,7 +1,7 @@
 import AppKit
 import PDFKit
 
-// Mark-up over a file: what its three adapters share. Where they find the
+// Mark-up over a file: what its adapters share. Where they find the
 // views a file is drawn with, how they hear one of those views move, and
 // what the two that lie over a scroll view ask of it.
 

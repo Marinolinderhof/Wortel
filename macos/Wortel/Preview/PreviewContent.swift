@@ -18,6 +18,9 @@ struct PreviewContent: View {
     var onOpenFile: ((URL) -> Void)?
     /// Mark-up over this preview (`Wortel/Markup/`), beside its find.
     var markup: MarkupSession?
+    /// Where a link in a PDF goes: nil for a file's own rule (`PDFLink`).
+    /// A browser tab's PDF follows its links in the tab.
+    var onPDFLink: ((URL) -> Void)?
     @FocusState private var findFocused: Bool
     /// False for a tab kept built behind the one in front (`TabContent`).
     @Environment(\.isEnabled) private var isEnabled
@@ -30,7 +33,8 @@ struct PreviewContent: View {
                 // flashes up as an empty text file.
                 PDFPreview(document: document, zoom: settings.fontSize / PreviewSettings.defaultFontSize,
                            find: find, markup: markup?.views,
-                           isMarkingUp: markup.map { isEnabled && $0.isShown(over: document) } ?? false)
+                           isMarkingUp: markup.map { isEnabled && $0.isShown(over: document) } ?? false,
+                           onLink: onPDFLink)
             } else if document.isBinary {
                 // An image is shown as an image: at its own size, scaled down
                 // only when it doesn't fit. Quick Look scales *up* to fill the
@@ -69,7 +73,8 @@ struct PreviewContent: View {
         .onChange(of: document.mode) { _, _ in
             find.update(lines: searchableLines)
             // Another view of the file: the marks were on the one before.
-            markup?.end()
+            // Not for a PDF, which is the same view in every mode.
+            if !document.isPDF { markup?.end() }
         }
         .onChange(of: document.sourceLines.count) { _, _ in find.update(lines: searchableLines) }
         .onChange(of: document.diffLines.count) { _, _ in find.update(lines: searchableLines) }

@@ -20,7 +20,9 @@ import SwiftUI
 /// and so is a zoom. The file is read whole, off the main thread, and never
 /// mapped: a mapped file truncated by the next build faults the whole app
 /// (`PreviewDocument` says the same of text). A read that lands mid-write
-/// and is no PDF leaves the last good one on screen.
+/// and is no PDF leaves the last good one on screen, or waits for the next
+/// write: pdfTeX writes the catalog last, and a truncated PDF opens at no
+/// cut point (measured in review, 2026-11-27).
 struct PDFPreview: View {
     @Bindable var document: PreviewDocument
     /// ⌘+ and ⌘−, as the ratio of the previews' type size to its default.
@@ -30,20 +32,22 @@ struct PDFPreview: View {
     var markup: MarkupViews?
     /// The layer is over it: the page takes no pointer of its own.
     var isMarkingUp = false
-
-    /// Not a PDF PDFKit can open (locked, or damaged from the start): Quick
-    /// Look, which asks for a password and knows more damage than we do.
-    @State private var unreadable = false
+    /// Where a link clicked in it goes. Nil: `PDFLink`'s rule, a file tab's.
+    /// A browser tab's PDF follows its links in the tab.
+    var onLink: ((URL) -> Void)?
 
     var body: some View {
-        if unreadable {
+        // A PDF PDFKit will not open (locked, damaged, or no PDF at all):
+        // Quick Look, which asks for a password and knows more damage than
+        // we do. Until the file is written again.
+        if document.pdfUnreadable {
             QuickLook(url: document.url)
         } else {
             // The version read here, so the file read again is this view's
             // to hear, whoever holds it.
             PDFPreviewView(url: document.url, version: document.contentVersion, zoom: zoom, document: document, find: find,
                            focusedMatch: find.focusedLine, query: find.query, reveal: document.lineReveal,
-                           markup: markup, isMarkingUp: isMarkingUp, unreadable: $unreadable)
+                           markup: markup, isMarkingUp: isMarkingUp, onLink: onLink)
         }
     }
 }
@@ -61,7 +65,7 @@ private struct PDFPreviewView: NSViewRepresentable {
     let reveal: PreviewDocument.LineReveal?
     var markup: MarkupViews?
     var isMarkingUp: Bool
-    @Binding var unreadable: Bool
+    var onLink: ((URL) -> Void)?
 
     func makeCoordinator() -> PDFPreviewCoordinator { PDFPreviewCoordinator() }
 
@@ -72,7 +76,7 @@ private struct PDFPreviewView: NSViewRepresentable {
         coordinator.document = document
         coordinator.find = find
         coordinator.markup = markup
-        coordinator.onUnreadable = { unreadable = true }
+        coordinator.onLink = onLink
         coordinator.zoom = zoom
         view.delegate = coordinator
         // A tab made again opens where it was read: the page and how far
@@ -89,9 +93,10 @@ private struct PDFPreviewView: NSViewRepresentable {
         coordinator.document = document
         coordinator.find = find
         coordinator.markup = markup
+        coordinator.onLink = onLink
         view.isMarkingUp = isMarkingUp
         markup?.sign(pdf: view)
-        find.searcher = { [weak coordinator] in coordinator?.search($0) }
+        find.search(by: coordinator) { [weak coordinator] in coordinator?.search($0, scrolling: true) }
         if coordinator.loaded != version { coordinator.load(url, version: version) }
         if coordinator.zoom != zoom {
             coordinator.zoom = zoom
@@ -106,6 +111,8 @@ private struct PDFPreviewView: NSViewRepresentable {
 
     static func dismantleNSView(_ view: PreviewPDFView, coordinator: PDFPreviewCoordinator) {
         coordinator.stop()
+        // Its matches were in this view: the find is no longer its.
+        coordinator.find?.stopSearching(by: coordinator)
     }
 }
 
@@ -115,6 +122,10 @@ private struct PDFPreviewView: NSViewRepresentable {
 struct PDFPlace: Equatable {
     var page: Int
     var down: CGFloat
+    /// Where the view's left edge is across the page, in its points, when
+    /// it is zoomed wider than the view: a two-column paper read in its
+    /// right column stays there. Nil: the page's left edge.
+    var across: CGFloat?
 }
 
 /// PDFKit's view, with the pointer left alone while it is marked up: a
@@ -170,8 +181,14 @@ enum PDFLink: Equatable {
 
 @MainActor
 final class PDFPreviewCoordinator: NSObject, PDFViewDelegate {
-    /// A link clicked in the PDF: as `PDFLink` says, never PDFKit's way.
+    /// A link clicked in the PDF: where its preview says, or as `PDFLink`
+    /// says, never PDFKit's way.
     nonisolated func pdfViewWillClick(onLink sender: PDFView, with url: URL) {
+        MainActor.assumeIsolated { follow(url) }
+    }
+
+    private func follow(_ url: URL) {
+        if let onLink { return onLink(url) }
         switch PDFLink.decide(url) {
         case .web(let url): NSWorkspace.shared.open(url)
         case .reveal(let url):
@@ -188,7 +205,7 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate {
     weak var document: PreviewDocument?
     weak var find: PreviewFind?
     var markup: MarkupViews?
-    var onUnreadable: () -> Void = {}
+    var onLink: ((URL) -> Void)?
     var zoom: CGFloat = 1
     /// The version of the file on screen, or being read.
     private(set) var loaded: Int?
@@ -223,33 +240,59 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate {
         }
     }
 
+    /// How long a first read that looks like a PDF and does not open is
+    /// waited on for the write that finishes it, before Quick Look.
+    static let patience: TimeInterval = 2
+    private var giveUp: DispatchWorkItem?
+
     private func show(_ data: Data?) {
         guard let view else { return }
         guard let data, let pdf = PDFDocument(data: data), !pdf.isLocked, pdf.pageCount > 0 else {
-            // A read mid-write: the last good one stays. A first read that
-            // is no PDF at all is for Quick Look.
-            if view.document == nil { onUnreadable() }
+            // Mid-write, or not there: the last good one stays, or the next
+            // write is waited for.
+            guard view.document == nil, let data else { return }
+            let locked = PDFDocument(data: data)?.isLocked == true
+            let isPDF = data.prefix(1024).range(of: Data("%PDF-".utf8)) != nil
+            if locked || !isPDF { return unreadable() }
+            // Says it is a PDF and does not open: damaged, or a build
+            // caught halfway. Quick Look, unless the rest comes.
+            giveUp?.cancel()
+            let version = loaded
+            let wait = DispatchWorkItem { [weak self] in
+                guard let self, self.loaded == version, self.view?.document == nil else { return }
+                self.unreadable()
+            }
+            giveUp = wait
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.patience, execute: wait)
             return
         }
+        giveUp?.cancel()
         let first = view.document == nil
         let place = first ? pending : self.place()
         pending = nil
-        let zoomed = first ? nil : view.scaleFactor
+        // Zoomed by hand (a pinch), as against the fit for the pages it had.
+        let pinched = first ? nil : abs(view.scaleFactor - fitted) > 0.001 ? view.scaleFactor : nil
         self.data = data
+        searchable = nil
         if first { setUp(view) }
         view.document = pdf
         view.layoutDocumentView()
-        if let zoomed, abs(zoomed - fitted) > 0.001 {
-            // Zoomed by hand (a pinch): kept.
-            view.scaleFactor = zoomed
+        if let pinched {
+            view.scaleFactor = pinched
         } else {
             fit(keepingPlace: false)
         }
         watchScroll()
         if let place { go(to: place) }
         markup?.changed()
-        // The matches were in the old document.
-        if let find, !find.query.isEmpty { search(find.query) }
+        // The matches were in the old document: found again, where they are
+        // now, with the reader left where they were reading.
+        if let find, !find.query.isEmpty { search(find.query, scrolling: false) }
+    }
+
+    private func unreadable() {
+        // Not mid-update of a view: the flag changes what is drawn.
+        DispatchQueue.main.async { [weak self] in self?.document?.pdfUnreadable = true }
     }
 
     private func setUp(_ view: PreviewPDFView) {
@@ -285,6 +328,8 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate {
         if let scrolled { NotificationCenter.default.removeObserver(scrolled) }
         scrolled = nil
         reading += 1
+        giveUp?.cancel()
+        searchToken.next()
     }
 
     // MARK: - Size
@@ -323,7 +368,12 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate {
         guard let page = view.page(for: top, nearest: true) else { return nil }
         let inPage = view.convert(top, to: page)
         let box = page.bounds(for: view.displayBox)
-        return PDFPlace(page: pdf.index(for: page), down: max(box.maxY - inPage.y, 0))
+        // Across only when the page is wider than the view: otherwise
+        // PDFKit centres it, and there is no place across to keep.
+        let left = view.convert(CGPoint(x: view.bounds.minX, y: top.y), to: page)
+        let shown = view.convert(box, from: page)
+        let across = shown.width > view.bounds.width + 1 ? max(left.x, box.minX) : nil
+        return PDFPlace(page: pdf.index(for: page), down: max(box.maxY - inPage.y, 0), across: across)
     }
 
     func go(to place: PDFPlace) {
@@ -332,7 +382,7 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate {
         guard let page = pdf.page(at: index) else { return }
         let box = page.bounds(for: view.displayBox)
         let y = box.maxY - min(max(place.down, 0), box.height)
-        view.go(to: PDFDestination(page: page, at: CGPoint(x: box.minX, y: y)))
+        view.go(to: PDFDestination(page: page, at: CGPoint(x: place.across ?? box.minX, y: y)))
         noteTop()
     }
 
@@ -354,18 +404,41 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate {
     private var matches: [(page: Int, range: NSRange)] = []
     private var matchesQuery = ""
     private var shown: (query: String, match: Int?)?
-    private var searching = 0
 
     /// The most matches counted: a word found 9,000 times in a long PDF is
-    /// not stepped through one by one.
+    /// not stepped through one by one, and the search stops there.
     nonisolated static let mostMatches = 2000
+    /// How long typing rests before it is searched: a word typed is one
+    /// search, not one a letter.
+    static let typingPause: TimeInterval = 0.12
 
-    /// Search the file's text off the main thread, in a document of its
-    /// own: 300 pages took half a second on the main thread (measured
-    /// 2026-11-27), a stall at every key typed.
-    func search(_ query: String) {
-        searching += 1
-        let token = searching
+    /// The file parsed once for searching, on the search queue only. One
+    /// per version of the file: parsed anew for each key, five searches of
+    /// a 1,000-page PDF at once held 4 GB (measured in review, 2026-11-27).
+    private final class Searchable: @unchecked Sendable {
+        let document: PDFDocument?
+        init(_ data: Data) { document = PDFDocument(data: data) }
+    }
+    private var searchable: Searchable?
+    private static let searchQueue = DispatchQueue(label: "sh.wortel.pdf-search", qos: .userInitiated)
+
+    /// Which search counts: the newest. Read on the search queue between
+    /// matches, so a search overtaken stops where it is.
+    final class Token: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = 0
+        @discardableResult func next() -> Int { lock.withLock { value += 1; return value } }
+        func isCurrent(_ token: Int) -> Bool { lock.withLock { value == token } }
+    }
+    private let searchToken = Token()
+
+    /// Search the file's words off the main thread: 300 pages took half a
+    /// second on the main thread (measured 2026-11-27), a stall at every
+    /// key typed. `scrolling`: a query typed is shown; the same query found
+    /// again in a PDF read anew only marks its matches, and leaves the
+    /// reader where they were reading.
+    func search(_ query: String, scrolling: Bool) {
+        let token = searchToken.next()
         guard !query.isEmpty, let data else {
             matches = []
             matchesQuery = query
@@ -373,27 +446,49 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate {
             find?.found(0, for: query)
             return
         }
-        Task.detached(priority: .userInitiated) {
-            let found = Self.matches(of: query, in: data)
-            await MainActor.run { [weak self] in
-                guard let self, token == self.searching else { return }
-                self.matches = found
-                self.matchesQuery = query
-                self.shown = nil
-                self.highlight()
-                self.find?.found(found.count, for: query)
-                if let find = self.find { self.show(match: find.focusedLine, of: find.query) }
+        let parsed = searchable ?? Searchable(data)
+        searchable = parsed
+        DispatchQueue.main.asyncAfter(deadline: .now() + (scrolling ? Self.typingPause : 0)) { [weak self] in
+            guard let self, self.searchToken.isCurrent(token) else { return }
+            let current = self.searchToken
+            weak let owner = self
+            Self.searchQueue.async {
+                let found = Self.matches(of: query, in: parsed.document) { current.isCurrent(token) }
+                DispatchQueue.main.async {
+                    guard let self = owner, let found, self.searchToken.isCurrent(token) else { return }
+                    self.matches = found
+                    self.matchesQuery = query
+                    let focused = self.find?.focusedLine
+                    self.highlight()
+                    self.find?.found(found.count, for: query, more: found.count >= Self.mostMatches)
+                    // Found again after a rewrite: the step it was on is
+                    // the one shown, so nothing scrolls.
+                    self.shown = scrolling ? nil : (query, self.find?.focusedLine ?? focused)
+                    if let find = self.find { self.show(match: find.focusedLine, of: find.query) }
+                }
             }
         }
     }
 
-    nonisolated static func matches(of query: String, in data: Data) -> [(page: Int, range: NSRange)] {
-        guard let pdf = PDFDocument(data: data) else { return [] }
+    /// The matches of `query`, one after the other from the start, and no
+    /// more than `mostMatches`: the count bounds the work, not only what is
+    /// kept. Nil when `going` says the search was overtaken.
+    nonisolated static func matches(of query: String, in pdf: PDFDocument?,
+                                    going: () -> Bool = { true }) -> [(page: Int, range: NSRange)]? {
+        guard let pdf else { return [] }
         var found: [(page: Int, range: NSRange)] = []
-        for selection in pdf.findString(query, withOptions: [.caseInsensitive, .diacriticInsensitive]) {
-            guard let page = selection.pages.first, selection.numberOfTextRanges(on: page) > 0 else { continue }
-            found.append((pdf.index(for: page), selection.range(at: 0, on: page)))
-            if found.count >= mostMatches { break }
+        var last: PDFSelection?
+        var previous: (page: Int, location: Int)?
+        while found.count < mostMatches {
+            guard going() else { return nil }
+            guard let next = pdf.findString(query, fromSelection: last, withOptions: [.caseInsensitive, .diacriticInsensitive]),
+                  let page = next.pages.first, next.numberOfTextRanges(on: page) > 0 else { break }
+            let index = pdf.index(for: page), range = next.range(at: 0, on: page)
+            // Past the end it starts over at the top: the search is done.
+            if let previous, (index, range.location) <= (previous.page, previous.location) { break }
+            found.append((index, range))
+            previous = (index, range.location)
+            last = next
         }
         return found
     }

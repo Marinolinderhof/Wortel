@@ -65,6 +65,27 @@ final class MarkupPDFTests: XCTestCase {
         return data as Data
     }
 
+    /// `lines` flowing over pages, 30 to a page, as a document set in type
+    /// flows: a line pushed down past the last on a page is on the next.
+    private func flowing(_ lines: [String]) throws -> PDFDocument {
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let context = CGContext(consumer: CGDataConsumer(data: data as CFMutableData)!, mediaBox: &box, nil)!
+        for start in stride(from: 0, to: lines.count, by: 30) {
+            context.beginPDFPage(nil)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+            for (index, line) in lines[start..<min(start + 30, lines.count)].enumerated() {
+                (line as NSString).draw(at: NSPoint(x: 72, y: 792 - 72 - 12 - CGFloat(index) * 20),
+                                        withAttributes: [.font: NSFont.systemFont(ofSize: 12)])
+            }
+            NSGraphicsContext.restoreGraphicsState()
+            context.endPDFPage()
+        }
+        context.closePDF()
+        return try XCTUnwrap(PDFDocument(data: data as Data))
+    }
+
     private func document(pages: Int, lines: Int = 20, before: [String] = []) throws -> PDFDocument {
         try XCTUnwrap(PDFDocument(data: pdfData(pages: pages, lines: lines, before: before)))
     }
@@ -231,6 +252,48 @@ final class MarkupPDFTests: XCTestCase {
         XCTAssertNil(surface.placement(of: 1))
     }
 
+    /// Its line renamed, while another line starts with the same words: no
+    /// place, not a place inside the other line.
+    func testAPickedLineIsFoundOnlyAsAWholeLine() throws {
+        func lines(_ heading: String) -> [String] {
+            ["Introduction", heading, "Some words", "Results and discussion", "Grand Total"]
+        }
+        let view = mount(try flowing(lines("Results")))
+        let surface = surface()
+        guard case .tied? = pick(surface, 1, at: point(80, 72 + 20 + 6, page: 0, in: view)) else {
+            return XCTFail("nothing picked")
+        }
+        view.document = try flowing(lines("Findings"))
+        settle()
+        views.changed()
+        XCTAssertNil(surface.placement(of: 1))
+        XCTAssertTrue(PDFMarkupSurface.isLine("a\nTotal\nb".range(of: "Total")!, of: "a\nTotal\nb"))
+        XCTAssertFalse(PDFMarkupSurface.isLine("Grand Total".range(of: "Total")!, of: "Grand Total"))
+    }
+
+    /// Lines added above push a picked line onto the next page: it is found
+    /// there, and the details say that page, with its box on it.
+    func testAPickedLinePushedOntoTheNextPageSaysItsNewPage() throws {
+        let body = (1...40).map { "Line \($0) of the paper" }
+        let view = mount(try flowing(body), size: NSSize(width: 700, height: 900))
+        let surface = surface()
+        // Line 29, the second last on page 1: 72 + 28 * 20 down.
+        guard case .tied(let made)? = pick(surface, 1, at: point(100, 72 + 560 + 6, page: 0, in: view)) else {
+            return XCTFail("nothing picked")
+        }
+        XCTAssertEqual(made.details.page, 1)
+        view.document = try flowing(["New one", "New two", "New three"] + body)
+        settle()
+        views.changed()
+        let mark = Mark(number: 1, shape: .thing, name: made.name ?? "", picture: nil, details: made.details)
+        var answer: MarkupWhole?
+        surface.whole([mark]) { answer = $0 }
+        let own = try XCTUnwrap(answer?.own[1])
+        XCTAssertEqual(own.page, 2)
+        // Line 29 is the second line of page 2 now: 92 points down it.
+        XCTAssertEqual(own.bounds.minY, 92, accuracy: 4)
+    }
+
     func testADrawnMarkStaysOnItsPageWhenThePDFIsMadeAgainAndGoesWithIt() throws {
         let view = mount(try document(pages: 3))
         let surface = surface()
@@ -277,6 +340,27 @@ final class MarkupPDFTests: XCTestCase {
         XCTAssertEqual(pixels.at(x: 20, y: 20), .init(r: 255, g: 255, b: 255))
     }
 
+    /// A page's annotations are in its pictures, as the view draws them: a
+    /// filled field or a highlight drawn without them is blank paper.
+    func testAPicturesHaveThePagesAnnotations() throws {
+        let pdf = try document(pages: 1)
+        let page = try XCTUnwrap(pdf.page(at: 0))
+        // A green box, 100 points in and 300 down, 80 a side.
+        let note = PDFAnnotation(bounds: CGRect(x: 100, y: 792 - 300 - 80, width: 80, height: 80), forType: .square,
+                                 withProperties: nil)
+        note.color = .green
+        note.interiorColor = .green
+        page.addAnnotation(note)
+        let view = mount(pdf, size: NSSize(width: 700, height: 900))
+        let surface = surface()
+        let corner = point(100, 300, page: 0, in: view)
+        var capture: MarkCapture?
+        surface.capture(CGRect(x: corner.x, y: corner.y, width: 80, height: 80)) { capture = $0 }
+        let pixels = try XCTUnwrap(Pixels(try XCTUnwrap(capture?.image)))
+        let middle = pixels.at(x: pixels.width / 2, y: pixels.height / 2)
+        XCTAssertTrue(middle.g > 150 && middle.r < 100, "\(middle)")
+    }
+
     func testTheWholeIsThePagesWithMarksOneUnderTheOther() throws {
         let view = mount(try document(pages: 4))
         let surface = surface()
@@ -299,15 +383,18 @@ final class MarkupPDFTests: XCTestCase {
         let second = try XCTUnwrap(whole.placements[2])
         XCTAssertEqual(second.origin.y, 792 + PDFPicture.between, accuracy: 0.5)
         XCTAssertEqual(second.box(of: marks[1].shape).minY, 792 + PDFPicture.between + 600, accuracy: 1)
+        // What the details say: each its page, and its box on that page.
+        XCTAssertEqual(whole.own[2]?.page, 3)
+        XCTAssertEqual(try XCTUnwrap(whole.own[2]).bounds.minY, 600, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(whole.own[1]).bounds.minY, 600, accuracy: 1)
 
-        // Drawn: page 1's red square, then page 3's blue one.
-        guard case .draw(let draw) = whole.source else { return XCTFail("not drawn") }
-        let context = try XCTUnwrap(CGContext.picture(width: 612, height: Int(whole.size.height)))
-        draw(context)
-        let pixels = try XCTUnwrap(Pixels(try XCTUnwrap(context.makeImage())))
-        XCTAssertEqual(pixels.at(x: 450, y: 650), .init(r: 255, g: 0, b: 0))
-        XCTAssertEqual(pixels.at(x: 450, y: Int(792 + PDFPicture.between) + 650), .init(r: 0, g: 0, b: 255))
-        XCTAssertEqual(pixels.at(x: 300, y: 790), .init(r: 255, g: 255, b: 255))
+        // Drawn: page 1's red square, then page 3's blue one, two pixels a
+        // point.
+        guard case .canvas(let canvas) = whole.source else { return XCTFail("not drawn") }
+        let pixels = try XCTUnwrap(Pixels(try XCTUnwrap(canvas.context.makeImage())))
+        XCTAssertEqual(pixels.at(x: 900, y: 1300), .init(r: 255, g: 0, b: 0))
+        XCTAssertEqual(pixels.at(x: 900, y: 2 * Int(792 + PDFPicture.between) + 1300), .init(r: 0, g: 0, b: 255))
+        XCTAssertEqual(pixels.at(x: 600, y: 1580), .init(r: 255, g: 255, b: 255))
     }
 
     // MARK: - Through the layer
@@ -451,13 +538,16 @@ final class MarkupPDFTests: XCTestCase {
         XCTAssertEqual(document.visibleLine, 4)
         XCTAssertEqual(document.visibleOffset, 200, accuracy: 2)
 
-        // Half a file, as a build caught mid-write leaves it: the last good
-        // one stays.
+        // Half a file, as a build caught mid-write leaves it: read, and the
+        // last good one stays.
         let good = view.document
+        let read = document.contentVersion
         let half = pdfData(pages: 6)
         try half.prefix(half.count / 3).write(to: url)
-        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
-        XCTAssertEqual(view.document?.pageCount, good?.pageCount)
+        try wait("the half file read") { document.contentVersion > read }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertTrue(view.document === good)
+        XCTAssertFalse(document.pdfUnreadable)
     }
 
     /// The tab made again opens where it was read.
@@ -496,6 +586,130 @@ final class MarkupPDFTests: XCTestCase {
         XCTAssertNil(view.highlightedSelections)
         find.dismiss()
         XCTAssertTrue(find.matches.isEmpty)
+    }
+
+    /// Found again after a rebuild, with the bar open: the matches are
+    /// marked where they are now, and the reader stays where they were.
+    func testAPDFMadeAgainWithFindOpenStaysWhereItWasRead() throws {
+        let url = try writePDF(pdfData(pages: 5))
+        let document = PreviewDocument(url: url)
+        try wait("the first read") { document.contentVersion > 0 }
+        let find = PreviewFind()
+        let view = try preview(url, document: document, find: find)
+        find.isPresented = true
+        find.query = "line 3 of"
+        try wait("the matches") { find.matches.count == 5 }
+        settle()
+        view.go(to: PDFDestination(page: view.document!.page(at: 3)!, at: CGPoint(x: 0, y: 792 - 100)))
+        settle()
+        XCTAssertEqual(document.visibleLine, 4)
+
+        let old = view.document
+        try pdfData(pages: 5).write(to: url, options: .atomic)
+        try wait("the file read again") { view.document !== old }
+        try wait("found again") { view.highlightedSelections?.count == 5 }
+        settle()
+        XCTAssertEqual(document.visibleLine, 4)
+        XCTAssertEqual(document.visibleOffset, 100, accuracy: 3)
+    }
+
+    /// Zoomed wider than the view and read in its right half: a rebuild
+    /// keeps it there, not at the page's left edge.
+    func testAPDFMadeAgainKeepsItsPlaceAcross() throws {
+        let url = try writePDF(pdfData(pages: 3))
+        let document = PreviewDocument(url: url)
+        try wait("the first read") { document.contentVersion > 0 }
+        let view = try preview(url, document: document, find: PreviewFind(), size: NSSize(width: 400, height: 500))
+        view.scaleFactor = 3
+        settle()
+        let scroll = try XCTUnwrap(view.documentView?.enclosingScrollView)
+        let clip = scroll.contentView
+        clip.scroll(to: CGPoint(x: 300, y: clip.bounds.minY))
+        scroll.reflectScrolledClipView(clip)
+        settle()
+        let across = clip.bounds.minX
+        XCTAssertGreaterThan(across, 100)
+
+        let old = view.document
+        try pdfData(pages: 3).write(to: url, options: .atomic)
+        try wait("the file read again") { view.document !== old }
+        settle()
+        XCTAssertEqual(view.scaleFactor, 3, accuracy: 0.01, "the pinch was kept")
+        XCTAssertEqual(view.documentView!.enclosingScrollView!.contentView.bounds.minX, across, accuracy: 4)
+    }
+
+    /// A first read caught mid-build waits for the build, and is not
+    /// handed to Quick Look for good.
+    func testAFirstReadMidWriteWaitsForTheRest() throws {
+        let whole = pdfData(pages: 2)
+        let url = try writePDF(whole.prefix(whole.count / 2))
+        let document = PreviewDocument(url: url)
+        try wait("the first read") { document.contentVersion > 0 }
+        let host = NSHostingView(rootView: PDFPreview(document: document, zoom: 1, find: PreviewFind(), markup: views))
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 500), styleMask: [.borderless],
+                          backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        host.frame = window.contentLayoutRect
+        window.contentView = host
+        settle()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertFalse(document.pdfUnreadable)
+        try whole.write(to: url, options: .atomic)
+        let view = try XCTUnwrap(views.pdf)
+        try wait("the whole PDF") { view.document?.pageCount == 2 }
+        XCTAssertFalse(document.pdfUnreadable)
+    }
+
+    /// Not a PDF at all (a Git LFS pointer): Quick Look, and nothing to
+    /// search or mark up there. Written again as one, it is shown.
+    func testAFileNamedPDFThatIsNoneGoesToQuickLook() throws {
+        let url = try writePDF(Data("version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 12\n".utf8))
+        let document = PreviewDocument(url: url)
+        let find = PreviewFind()
+        let host = NSHostingView(rootView: PDFPreview(document: document, zoom: 1, find: find, markup: views))
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 500), styleMask: [.borderless],
+                          backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        host.frame = window.contentLayoutRect
+        window.contentView = host
+        try wait("Quick Look") { document.pdfUnreadable }
+        XCTAssertNil(document.markupView)
+        XCTAssertFalse(document.isSearchable)
+
+        try pdfData(pages: 1).write(to: url, options: .atomic)
+        try wait("the PDF") { !document.pdfUnreadable && (views.pdf?.document?.pageCount ?? 0) == 1 }
+        XCTAssertEqual(document.markupView, .pdf)
+    }
+
+    /// The count stops at the most, and says so; the search stops there too.
+    func testFindStopsCountingAtTheMostAndSaysSo() throws {
+        let pdf = try document(pages: 120)
+        let found = try XCTUnwrap(PDFPreviewCoordinator.matches(of: "report", in: pdf))
+        XCTAssertEqual(found.count, PDFPreviewCoordinator.mostMatches)
+        XCTAssertNil(PDFPreviewCoordinator.matches(of: "report", in: pdf) { false }, "an overtaken search went on")
+        let find = PreviewFind()
+        find.search(by: self) { _ in }
+        find.query = "report"
+        find.found(2000, for: "report", more: true)
+        XCTAssertEqual(find.summary, "1 of 2000+")
+        // Its view gone, the find is no longer its.
+        find.stopSearching(by: NSObject())
+        find.found(3, for: "report")
+        XCTAssertEqual(find.matches.count, 3, "another owner let go of it")
+        find.stopSearching(by: self)
+        find.found(5, for: "report")
+        XCTAssertEqual(find.matches.count, 3)
+    }
+
+    /// `report.pdf:3` ⌘-clicked over a PDF opened on its diff: page 3, the
+    /// same view, and its mark-up note kept.
+    func testAPageAskedForKeepsAPDFsView() throws {
+        let url = try writePDF(pdfData(pages: 4))
+        let document = PreviewDocument(url: url, diffSource: .workingTree(root: directory.path, path: "report.pdf",
+                                                                          untracked: true), mode: .diff)
+        document.reveal(line: 3)
+        XCTAssertEqual(document.mode, .diff)
+        XCTAssertEqual(document.lineReveal?.line, 3)
     }
 
     func testAPDFIsReadAsADocumentWhateverIsInIt() async throws {

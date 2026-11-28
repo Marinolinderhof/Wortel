@@ -82,6 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         // Housekeeping, well off the launch path.
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5) {
             DropPasteboard.sweepOldImages()
+            // Server PDFs a browser tab showed before the app quit. None
+            // made since launch is an hour old.
+            BrowserPDF.sweep(keeping: [])
         }
         // And the pictures of mark-up notes nothing was written to for a
         // week, on the queue everything there goes through (`MarkupStore`):

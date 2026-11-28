@@ -1,94 +1,159 @@
+import Network
+import WebKit
 import XCTest
 
 /// A server's PDF, fetched for a browser tab to show as a file tab does
-/// (`BrowserPDF`).
+/// (`BrowserPDF`), through a real web view's own download.
+@MainActor
 final class BrowserPDFTests: XCTestCase {
-    /// Answers for the server: what the request carried, and a reply.
-    final class Server: URLProtocol {
-        nonisolated(unsafe) static var reply: (type: String, body: Data, status: Int) = ("application/pdf", Data(), 200)
-        nonisolated(unsafe) static var cookie: String?
+    private var folder: URL!
 
-        override class func canInit(with request: URLRequest) -> Bool { true }
-        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-        override func startLoading() {
-            Self.cookie = request.value(forHTTPHeaderField: "Cookie")
-            let response = HTTPURLResponse(url: request.url!, statusCode: Self.reply.status, httpVersion: "HTTP/1.1",
-                                           headerFields: ["Content-Type": Self.reply.type])!
-            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            client?.urlProtocol(self, didLoad: Self.reply.body)
-            client?.urlProtocolDidFinishLoading(self)
+    override func setUp() async throws {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("wortel-pdf-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() async throws {
+        if let folder { try? FileManager.default.removeItem(at: folder) }
+    }
+
+    private let pdf = Data("%PDF-1.7\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n".utf8)
+
+    /// A server on this Mac that answers each path as told and keeps the
+    /// requests it was sent: WebKit's network process does its own
+    /// fetching, so nothing in this process can answer for it.
+    final class Server: @unchecked Sendable {
+        struct Reply { var status = 200; var type = "application/pdf"; var body = Data(); var headers: [String: String] = [:] }
+        private let listener: NWListener
+        private let lock = NSLock()
+        private var replies: [String: Reply] = [:]
+        private var seen: [String] = []
+        var port: UInt16 { listener.port?.rawValue ?? 0 }
+
+        init() throws {
+            listener = try NWListener(using: .tcp, on: .any)
+            let ready = DispatchSemaphore(value: 0)
+            listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+            listener.newConnectionHandler = { [weak self] connection in self?.serve(connection) }
+            listener.start(queue: .global())
+            _ = ready.wait(timeout: .now() + 5)
         }
-        override func stopLoading() {}
-    }
 
-    private let address = URL(string: "http://localhost:4000/invoice.pdf")!
-    private let pdf = Data("%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n".utf8)
+        func url(_ path: String, host: String = "127.0.0.1") -> URL { URL(string: "http://\(host):\(port)\(path)")! }
+        func answer(_ path: String, with reply: Reply) { lock.withLock { replies[path] = reply } }
+        var requests: [String] { lock.withLock { seen } }
+        func stop() { listener.cancel() }
 
-    private func fetch(cookies: [HTTPCookie] = []) async -> Data? {
-        await BrowserPDF.fetch(address, cookies: cookies) { $0.protocolClasses = [Server.self] }
-    }
-
-    func testAPDFIsFetchedWithThePagesCookies() async throws {
-        Server.reply = ("application/pdf", pdf, 200)
-        let session = try XCTUnwrap(HTTPCookie(properties: [
-            .name: "session", .value: "abc", .domain: "localhost", .path: "/",
-        ]))
-        let elsewhere = try XCTUnwrap(HTTPCookie(properties: [
-            .name: "other", .value: "x", .domain: "example.com", .path: "/",
-        ]))
-        let data = await fetch(cookies: [session, elsewhere])
-        XCTAssertEqual(data, pdf)
-        XCTAssertEqual(Server.cookie, "session=abc")
-    }
-
-    func testOnlyTheCookiesABrowserWouldSendAreSent() throws {
-        func cookie(_ name: String, domain: String, path: String = "/", secure: Bool = false,
-                    expires: Date? = nil) throws -> HTTPCookie {
-            var properties: [HTTPCookiePropertyKey: Any] = [.name: name, .value: "1", .domain: domain, .path: path]
-            if secure { properties[.secure] = "TRUE" }
-            if let expires { properties[.expires] = expires }
-            return try XCTUnwrap(HTTPCookie(properties: properties))
+        private func serve(_ connection: NWConnection) {
+            connection.start(queue: .global())
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { [unowned self] data, _, _, _ in
+                let request = String(decoding: data ?? Data(), as: UTF8.self)
+                let path = request.split(separator: " ").dropFirst().first.map(String.init) ?? "/"
+                let reply = lock.withLock { () -> Reply in
+                    seen.append(request)
+                    return replies[path] ?? Reply(status: 404, type: "text/plain")
+                }
+                var head = "HTTP/1.1 \(reply.status) X\r\nContent-Type: \(reply.type)\r\nContent-Length: \(reply.body.count)\r\nConnection: close\r\n"
+                for (name, value) in reply.headers { head += "\(name): \(value)\r\n" }
+                connection.send(content: Data((head + "\r\n").utf8) + reply.body, completion: .contentProcessed { _ in
+                    connection.cancel()
+                })
+            }
         }
-        let all = [
-            try cookie("here", domain: "app.example.com"),
-            try cookie("parent", domain: ".example.com"),
-            try cookie("other", domain: "example.org"),
-            try cookie("lookalike", domain: "pp.example.com"),
-            try cookie("reports", domain: "app.example.com", path: "/reports"),
-            try cookie("admin", domain: "app.example.com", path: "/admin"),
-            try cookie("secure", domain: "app.example.com", secure: true),
-            try cookie("old", domain: "app.example.com", expires: Date(timeIntervalSinceNow: -60)),
-        ]
-        let plain = try XCTUnwrap(URL(string: "http://app.example.com/reports/q3.pdf"))
-        XCTAssertEqual(BrowserPDF.sent(all, to: plain).map(\.name), ["here", "parent", "reports"])
-        let https = try XCTUnwrap(URL(string: "https://app.example.com/reports/q3.pdf"))
-        XCTAssertEqual(BrowserPDF.sent(all, to: https).map(\.name), ["here", "parent", "reports", "secure"])
     }
 
-    func testAnythingButAPDFIsNotFetched() async {
+    /// A web view of its own, whose page was given a session cookie by
+    /// the server, as a sign-in gives one.
+    private func signedIn(at server: Server) async throws -> WKWebView {
+        server.answer("/signin", with: .init(type: "text/html", body: Data("<p>in</p>".utf8),
+                                             headers: ["Set-Cookie": "session=abc; Path=/"]))
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.load(URLRequest(url: server.url("/signin")))
+        let end = Date().addingTimeInterval(5)
+        repeat {
+            try await Task.sleep(for: .milliseconds(20))
+        } while (webView.isLoading || webView.url == nil) && Date() < end
+        let cookies = await configuration.websiteDataStore.httpCookieStore.allCookies()
+        XCTAssertTrue(cookies.contains { $0.name == "session" }, "the page was given no cookie")
+        return webView
+    }
+
+    func testAPDFIsDownloadedOverTheFileInOneMoveWithThePagesCookies() async throws {
+        let server = try Server()
+        defer { server.stop() }
+        server.answer("/invoice.pdf", with: .init(body: pdf))
+        let webView = try await signedIn(at: server)
+        let file = folder.appendingPathComponent("cover.pdf")
+        try Data("the last one".utf8).write(to: file)
+
+        let fetched = await BrowserPDF.download(server.url("/invoice.pdf"), in: webView, to: file)
+        XCTAssertTrue(fetched)
+        XCTAssertEqual(try Data(contentsOf: file), pdf)
+        XCTAssertTrue(server.requests.last?.contains("Cookie: session=abc") == true, server.requests.last ?? "")
+        // No part of a download is left beside it.
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["cover.pdf"])
+    }
+
+    /// A redirect to another host: followed as WebKit follows one, and the
+    /// page's cookies are not sent there.
+    func testARedirectElsewhereCarriesNoCookies() async throws {
+        let server = try Server()
+        defer { server.stop() }
+        server.answer("/export.pdf", with: .init(status: 302, type: "text/plain",
+                                                 headers: ["Location": server.url("/real.pdf", host: "localhost").absoluteString]))
+        server.answer("/real.pdf", with: .init(body: pdf))
+        let webView = try await signedIn(at: server)
+        let file = folder.appendingPathComponent("cover.pdf")
+        let fetched = await BrowserPDF.download(server.url("/export.pdf"), in: webView, to: file)
+        XCTAssertTrue(fetched)
+        let second = try XCTUnwrap(server.requests.last)
+        XCTAssertTrue(second.hasPrefix("GET /real.pdf"), second)
+        XCTAssertFalse(second.contains("session=abc"), second)
+    }
+
+    func testAnythingButAPDFIsNotKept() async throws {
+        let server = try Server()
+        defer { server.stop() }
+        let file = folder.appendingPathComponent("cover.pdf")
         // A sign-in page where the PDF was, as a session that ran out gives.
-        Server.reply = ("text/html", Data("<html>Sign in</html>".utf8), 200)
-        let html = await fetch()
-        XCTAssertNil(html)
+        server.answer("/a.pdf", with: .init(type: "text/html", body: Data("<html>Sign in</html>".utf8)))
         // A server that calls anything a PDF.
-        Server.reply = ("application/pdf", Data("<html>Sign in</html>".utf8), 200)
-        let lie = await fetch()
-        XCTAssertNil(lie)
-        Server.reply = ("application/pdf", pdf, 404)
-        let missing = await fetch()
-        XCTAssertNil(missing)
-        // Not from a server at all.
-        let file = await BrowserPDF.fetch(URL(fileURLWithPath: "/tmp/a.pdf"), cookies: [])
-        XCTAssertNil(file)
+        server.answer("/b.pdf", with: .init(body: Data("<html>Sign in</html>".utf8)))
+        server.answer("/c.pdf", with: .init(status: 500, body: pdf))
+        for path in ["/a.pdf", "/b.pdf", "/c.pdf", "/missing.pdf"] {
+            let fetched = await BrowserPDF.download(server.url(path), in: WKWebView(), to: file)
+            XCTAssertFalse(fetched, path)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [], "a part was left")
+        // Not from a server.
+        let local = await BrowserPDF.download(URL(fileURLWithPath: "/tmp/a.pdf"), in: WKWebView(), to: file)
+        XCTAssertFalse(local)
     }
 
-    func testAPDFLargerThanAllowedIsNotHeld() async {
-        // No length said: stopped as the bytes pass the most allowed.
-        Server.reply = ("application/pdf", pdf, 200)
-        let small = await BrowserPDF.fetch(address, cookies: [], most: 10) { $0.protocolClasses = [Server.self] }
-        XCTAssertNil(small)
-        let enough = await BrowserPDF.fetch(address, cookies: [], most: pdf.count) { $0.protocolClasses = [Server.self] }
-        XCTAssertEqual(enough, pdf)
+    func testAPDFLargerThanAllowedIsNotKept() async throws {
+        let server = try Server()
+        defer { server.stop() }
+        // Its length is said, so it is refused before its body comes. The
+        // cancel as the bytes pass the most (a chunked reply) is not
+        // reached by this server.
+        server.answer("/big.pdf", with: .init(body: pdf))
+        let file = folder.appendingPathComponent("cover.pdf")
+        let small = await BrowserPDF.download(server.url("/big.pdf"), in: WKWebView(), to: file, most: 10)
+        XCTAssertFalse(small)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [], "a part was left")
+    }
+
+    func testAnAddressCanNameThePageToOpenOn() throws {
+        func page(_ address: String) throws -> Int? { BrowserPDF.page(in: try XCTUnwrap(URL(string: address))) }
+        XCTAssertEqual(try page("https://example.com/spec.pdf#page=40"), 40)
+        XCTAssertEqual(try page("https://example.com/spec.pdf#zoom=100&page=3"), 3)
+        XCTAssertNil(try page("https://example.com/spec.pdf#nameddest=intro"))
+        XCTAssertNil(try page("https://example.com/spec.pdf#page=0"))
+        XCTAssertNil(try page("https://example.com/spec.pdf"))
     }
 
     func testALinkInAPDFNeverRunsAnything() throws {
@@ -102,6 +167,7 @@ final class BrowserPDFTests: XCTestCase {
     }
 
     func testAFragmentIsAPlaceInThePDFNotAnotherOne() throws {
+        let address = try XCTUnwrap(URL(string: "http://localhost:4000/invoice.pdf"))
         let page3 = try XCTUnwrap(URL(string: "http://localhost:4000/invoice.pdf#page=3"))
         XCTAssertTrue(BrowserPDF.same(address, page3))
         XCTAssertFalse(BrowserPDF.same(address, try XCTUnwrap(URL(string: "http://localhost:4000/invoice.pdf?v=2"))))

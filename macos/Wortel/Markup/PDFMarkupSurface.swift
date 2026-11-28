@@ -124,25 +124,29 @@ final class PDFMarkupSurface: MarkupSurface {
     }
 
     /// Where `text` is now, as a whole line, looking on `page` first and
-    /// then the pages either side, nearest first. Where a page has it more
-    /// than once, the one nearest to where it was; where the nearest page
-    /// that has it has two as near as each other, nowhere: a guess would
-    /// put the mark on the wrong line.
+    /// then the pages either side, nearest first and the next before the
+    /// one before: text added above pushes a line down. Where a page has it
+    /// more than once, the one nearest to where it was; where the nearest
+    /// page that has it has two as near as each other, nowhere: a guess
+    /// would put the mark on the wrong line. A whole line only: a heading
+    /// "Results" renamed must not land on "Results and discussion", nor
+    /// "Total" inside "Grand Total" (found in review, 2026-11-27).
     static func find(_ text: String, near page: Int, at line: CGRect,
                      in document: PDFDocument) -> (page: Int, line: CGRect)? {
         var order = [page]
-        for step in 1...reach { order += [page - step, page + step] }
+        for step in 1...reach { order += [page + step, page - step] }
         for index in order where index >= 0 && index < document.pageCount {
             guard let candidate = document.page(at: index), let words = candidate.string, !words.isEmpty else { continue }
             var found: [CGRect] = []
             var from = words.startIndex
             while let range = words.range(of: text, range: from..<words.endIndex) {
+                from = range.upperBound
+                guard isLine(range, of: words) else { continue }
                 let span = NSRange(range, in: words)
                 if let selection = candidate.selection(for: span) {
                     let box = selection.bounds(for: candidate)
                     if !box.isEmpty { found.append(box) }
                 }
-                from = range.upperBound
                 if found.count > 50 { break }
             }
             guard !found.isEmpty else { continue }
@@ -155,6 +159,15 @@ final class PDFMarkupSurface: MarkupSurface {
             return nil
         }
         return nil
+    }
+
+    /// Whether `range` of a page's words is a line of its own: a line
+    /// break or the page's start before it, and one or its end after, with
+    /// nothing but spaces between.
+    static func isLine(_ range: Range<String.Index>, of words: String) -> Bool {
+        let before = words[..<range.lowerBound].reversed().first { $0 != " " && $0 != "\t" }
+        let after = words[range.upperBound...].first { $0 != " " && $0 != "\t" }
+        return (before.map(\.isNewline) ?? true) && (after.map(\.isNewline) ?? true)
     }
 
     // MARK: - Where things are
@@ -330,11 +343,11 @@ final class PDFMarkupSurface: MarkupSurface {
         guard let pdf, let layer, let document = pdf.document else { return reply(nil) }
         let scale = pdf.scaleFactor
         guard scale > 0 else { return reply(nil) }
-        let marked = marks.compactMap { mark -> (Int, Int)? in
+        let marked = marks.compactMap { mark -> (mark: Mark, page: Int)? in
             guard let tie = ties[mark.number], !tie.lost, tie.document === document else { return nil }
-            return (mark.number, tie.page)
+            return (mark, tie.page)
         }
-        let pages = Array(Set(marked.map(\.1))).sorted()
+        let pages = Array(Set(marked.map(\.page))).sorted()
         guard !pages.isEmpty else { return reply(nil) }
 
         // Each page's size as shown, in its points, and where it goes.
@@ -355,8 +368,12 @@ final class PDFMarkupSurface: MarkupSurface {
         let size = CGSize(width: width, height: y)
 
         var placements: [Int: MarkPlacement] = [:]
+        var own: [Int: MarkupWhole.Own] = [:]
         var drawn: [PDFPicture.Page] = []
         let all = CGRect(origin: .zero, size: size)
+        // The whole counts from its top-left; it is drawn from its
+        // bottom-left (`MarkupCanvas`).
+        let flip = CGAffineTransform(translationX: 0, y: size.height).scaledBy(x: 1, y: -1)
         for item in laid {
             guard let page = document.page(at: item.index) else { continue }
             // The layer's points to the whole's, for this page: from its
@@ -365,31 +382,44 @@ final class PDFMarkupSurface: MarkupSurface {
                 CGPoint(x: item.place.minX + (point.x - item.shownBox.minX) / scale,
                         y: item.place.minY + (point.y - item.shownBox.minY) / scale)
             }
-            for (number, index) in marked where index == item.index {
-                guard let tie = ties[number] else { continue }
+            for (mark, index) in marked where index == item.index {
+                guard let tie = ties[mark.number] else { continue }
+                let placement: MarkPlacement
                 if let line = tie.line, let box = shown(line, of: page) {
-                    let origin = toWhole(box.origin)
-                    placements[number] = MarkPlacement(origin: origin, size: CGSize(width: box.width / scale, height: box.height / scale),
-                                                       scale: 1, clip: all)
+                    placement = MarkPlacement(origin: toWhole(box.origin),
+                                              size: CGSize(width: box.width / scale, height: box.height / scale),
+                                              scale: 1, clip: all)
                 } else {
-                    placements[number] = MarkPlacement(origin: item.place.origin, size: item.place.size, scale: 1, clip: all)
+                    placement = MarkPlacement(origin: item.place.origin, size: item.place.size, scale: 1, clip: all)
                 }
+                placements[mark.number] = placement
+                // What the details say: the page it is on now, and its box
+                // on that page, not in the pages stacked for the picture
+                // (found in review, 2026-11-27: a mark on page 3 said y 1408).
+                own[mark.number] = .init(page: index + 1,
+                                         bounds: placement.box(of: mark.shape)
+                                            .offsetBy(dx: -item.place.minX, dy: -item.place.minY))
             }
-            // The whole counts from its top-left; it is drawn from its
-            // bottom-left (`MarkupWhole.draw`).
-            let flip = CGAffineTransform(translationX: 0, y: size.height).scaledBy(x: 1, y: -1)
             if let page = PDFPicture.Page(page, in: pdf, through: { toWhole(layer.convert($0, from: pdf)) },
                                           then: flip) {
                 drawn.append(page)
             }
         }
-        let screen = (scroll?.contentView.bounds.height ?? pdf.bounds.height)
+        let screen = (scroll?.contentView.bounds.height ?? pdf.bounds.height) / scale
         let visible = CGRect(x: 0, y: 0, width: width, height: max(screen, 1))
-        let toDraw = drawn
-        var whole = MarkupWhole(draw: { context in
-            for page in toDraw { page.draw(in: context) }
-        }, size: size, visible: visible, placements: placements)
-        whole.background = PDFPicture.gap(of: pdf)
+        // Drawn here, on the main thread: a page's annotations (a form's
+        // fields, highlights, notes) are PDFKit's to draw, and are not in
+        // its content (`PDFPicture.Page.draw`).
+        let (part, isPart) = MarkupPicture.part(
+            of: size, screen: visible.height,
+            marks: marked.compactMap { placements[$0.mark.number]?.box(of: $0.mark.shape) })
+        let background = PDFPicture.gap(of: pdf)
+        guard let canvas = MarkupCanvas(part: part, isPart: isPart, wholeHeight: size.height,
+                                        background: background) else { return reply(nil) }
+        for page in drawn { page.draw(in: canvas.context) }
+        var whole = MarkupWhole(canvas: canvas, size: size, visible: visible, placements: placements)
+        whole.background = background
+        whole.own = own
         reply(whole)
     }
 }
@@ -409,11 +439,13 @@ enum PDFPicture {
         return colour
     }
 
-    /// One page, ready to draw on any thread: its CoreGraphics page and
-    /// where its space goes in the picture. Drawing a `CGPDFPage` is all
-    /// that is done with it there (`WebMarkupSurface` does the same).
-    struct Page: @unchecked Sendable {
-        let page: CGPDFPage
+    /// One page and where its space goes in a picture. Drawn on the main
+    /// thread: its annotations are PDFKit's.
+    @MainActor
+    struct Page {
+        let page: PDFPage
+        let ref: CGPDFPage
+        let box: PDFDisplayBox
         /// The page's crop box, in its own space: nothing outside it shows.
         let crop: CGRect
         /// The page's space to the picture's.
@@ -423,7 +455,6 @@ enum PDFPicture {
         /// points to the target's), then `then`. Measured by carrying three
         /// points of the page through the view, so a page turned or cropped
         /// is drawn as it is shown, with no rule of its own here.
-        @MainActor
         init?(_ page: PDFPage, in view: PDFView, through toTarget: (CGPoint) -> CGPoint,
               then: CGAffineTransform) {
             guard let ref = page.pageRef else { return nil }
@@ -434,19 +465,29 @@ enum PDFPicture {
                                         c: y.x - origin.x, d: y.y - origin.y,
                                         tx: origin.x, ty: origin.y)
             guard map.a.isFinite, map.d.isFinite, abs(map.a * map.d - map.b * map.c) > 1e-9 else { return nil }
-            self.page = ref
+            self.page = page
+            self.ref = ref
+            box = view.displayBox
             crop = page.bounds(for: view.displayBox)
             transform = map.concatenating(then)
         }
 
-        /// On white, as a page is shown, whatever the PDF puts behind it.
+        /// On white, as a page is shown, whatever the PDF puts behind it,
+        /// and its annotations on top, as `PDFView` draws them: a filled
+        /// field drawn without them is a blank one (found in review,
+        /// 2026-11-27). A link draws nothing in the view, and nothing here.
         func draw(in context: CGContext) {
             context.saveGState()
             context.concatenate(transform)
             context.clip(to: crop)
             context.setFillColor(CGColor(gray: 1, alpha: 1))
             context.fill(crop)
-            context.drawPDFPage(page)
+            context.drawPDFPage(ref)
+            for annotation in page.annotations where annotation.shouldDisplay && annotation.type != "Link" {
+                context.saveGState()
+                annotation.draw(with: box, in: context)
+                context.restoreGState()
+            }
             context.restoreGState()
         }
     }

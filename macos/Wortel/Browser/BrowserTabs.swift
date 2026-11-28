@@ -158,7 +158,7 @@ final class BrowserPage: NSObject {
     /// Whether there is a page here to mark up: somewhere, loaded, and not
     /// behind its own source.
     var canMarkUp: Bool {
-        location != nil && !isWaiting && failure == nil && !showsSource && pdfAddress == nil
+        location != nil && !isWaiting && failure == nil && !showsSource && !isOnPDF
     }
 
     /// Mark-up went on or off. While it is on, a sideways scroll must not
@@ -218,7 +218,9 @@ final class BrowserPage: NSObject {
     /// The header's Page · Source is on Source: the file's text covers the
     /// page. The page is not unloaded or hidden, only covered, so it keeps
     /// its scroll, its state and its reloads, and the way back is one cut.
-    private(set) var showsSource = false
+    private(set) var showsSource = false {
+        didSet { coverChanged() }
+    }
     /// Loads the page again when its file changes on disk.
     @ObservationIgnored private let watch = BrowserPageWatch()
 
@@ -373,7 +375,15 @@ final class BrowserPage: NSObject {
     /// A PDF from a server is fetched once more, with the page's cookies,
     /// into a file of Wortel's own (`BrowserPDF`), and again each time the
     /// page loads it.
-    private(set) var pdf: Source?
+    private(set) var pdf: Source? {
+        didSet { coverChanged() }
+    }
+
+    /// The web view takes no keyboard while something covers it.
+    private func coverChanged() {
+        (webView as? BrowserWebView)?.isCovered = shownSource != nil
+    }
+
     /// The main frame's last response was a PDF, at this address. Until
     /// it is covered (or when it could not be fetched), the page is not
     /// marked up: WebKit's plugin has nothing to mark.
@@ -382,6 +392,18 @@ final class BrowserPage: NSObject {
     /// The file a server's PDF is read into: one per tab, made the first
     /// time one is fetched.
     @ObservationIgnored private var pdfFile: URL?
+
+    /// The page is on a PDF: WebKit's plugin, or the cover over it. Asked
+    /// of where the page is, so a PDF that never loaded (Stop, or a
+    /// download after all) does not take Mark Up from the page still shown.
+    private var isOnPDF: Bool {
+        guard let pdfAddress, let location else { return false }
+        return BrowserPDF.same(location, pdfAddress)
+    }
+
+    /// How the main frame's last load was asked for. A PDF a POST made is
+    /// not fetched again: a GET of its address is another thing, or none.
+    @ObservationIgnored private var mainFrameMethod = "GET"
 
     /// Whether the page is still where the PDF it is covered with is.
     private func isOn(_ pdf: Source) -> Bool {
@@ -419,20 +441,23 @@ final class BrowserPage: NSObject {
             // The same file: its document follows it already.
             guard pdf?.file.path != file.path else { return }
             uncoverPDF()
-            pdf = Source(file: file, document: previews.sourceDocument(for: file), find: PreviewFind(),
-                         markup: MarkupSession())
-            takeKeyboardOffPage()
+            open(Source(file: file, document: previews.sourceDocument(for: file), find: PreviewFind(),
+                        markup: MarkupSession()), at: webView.url ?? address)
             return
         }
-        // From a server: fetched again for every load, as the page was.
+        // From a server: fetched again for every load, as the page was, by
+        // the page's own web view (`BrowserPDF.download`).
         pdfFetch?.cancel()
+        guard mainFrameMethod == "GET" else { return uncoverPDF() }
         let file = pdfFile ?? BrowserPDF.newFile()
         pdfFile = file
-        let store = webView.configuration.websiteDataStore.httpCookieStore
         pdfFetch = Task { [weak self] in
-            let cookies = await store.allCookies()
-            guard let data = await BrowserPDF.fetch(address, cookies: cookies), !Task.isCancelled,
-                  let self, self.pdfAddress == address, BrowserPDF.write(data, to: file) else { return }
+            guard let self else { return }
+            let fetched = await BrowserPDF.download(address, in: self.webView, to: file)
+            guard !Task.isCancelled, self.pdfAddress == address else { return }
+            // Not a PDF this time, or not there: what the page shows now is
+            // WebKit's, not an old copy over it.
+            guard fetched else { return self.uncoverPDF() }
             if let pdf = self.pdf, pdf.file.path == file.path, pdf.page.map({ BrowserPDF.same($0, address) }) == true {
                 // The same PDF loaded again: its document reads the file
                 // anew and keeps its place and marks.
@@ -441,10 +466,44 @@ final class BrowserPage: NSObject {
             // Done: what is let go of next is the old cover, not this.
             self.pdfFetch = nil
             self.uncoverPDF(keepingFile: true)
-            self.pdf = Source(file: file, document: previews.sourceDocument(for: file), find: PreviewFind(),
-                              markup: MarkupSession(), page: address)
-            self.takeKeyboardOffPage()
+            let cover = Source(file: file, document: previews.sourceDocument(for: file), find: PreviewFind(),
+                               markup: MarkupSession(), page: address)
+            self.open(cover, at: self.webView.url ?? address)
         }
+    }
+
+    /// A link clicked in the page's PDF: what a link on the page would do.
+    /// A web address loads in the tab, where its sign-in is (a link sent
+    /// to the default browser lands signed out, 2026-11-25); another app's
+    /// link is asked about; a file is shown in the Finder, as from a file
+    /// tab's PDF, never opened.
+    func followPDFLink(_ url: URL) {
+        switch url.scheme?.lowercased() {
+        case "http", "https":
+            letGo()
+            load(url)
+        case "file":
+            if FileManager.default.fileExists(atPath: url.path) {
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+            }
+        default:
+            askToOpen(url, over: webView.window)
+        }
+    }
+
+    /// Show `cover`, on the page its address names (`#page=40`), and take
+    /// the keyboard off the page under it.
+    private func open(_ cover: Source, at address: URL) {
+        if let page = BrowserPDF.page(in: address) { cover.document.reveal(line: page) }
+        pdf = cover
+        takeKeyboardOffPage()
+    }
+
+    /// The address moved within the PDF the page is covered with: a
+    /// fragment that names a page goes there.
+    private func followFragment() {
+        guard let pdf, let location, let page = BrowserPDF.page(in: location) else { return }
+        pdf.document.reveal(line: page)
     }
 
     /// The page is no longer on the PDF it was covered with.
@@ -454,6 +513,13 @@ final class BrowserPage: NSObject {
         pdf.markup.end()
         pdf.find.dismiss()
         self.pdf = nil
+        // The keyboard back to the page, if the cover had it: a turn later,
+        // once the cover's view has left the window and let go of it.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.shownSource == nil, let window = self.webView.window,
+                  window.firstResponder === window else { return }
+            self.focusPage()
+        }
         // A server's PDF was read into a file of Wortel's own, made for
         // this cover and nothing else.
         if pdf.page != nil, !keepingFile, let file = pdfFile {
@@ -472,7 +538,9 @@ final class BrowserPage: NSObject {
     /// The tab went somewhere else: the source it was showing is another
     /// file's, or no file's.
     private func leaveSourceIfElsewhere() {
-        if let pdf, !isOn(pdf) { uncoverPDF() }
+        if let pdf {
+            if isOn(pdf) { followFragment() } else { uncoverPDF() }
+        }
         guard let source, pageFile?.path != source.file.path else { return }
         source.markup.end()
         showsSource = false
@@ -806,7 +874,10 @@ extension BrowserPage: WKNavigationDelegate, WKUIDelegate {
                                           fromMainFrame: fromMainFrame, toMainFrame: toMainFrame) {
         case .load:
             if !action.shouldPerformDownload, holds(action) { return decisionHandler(.cancel) }
-            guard action.shouldPerformDownload else { return decisionHandler(.allow) }
+            guard action.shouldPerformDownload else {
+                if toMainFrame { mainFrameMethod = action.request.httpMethod?.uppercased() ?? "GET" }
+                return decisionHandler(.allow)
+            }
             // A link that says it is for saving (`<a download>`): saved from
             // the page and from its own frames, and from a frame on another
             // site it goes nowhere (`BrowserDownloadName.savesLink`).
@@ -1090,7 +1161,7 @@ struct BrowserTab: View {
                     let _ = source.document.anchorOffset = source.document.visibleOffset
                     PreviewContent(document: source.document, find: source.find,
                                    settings: previews.settings, onOpenFile: previews.onOpenFile,
-                                   markup: source.markup)
+                                   markup: source.markup, onPDFLink: page.followPDFLink)
                         .background(Color(nsColor: Chrome.content))
                 }
             }
@@ -1556,6 +1627,12 @@ private final class BrowserWebView: WKWebView {
     /// note. Set by the page.
     var keyboardWhileMarkingUp: (() -> Void)?
 
+    /// The page is covered by its file's source or its PDF
+    /// (`BrowserPage.shownSource`): it takes no keyboard.
+    var isCovered = false {
+        didSet { if isCovered, !oldValue, window?.firstResponder === self { window?.makeFirstResponder(nil) } }
+    }
+
     // While mark-up is on, the page never takes the keyboard. What hands it
     // back after a click in the sidebar, picking the tab, ⌘] or closing
     // find asks for the page, and the page then had every key typed for
@@ -1564,6 +1641,11 @@ private final class BrowserWebView: WKWebView {
     // note with its marks (owner's report, 2026-11-27). The note takes it
     // a turn later, once the window has settled this request.
     override func becomeFirstResponder() -> Bool {
+        // Covered by its source or its PDF, the page is not what is read,
+        // and keys typed to it went to a page nobody could see: ⌘[ then
+        // was Back, which took the cover away and its mark-up note with it
+        // (found in review, 2026-11-27).
+        if isCovered { return false }
         guard isMarkingUp, let keyboardWhileMarkingUp else { return super.becomeFirstResponder() }
         DispatchQueue.main.async(execute: keyboardWhileMarkingUp)
         return false

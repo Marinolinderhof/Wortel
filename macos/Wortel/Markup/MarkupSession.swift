@@ -326,7 +326,14 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
                             details.colour = mark.colour.name
                             details.name = mark.reference
                             details.picture = mark.picture.map { folder.appendingPathComponent($0).path }
-                            if let placement = whole?.placements[mark.number] {
+                            if let own = whole?.own[mark.number] {
+                                // The page it is on now, which a PDF built
+                                // again may have moved it to.
+                                details.page = own.page
+                                let box = own.bounds
+                                details.bounds = [box.minX, box.minY, box.width, box.height]
+                                    .map { (Double($0) * 10).rounded() / 10 }
+                            } else if let placement = whole?.placements[mark.number] {
                                 let box = placement.box(of: mark.shape)
                                 details.bounds = [box.minX, box.minY, box.width, box.height]
                                     .map { (Double($0) * 10).rounded() / 10 }
@@ -389,8 +396,9 @@ extension PreviewDocument {
     /// or not: a diff the agent has emptied is still the diff, and so is
     /// one being loaded again after the file was rewritten.
     var markupView: MarkupPlace? {
-        // Before its first read too: a PDF is one whatever is in it.
-        if isPDF { return .pdf }
+        // Before its first read too: a PDF is one whatever is in it. Not
+        // one Quick Look shows (`pdfUnreadable`).
+        if isPDF { return pdfUnreadable ? nil : .pdf }
         if isBinary { return PreviewMode.isImage(url) ? .image : nil }
         switch mode {
         case .source: return .source
