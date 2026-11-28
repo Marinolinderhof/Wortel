@@ -158,7 +158,7 @@ final class BrowserPage: NSObject {
     /// Whether there is a page here to mark up: somewhere, loaded, and not
     /// behind its own source.
     var canMarkUp: Bool {
-        location != nil && !isWaiting && failure == nil && !showsSource
+        location != nil && !isWaiting && failure == nil && !showsSource && pdfAddress == nil
     }
 
     /// Mark-up went on or off. While it is on, a sideways scroll must not
@@ -185,13 +185,30 @@ final class BrowserPage: NSObject {
         markup.end()
     }
 
-    /// A file's source, shown in place of its page.
+    /// A file's source, shown in place of its page. Or a PDF the page is
+    /// on, shown by Wortel in place of WebKit's (`pdf`).
     struct Source {
         let file: URL
         let document: PreviewDocument
         let find: PreviewFind
         /// Mark-up over the source, which is a file's and not the page's.
         let markup: MarkupSession
+        /// A PDF from a server, read into a file of Wortel's own: the
+        /// address it is at, which is what the note says was marked up.
+        var page: URL? = nil
+
+        /// Get mark-up ready for what is shown, as a file tab does, and
+        /// say a fetched PDF by its address, not by the file it was read
+        /// into.
+        @MainActor
+        func prepareMarkup() -> Bool {
+            guard markup.prepare(for: document) else { return false }
+            if let page {
+                let address = page.absoluteString
+                markup.subject = { .page(address) }
+            }
+            return true
+        }
     }
 
     /// The source of the file this tab is on, from the first time it was
@@ -337,12 +354,125 @@ final class BrowserPage: NSObject {
         showsSource = true
     }
 
-    /// The source, while it is what the tab shows: what ⌘F searches then.
-    var shownSource: Source? { showsSource ? source : nil }
+    /// What covers the page, while something does: its file's source, or
+    /// the PDF it is on. What ⌘F searches and Mark Up marks up then.
+    var shownSource: Source? { showsSource ? source : pdf }
+
+    // MARK: - A PDF
+
+    /// The PDF the page is on, shown by Wortel over WebKit's own. WebKit
+    /// draws a PDF with a plugin that is closed to the page's scripts: the
+    /// whole of it is one `<embed>` to them, and its scroll and zoom raise
+    /// no event they can hear (measured 2026-11-27). Mark-up over it tied
+    /// every mark to that one element, and the marks stayed put while the
+    /// PDF scrolled under them. So the page's PDF is shown as a file tab
+    /// shows one (`PDFPreview`), with its find, its zoom and its mark-up,
+    /// and the page stays loaded under it, as under its source.
+    ///
+    /// A `file:` PDF is read where it is, and followed as it is rewritten.
+    /// A PDF from a server is fetched once more, with the page's cookies,
+    /// into a file of Wortel's own (`BrowserPDF`), and again each time the
+    /// page loads it.
+    private(set) var pdf: Source?
+    /// The main frame's last response was a PDF, at this address. Until
+    /// it is covered (or when it could not be fetched), the page is not
+    /// marked up: WebKit's plugin has nothing to mark.
+    private(set) var pdfAddress: URL?
+    @ObservationIgnored private var pdfFetch: Task<Void, Never>?
+    /// The file a server's PDF is read into: one per tab, made the first
+    /// time one is fetched.
+    @ObservationIgnored private var pdfFile: URL?
+
+    /// Whether the page is still where the PDF it is covered with is.
+    private func isOn(_ pdf: Source) -> Bool {
+        guard let location else { return false }
+        if let address = pdf.page { return BrowserPDF.same(location, address) }
+        return location.isFileURL && location.resolvingSymlinksInPath().standardizedFileURL.path == pdf.file.path
+    }
+
+    /// The page finished loading: cover it with its PDF, or take the cover
+    /// away from a page that is no PDF.
+    private func coverPDF() {
+        guard let shown = webView.url else { return uncoverPDF() }
+        if let address = pdfAddress, BrowserPDF.same(shown, address) { return cover(address) }
+        // No response was asked about for this page: one restored from
+        // history. The document says what it is (WebKit's own for a PDF
+        // says "application/pdf", measured 2026-11-27).
+        webView.evaluateJavaScript("document.contentType", in: nil, in: .defaultClient) { [weak self] result in
+            MainActor.assumeIsolated {
+                guard let self, self.webView.url == shown else { return }
+                if case .success(let type as String) = result, type.lowercased() == "application/pdf" {
+                    self.pdfAddress = shown
+                    self.cover(shown)
+                } else {
+                    self.pdfAddress = nil
+                    self.uncoverPDF()
+                }
+            }
+        }
+    }
+
+    private func cover(_ address: URL) {
+        guard let previews = BrowserTabs.shared.previews else { return }
+        if address.isFileURL {
+            let file = address.resolvingSymlinksInPath().standardizedFileURL
+            // The same file: its document follows it already.
+            guard pdf?.file.path != file.path else { return }
+            uncoverPDF()
+            pdf = Source(file: file, document: previews.sourceDocument(for: file), find: PreviewFind(),
+                         markup: MarkupSession())
+            takeKeyboardOffPage()
+            return
+        }
+        // From a server: fetched again for every load, as the page was.
+        pdfFetch?.cancel()
+        let file = pdfFile ?? BrowserPDF.newFile()
+        pdfFile = file
+        let store = webView.configuration.websiteDataStore.httpCookieStore
+        pdfFetch = Task { [weak self] in
+            let cookies = await store.allCookies()
+            guard let data = await BrowserPDF.fetch(address, cookies: cookies), !Task.isCancelled,
+                  let self, self.pdfAddress == address, BrowserPDF.write(data, to: file) else { return }
+            if let pdf = self.pdf, pdf.file.path == file.path, pdf.page.map({ BrowserPDF.same($0, address) }) == true {
+                // The same PDF loaded again: its document reads the file
+                // anew and keeps its place and marks.
+                return
+            }
+            // Done: what is let go of next is the old cover, not this.
+            self.pdfFetch = nil
+            self.uncoverPDF(keepingFile: true)
+            self.pdf = Source(file: file, document: previews.sourceDocument(for: file), find: PreviewFind(),
+                              markup: MarkupSession(), page: address)
+            self.takeKeyboardOffPage()
+        }
+    }
+
+    /// The page is no longer on the PDF it was covered with.
+    private func uncoverPDF(keepingFile: Bool = false) {
+        pdfFetch?.cancel()
+        guard let pdf else { return }
+        pdf.markup.end()
+        pdf.find.dismiss()
+        self.pdf = nil
+        // A server's PDF was read into a file of Wortel's own, made for
+        // this cover and nothing else.
+        if pdf.page != nil, !keepingFile, let file = pdfFile {
+            BrowserPDF.remove(file)
+            pdfFile = nil
+        }
+    }
+
+    /// Typing must not go on into a page nobody can see.
+    private func takeKeyboardOffPage() {
+        if BrowserTabs.shared.page(holding: webView.window?.firstResponder) === self {
+            webView.window?.makeFirstResponder(nil)
+        }
+    }
 
     /// The tab went somewhere else: the source it was showing is another
     /// file's, or no file's.
     private func leaveSourceIfElsewhere() {
+        if let pdf, !isOn(pdf) { uncoverPDF() }
         guard let source, pageFile?.path != source.file.path else { return }
         source.markup.end()
         showsSource = false
@@ -568,6 +698,8 @@ final class BrowserPage: NSObject {
         // The source's too: an open note's folder is one the sweep skips,
         // and a closed tab's would be skipped until the app quits.
         source?.markup.end()
+        uncoverPDF()
+        if let pdfFile { BrowserPDF.remove(pdfFile) }
         retry?.cancel()
         watch.stop()
         snapshotTimer?.invalidate()
@@ -614,6 +746,7 @@ extension BrowserPage: WKNavigationDelegate, WKUIDelegate {
         failure = nil
         retry?.cancel()
         followFile()
+        coverPDF()
         // What waited while this load was under way. A turn later, when
         // WebKit no longer counts the page as loading.
         DispatchQueue.main.async { [weak self] in self?.makeWhatWasOwed() }
@@ -758,7 +891,14 @@ extension BrowserPage: WKNavigationDelegate, WKUIDelegate {
             isForMainFrame: response.isForMainFrame, canShow: response.canShowMIMEType,
             isAttachment: BrowserDownloadName.isAttachment(contentDisposition: disposition),
             host: response.response.url?.host(), pageHost: webView.url?.host())
-        guard saves else { return decisionHandler(.allow) }
+        guard saves else {
+            // Shown: a PDF is covered by Wortel's own view once it loads.
+            if response.isForMainFrame {
+                let isPDF = response.response.mimeType?.lowercased() == "application/pdf"
+                pdfAddress = isPDF ? response.response.url : nil
+            }
+            return decisionHandler(.allow)
+        }
         switch response.response.url?.scheme?.lowercased() {
         case "http", "https", "blob", "data":
             decisionHandler(.download)
@@ -916,7 +1056,7 @@ struct BrowserTab: View {
             Rectangle()
                 .fill(Color(nsColor: Chrome.hairline))
                 .frame(height: 1)
-            if page.find.isPresented, !page.showsSource {
+            if page.find.isPresented, page.shownSource == nil {
                 @Bindable var find = page.find
                 FindBar(query: $find.query, summary: find.summary, canStep: find.canStep,
                         focused: $finding, next: find.next, previous: find.previous,
@@ -941,9 +1081,10 @@ struct BrowserTab: View {
                 } else if let failure = page.failure {
                     PageNotice(spinner: false, text: failure)
                 }
-                // The file's source, over its page. The page stays under it,
-                // loaded and laid out, so Page is one cut back.
-                if page.showsSource, let source = page.source, let previews = BrowserTabs.shared.previews {
+                // The file's source, or the page's PDF, over the page. The
+                // page stays under it, loaded and laid out, so Page is one
+                // cut back.
+                if let source = page.shownSource, let previews = BrowserTabs.shared.previews {
                     // Back where it was left, as a file tab is (`PreviewTab`).
                     let _ = source.document.anchorLine = source.document.visibleLine
                     let _ = source.document.anchorOffset = source.document.visibleOffset
@@ -1090,10 +1231,11 @@ private struct BrowserHeader: View {
                 .disabled(page.location == nil)
             // Last at the right in every preview's bar. Absent with no page
             // to mark up: nowhere yet, still waiting, failed, or its source.
-            if page.showsSource, let source = page.source {
-                // Over the file's source it is the source that is marked up.
+            if let source = page.shownSource {
+                // Over the file's source, or the page's PDF, it is that which
+                // is marked up.
                 if source.markup.isOffered(over: source.document) {
-                    MarkupButton(session: source.markup, prepare: { source.markup.prepare(for: source.document) })
+                    MarkupButton(session: source.markup, prepare: source.prepareMarkup)
                 }
             } else if page.canMarkUp {
                 MarkupButton(session: page.markup)

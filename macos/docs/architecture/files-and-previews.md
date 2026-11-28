@@ -168,8 +168,9 @@ row open it in the preview tab, see `workspace-tabs.md`; a file in a commit,
 Open in a row's menu) or ⌘-click a path in the terminal and it opens as a
 **tab** (`SideTab.file`, `PreviewTabs`) in the main area (or wherever you
 last dragged one, per session; ⌥ for the other place), or comes forward where
-it already is: Source, Diff or Rendered Markdown, plus Quick Look for anything
-that isn't text. The tab hosts the same document and view as a window, and its
+it already is: Source, Diff or Rendered Markdown, an image, a PDF
+(`PDFPreview`, Wortel's own view since 2026-11-27, see `mark-up.md`), and
+Quick Look for anything else that isn't text. The tab hosts the same document and view as a window, and its
 header's "Open in Window" turns it into one. One tab per file; no replaceable
 preview tab (tried in the window era and removed, see the doc). See `docs/file-preview.md` for the decisions; the three
 that shape the code are that **`DiffView` renders both Source and Diff** (the file

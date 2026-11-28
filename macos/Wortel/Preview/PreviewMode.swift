@@ -103,6 +103,14 @@ enum PreviewMode: String, CaseIterable, Identifiable, Sendable {
     static func isImage(_ url: URL) -> Bool {
         UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) ?? false
     }
+
+    /// A PDF, which Wortel draws itself (`PDFPreview`), so it can be read,
+    /// searched and marked up like any other preview. Asked of the type, as
+    /// an image is. Always a document, never lines: a PDF can be all text
+    /// on disk (an uncompressed one is), and its bytes are no reading.
+    static func isPDF(_ url: URL) -> Bool {
+        UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) ?? false
+    }
 }
 
 /// Where a preview window's diff comes from — set when the window is opened,

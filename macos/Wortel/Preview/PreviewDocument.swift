@@ -167,6 +167,17 @@ final class PreviewDocument {
         sourceLines.map(\.text).joined(separator: "\n")
     }
 
+    /// A PDF: drawn by `PDFPreview`, whatever mode the window was opened in.
+    var isPDF: Bool { PreviewMode.isPDF(url) }
+
+    /// Whether ⌘F has something to search here: the lines of Source and
+    /// Diff, or a PDF's text. Not rendered Markdown, an image or anything
+    /// Quick Look shows.
+    var isSearchable: Bool {
+        if isPDF { return true }
+        return mode != .rendered && !isBinary
+    }
+
     var availableModes: [PreviewMode] {
         PreviewMode.available(for: url, hasDiffSource: diffSource.exists)
     }
@@ -384,6 +395,8 @@ final class PreviewDocument {
         // The size cap comes *before* the read, which is the only place it can do
         // any good: checking it afterwards still pulls the whole file into memory
         // first, so a stray 2GB log allocated 2GB on its way to being rejected.
+        // A PDF is drawn from the file by its own view, whatever is in it.
+        if PreviewMode.isPDF(url) { return .binary(modified) }
         let size = (attributes[.size] as? Int) ?? 0
         guard size <= maxBytes else { return .binary(modified) }
         // Deliberately not `.mappedIfSafe`: these files are being rewritten by

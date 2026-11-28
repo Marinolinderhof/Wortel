@@ -48,7 +48,8 @@ extension MarkupOverlayView {
                 return self.noteBar.selectChip(mark)
             }
             var details = tie.details
-            details.kind = "element"
+            // What the adapter calls it (a PDF's "line"), or a page's element.
+            if details.kind.isEmpty { details.kind = "element" }
             let mark = Mark(number: number, shape: .thing, name: tie.name ?? "element",
                             picture: nil, details: details)
             self.session.add(mark)

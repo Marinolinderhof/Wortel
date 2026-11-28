@@ -60,8 +60,8 @@ and how the main area is divided among the splits (`WorkspaceTabs`).
 **Surface.** One libghostty terminal, and the view that hosts it
 (`SurfaceView`). Created lazily, then kept alive and hidden, never rebuilt.
 
-**Preview.** A file opened to look at: source, diff, rendered Markdown, or
-Quick Look. A tab by default.
+**Preview.** A file opened to look at: source, diff, rendered Markdown, an
+image, a PDF, or Quick Look. A tab by default.
 
 **Mark-up.** Pointing at what a preview shows and saying something about it,
 for an agent to read (⇧⌘M). A mode of the preview, not a tool of the browser.

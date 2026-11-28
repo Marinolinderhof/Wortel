@@ -3062,6 +3062,22 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   has nothing to mark for the moment it is read again after every
   rewrite, so that rule would have turned mark-up off at every edit, or
   needed a way to tell the two apart.
+- **2026-11-27. A PDF is Wortel's own view, and is marked up.** It was
+  Quick Look's, which is closed to the app, so a PDF had no Mark Up, no
+  ⌘F and no ⌘+, and one rebuilt by an agent (LaTeX, a report) opened
+  back on page 1. Now `PDFPreview` (PDFKit) shows it in every place a
+  file is shown, and `PDFMarkupSurface` ties a drawn area to its page
+  and a click to the line of text under it. Weighed: a PDF drawn as
+  images in the web view (pdf.js) would have been a page like any other
+  to mark up, at the cost of a script engine and a second renderer for
+  something the system draws; a mark kept on the screen and not on the
+  page would have been wrong at the first scroll. A browser tab on a PDF
+  is covered by the same view, since WebKit's PDF plugin gives the page's
+  script one `<embed>` and no scroll or zoom to follow, and the app no
+  bytes but by private calls: a `file:` PDF is read where it is, one
+  from a server fetched once more with the page's cookies into the
+  cache, removed when the tab leaves it. Measured and reasoned in
+  `macos/docs/architecture/mark-up.md` ("A PDF").
 
 ## Running processes
 

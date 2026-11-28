@@ -1,4 +1,5 @@
 import AppKit
+import PDFKit
 
 // Mark-up over a file: what its three adapters share. Where they find the
 // views a file is drawn with, how they hear one of those views move, and
@@ -10,7 +11,7 @@ import AppKit
 /// others; its marks must not be. So the adapter that ties marks to a
 /// file's content lives with the session, and the views sign in here as
 /// they are made: the table of Source and Diff, the stack of rendered
-/// Markdown, the picture of an image. Weak, all of it: nothing here keeps
+/// Markdown, the picture of an image, the view of a PDF. Weak, all of it: nothing here keeps
 /// a view alive.
 ///
 /// **One file can be on screen more than once**: its session is one per
@@ -55,9 +56,14 @@ final class MarkupViews {
         weak var view: NSImageView?
     }
 
+    private struct PDF {
+        weak var view: PDFView?
+    }
+
     private var tables: [Table] = []
     private var stacks: [Stack] = []
     private var images: [Image] = []
+    private var pdfs: [PDF] = []
 
     // MARK: - Signing in
 
@@ -88,6 +94,15 @@ final class MarkupViews {
         changed()
     }
 
+    /// A PDF (`PDFPreview`). Heard as a change only when the view is new;
+    /// a document loaded into it again is told by the preview (`changed`).
+    func sign(pdf: PDFView) {
+        pdfs.removeAll { $0.view == nil }
+        guard !pdfs.contains(where: { $0.view === pdf }) else { return }
+        pdfs.append(PDF(view: pdf))
+        changed()
+    }
+
     // MARK: - What the adapters read: the preview under the layer
 
     var table: NSTableView? { under(tables, \.view)?.view }
@@ -100,6 +115,8 @@ final class MarkupViews {
     func revealBlock(_ block: Int) { under(stacks, \.view)?.reveal(block) }
 
     var image: NSImageView? { under(images, \.view)?.view }
+
+    var pdf: PDFView? { under(pdfs, \.view)?.view }
 
     /// Of the views signed in, the one under the layer: in its window, and
     /// where most of it is. With one, that one, which is every file shown
@@ -138,6 +155,7 @@ final class MarkupViews {
         tables = []
         stacks = []
         images = []
+        pdfs = []
         changed()
     }
 }

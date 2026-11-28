@@ -1,0 +1,519 @@
+import PDFKit
+import SwiftUI
+import XCTest
+
+/// A PDF: its preview (`PDFPreview`) and mark-up over it
+/// (`PDFMarkupSurface`), against PDFKit's real view in a window that is
+/// never shown, and PDFs drawn here with words and coloured squares at
+/// known places.
+@MainActor
+final class MarkupPDFTests: XCTestCase {
+    /// Counts from the top-left, as the mark-up layer does.
+    private final class Layer: NSView {
+        override var isFlipped: Bool { true }
+    }
+
+    private var window: NSWindow!
+    private var layer: Layer!
+    private let views = MarkupViews()
+    private var directory: URL!
+
+    override func setUp() async throws {
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wortel-pdf-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() async throws {
+        window?.close()
+        window = nil
+        layer = nil
+        if let directory { try? FileManager.default.removeItem(at: directory) }
+    }
+
+    // MARK: - PDFs to read
+
+    /// The colour of each page's square, in turn.
+    private static let colours: [NSColor] = [.red, .green, .blue, .magenta, .cyan, .orange]
+
+    /// A PDF of US-letter pages, 612 by 792 points. On each, `lines` lines
+    /// of words from 72 points down, 20 points apart, and a square of the
+    /// page's colour, 100 points a side, 400 points in and 600 down.
+    /// `before` lines are put above the first on every page, as an edit
+    /// above it would.
+    private func pdfData(pages: Int, lines: Int = 20, before: [String] = [],
+                         text: (Int, Int) -> String = { "Page \($0 + 1) line \($1 + 1) of the report" }) -> Data {
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let consumer = CGDataConsumer(data: data as CFMutableData)!
+        let context = CGContext(consumer: consumer, mediaBox: &box, nil)!
+        for page in 0..<pages {
+            context.beginPDFPage(nil)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+            let words = before + (0..<lines).map { text(page, $0) }
+            for (index, line) in words.enumerated() {
+                (line as NSString).draw(at: NSPoint(x: 72, y: 792 - 72 - 12 - CGFloat(index) * 20),
+                                        withAttributes: [.font: NSFont.systemFont(ofSize: 12)])
+            }
+            Self.colours[page % Self.colours.count].setFill()
+            NSRect(x: 400, y: 792 - 600 - 100, width: 100, height: 100).fill()
+            NSGraphicsContext.restoreGraphicsState()
+            context.endPDFPage()
+        }
+        context.closePDF()
+        return data as Data
+    }
+
+    private func document(pages: Int, lines: Int = 20, before: [String] = []) throws -> PDFDocument {
+        try XCTUnwrap(PDFDocument(data: pdfData(pages: pages, lines: lines, before: before)))
+    }
+
+    // MARK: - The view and the layer
+
+    /// A `PDFView` filling a window that is never shown, at 1:1, the top
+    /// of the first page at the top, and the layer over it.
+    private func mount(_ pdf: PDFDocument, size: NSSize = NSSize(width: 700, height: 500)) -> PDFView {
+        window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
+                          backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let root = NSView(frame: NSRect(origin: .zero, size: size))
+        window.contentView = root
+        let view = PDFView(frame: root.bounds)
+        view.displayMode = .singlePageContinuous
+        view.autoScales = false
+        view.document = pdf
+        view.scaleFactor = 1
+        root.addSubview(view)
+        layer = Layer(frame: root.bounds)
+        root.addSubview(layer)
+        settle()
+        view.go(to: pdf.page(at: 0)!)
+        settle()
+        views.sign(pdf: view)
+        return view
+    }
+
+    private func settle() {
+        window.contentView?.layoutSubtreeIfNeeded()
+        window.displayIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+    }
+
+    /// Held as `any MarkupSurface`, as the layer holds it.
+    private func surface(moved: @escaping () -> Void = {}) -> any MarkupSurface {
+        let surface: any MarkupSurface = PDFMarkupSurface(views: views)
+        surface.attach(to: layer)
+        surface.activate(moved: moved)
+        return surface
+    }
+
+    private func tie(_ surface: any MarkupSurface, _ number: Int, to box: CGRect) -> MarkTie? {
+        var answer: MarkTie?
+        surface.tie(number, to: box) { answer = $0 }
+        return answer
+    }
+
+    private func pick(_ surface: any MarkupSurface, _ number: Int, at point: CGPoint, unless: [Int] = []) -> MarkPick? {
+        var answer: MarkPick?
+        surface.pick(number, at: point, unless: unless) { answer = $0 }
+        return answer
+    }
+
+    /// Where a point of page `index`, counted from its top-left, is in the
+    /// layer.
+    private func point(_ x: CGFloat, _ y: CGFloat, page index: Int, in view: PDFView) -> CGPoint {
+        let page = view.document!.page(at: index)!
+        return layer.convert(view.convert(CGPoint(x: x, y: 792 - y), from: page), from: view)
+    }
+
+    private func scroll(_ view: PDFView, by y: CGFloat) {
+        let scroll = view.documentView!.enclosingScrollView!
+        let clip = scroll.contentView
+        clip.scroll(to: CGPoint(x: clip.bounds.minX, y: clip.bounds.minY + y))
+        scroll.reflectScrolledClipView(clip)
+    }
+
+    // MARK: - Marks
+
+    func testADrawnMarkIsOnItsPageAndScrollsAndZoomsWithIt() throws {
+        let view = mount(try document(pages: 4))
+        var heard = 0
+        let surface = surface { heard += 1 }
+        // A box around page 1's square.
+        let corner = point(400, 600, page: 0, in: view)
+        let box = CGRect(x: corner.x - 10, y: corner.y - 10, width: 120, height: 120)
+        let made = try XCTUnwrap(tie(surface, 1, to: box))
+        XCTAssertEqual(made.details.page, 1)
+        // Tied to the page: its corner, a point of the layer a point of it.
+        let top = point(0, 0, page: 0, in: view)
+        XCTAssertEqual(made.placement.origin.x, top.x, accuracy: 0.5)
+        XCTAssertEqual(made.placement.origin.y, top.y, accuracy: 0.5)
+        XCTAssertEqual(made.placement.scale, 1, accuracy: 0.001)
+
+        // Scrolled 150 down: up the layer by as much, heard at once.
+        scroll(view, by: 150)
+        XCTAssertGreaterThan(heard, 0)
+        XCTAssertEqual(try XCTUnwrap(surface.placement(of: 1)).origin.y, top.y - 150, accuracy: 0.5)
+
+        // Zoomed to twice the size: the unit follows, and the page's corner
+        // is where the page is now.
+        view.scaleFactor = 2
+        settle()
+        let zoomed = try XCTUnwrap(surface.placement(of: 1))
+        XCTAssertEqual(zoomed.scale, 2, accuracy: 0.001)
+        let now = point(0, 0, page: 0, in: view)
+        XCTAssertEqual(zoomed.origin.x, now.x, accuracy: 0.5)
+        XCTAssertEqual(zoomed.origin.y, now.y, accuracy: 0.5)
+    }
+
+    func testADrawnMarkSaysTheWordsInsideIt() throws {
+        let view = mount(try document(pages: 2))
+        let surface = surface()
+        // Around lines 2 and 3 of page 1: 92 and 112 points down, 12 tall.
+        let from = point(60, 86, page: 0, in: view), to = point(500, 128, page: 0, in: view)
+        let made = try XCTUnwrap(tie(surface, 1, to: CGRect(x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y)))
+        let text = try XCTUnwrap(made.details.text)
+        XCTAssertTrue(text.contains("Page 1 line 2 of the report"), text)
+        XCTAssertTrue(text.contains("Page 1 line 3 of the report"), text)
+        XCTAssertFalse(text.contains("line 5"), text)
+    }
+
+    func testAClickPicksTheLineUnderItAndOnlyWhereThereIsText() throws {
+        let view = mount(try document(pages: 2))
+        let surface = surface()
+        // Line 4 of page 1 is 72 + 60 points down, its words from 72 in.
+        let onLine = point(100, 72 + 60 + 6, page: 0, in: view)
+        var outline: CGRect?
+        surface.probe(at: onLine) { outline = $0 }
+        XCTAssertTrue(try XCTUnwrap(outline).contains(onLine))
+
+        guard case .tied(let made)? = pick(surface, 1, at: onLine) else { return XCTFail("nothing picked") }
+        XCTAssertEqual(made.name, "line \"Page 1 line 4 of the report\"")
+        XCTAssertEqual(made.details.kind, "line")
+        XCTAssertEqual(made.details.page, 1)
+        XCTAssertEqual(made.details.text, "Page 1 line 4 of the report")
+        XCTAssertEqual(made.placement.box(of: .thing).midY, try XCTUnwrap(outline).midY, accuracy: 0.5)
+
+        // The same line again is that mark.
+        guard case .already(1)? = pick(surface, 2, at: onLine, unless: [1]) else { return XCTFail("picked twice") }
+        // In the margin, and on the square: no words, nothing picked.
+        XCTAssertNil(pick(surface, 2, at: point(20, 300, page: 0, in: view)))
+        XCTAssertNil(pick(surface, 2, at: point(450, 650, page: 0, in: view)))
+        surface.probe(at: point(20, 300, page: 0, in: view)) { outline = $0 }
+        XCTAssertNil(outline)
+    }
+
+    /// A PDF built again with two lines added above: the picked line is
+    /// where its words are now. Built again without it, it has no place.
+    func testAPickedLineFindsItsWordsWhenThePDFIsMadeAgain() throws {
+        let view = mount(try document(pages: 2))
+        let surface = surface()
+        guard case .tied? = pick(surface, 1, at: point(100, 72 + 60 + 6, page: 0, in: view)) else {
+            return XCTFail("nothing picked")
+        }
+        let before = try XCTUnwrap(surface.placement(of: 1)).origin.y
+
+        view.document = try document(pages: 2, before: ["A new first line", "And another"])
+        // A new document opens a few points off where the last was scrolled
+        // to: put the view where it was, to compare.
+        view.go(to: view.document!.page(at: 0)!)
+        settle()
+        views.changed()
+        XCTAssertEqual(try XCTUnwrap(surface.placement(of: 1)).origin.y, before + 40, accuracy: 0.5)
+
+        // Its line gone: no place, and none guessed.
+        view.document = try XCTUnwrap(PDFDocument(data: pdfData(pages: 2) { page, line in
+            line == 3 ? "Something else entirely" : "Page \(page + 1) line \(line + 1) of the report"
+        }))
+        settle()
+        views.changed()
+        XCTAssertNil(surface.placement(of: 1))
+    }
+
+    func testADrawnMarkStaysOnItsPageWhenThePDFIsMadeAgainAndGoesWithIt() throws {
+        let view = mount(try document(pages: 3))
+        let surface = surface()
+        view.go(to: view.document!.page(at: 2)!)
+        settle()
+        let corner = point(400, 600, page: 2, in: view)
+        XCTAssertEqual(try XCTUnwrap(tie(surface, 1, to: CGRect(x: corner.x, y: corner.y, width: 100, height: 100))).details.page, 3)
+
+        view.document = try document(pages: 4)
+        settle()
+        views.changed()
+        let placed = try XCTUnwrap(surface.placement(of: 1))
+        let top = point(0, 0, page: 2, in: view)
+        XCTAssertEqual(placed.origin.y, top.y, accuracy: 0.5)
+
+        // Two pages now: page 3 is gone, and the mark with it.
+        view.document = try document(pages: 2)
+        settle()
+        views.changed()
+        XCTAssertNil(surface.placement(of: 1))
+    }
+
+    // MARK: - Pictures
+
+    func testAMarksPictureIsDrawnFromThePageAndSharperThanTheScreen() throws {
+        let view = mount(try document(pages: 2))
+        view.scaleFactor = 0.5
+        settle()
+        view.go(to: view.document!.page(at: 0)!)
+        settle()
+        let surface = surface()
+        // The square, shown at half its size: 50 points of the layer.
+        let corner = point(400, 600, page: 0, in: view)
+        let rect = CGRect(x: corner.x - 10, y: corner.y - 10, width: 70, height: 70)
+        var capture: MarkCapture?
+        surface.capture(rect) { capture = $0 }
+        let cut = try XCTUnwrap(capture)
+        XCTAssertEqual(cut.showing, rect.integral)
+        // Two pixels a point of the page: four a point of the layer.
+        XCTAssertEqual(cut.image.width, 280)
+        let pixels = try XCTUnwrap(Pixels(cut.image))
+        // The square's middle is red; its corner's outside is the page.
+        XCTAssertEqual(pixels.at(x: 140, y: 140), .init(r: 255, g: 0, b: 0))
+        XCTAssertEqual(pixels.at(x: 20, y: 20), .init(r: 255, g: 255, b: 255))
+    }
+
+    func testTheWholeIsThePagesWithMarksOneUnderTheOther() throws {
+        let view = mount(try document(pages: 4))
+        let surface = surface()
+        var marks: [Mark] = []
+        for (number, page) in [(1, 0), (2, 2)] {
+            view.go(to: view.document!.page(at: page)!)
+            settle()
+            let corner = point(400, 600, page: page, in: view)
+            let area = CGRect(x: corner.x, y: corner.y, width: 100, height: 100)
+            let made = try XCTUnwrap(tie(surface, number, to: area))
+            marks.append(Mark(number: number, shape: made.placement.shape(of: area, ink: [area.origin]),
+                              name: "box", picture: nil, details: made.details, pen: .box))
+        }
+        var answer: MarkupWhole?
+        surface.whole(marks) { answer = $0 }
+        let whole = try XCTUnwrap(answer)
+        // Pages 1 and 3, in their own points, with room between them.
+        XCTAssertEqual(whole.size.width, 612, accuracy: 0.5)
+        XCTAssertEqual(whole.size.height, 792 * 2 + PDFPicture.between, accuracy: 0.5)
+        let second = try XCTUnwrap(whole.placements[2])
+        XCTAssertEqual(second.origin.y, 792 + PDFPicture.between, accuracy: 0.5)
+        XCTAssertEqual(second.box(of: marks[1].shape).minY, 792 + PDFPicture.between + 600, accuracy: 1)
+
+        // Drawn: page 1's red square, then page 3's blue one.
+        guard case .draw(let draw) = whole.source else { return XCTFail("not drawn") }
+        let context = try XCTUnwrap(CGContext.picture(width: 612, height: Int(whole.size.height)))
+        draw(context)
+        let pixels = try XCTUnwrap(Pixels(try XCTUnwrap(context.makeImage())))
+        XCTAssertEqual(pixels.at(x: 450, y: 650), .init(r: 255, g: 0, b: 0))
+        XCTAssertEqual(pixels.at(x: 450, y: Int(792 + PDFPicture.between) + 650), .init(r: 0, g: 0, b: 255))
+        XCTAssertEqual(pixels.at(x: 300, y: 790), .init(r: 255, g: 255, b: 255))
+    }
+
+    // MARK: - Through the layer
+
+    /// A click on a line and a box drawn around a square, by the mouse on
+    /// the real layer, then Return: what is copied and what is written.
+    func testAClickAndABoxOnAPDFAreCopiedWithTheirPageAndWords() throws {
+        // Tall enough for the whole of page 1, square and all.
+        let view = mount(try document(pages: 2), size: NSSize(width: 700, height: 900))
+        let folder = directory.appendingPathComponent("notes", isDirectory: true)
+        let session = MarkupSession()
+        session.store = MarkupStore(root: folder)
+        session.pasteboard = NSPasteboard(name: .init("wortel-markup-pdf-tests-\(UUID().uuidString)"))
+        defer { session.pasteboard.releaseGlobally() }
+        let surface = PDFMarkupSurface(views: views)
+        session.surface = surface
+        session.place = .pdf
+        session.subject = { .file(path: "/work/report.pdf", view: nil) }
+        session.turnOn()
+        let overlay = MarkupOverlayView(session: session, surface: surface)
+        overlay.follow(view)
+        window.contentView?.addSubview(overlay, positioned: .above, relativeTo: view)
+        settle()
+
+        func event(_ type: NSEvent.EventType, _ point: CGPoint) -> NSEvent {
+            NSEvent.mouseEvent(with: type, location: overlay.convert(point, to: nil), modifierFlags: [],
+                               timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                               context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        }
+        let line = point(100, 72 + 60 + 6, page: 0, in: view)
+        overlay.mouseDown(with: event(.leftMouseDown, line))
+        overlay.mouseUp(with: event(.leftMouseUp, line))
+        settle()
+        let from = point(390, 590, page: 0, in: view), to = point(510, 710, page: 0, in: view)
+        overlay.mouseDown(with: event(.leftMouseDown, from))
+        for step in 1...6 {
+            let t = CGFloat(step) / 6
+            overlay.mouseDragged(with: event(.leftMouseDragged, CGPoint(x: from.x + (to.x - from.x) * t,
+                                                                         y: from.y + (to.y - from.y) * t)))
+        }
+        overlay.mouseUp(with: event(.leftMouseUp, to))
+        settle()
+        XCTAssertEqual(session.marks.map(\.number), [1, 2])
+        XCTAssertEqual(session.marks.first?.shape, .thing)
+
+        session.copyNote()
+        try wait("the copy") { !session.isCopying }
+        let copied = try XCTUnwrap(session.pasteboard.string(forType: .string))
+        XCTAssertTrue(copied.contains("line \"Page 1 line 4 of the report\" ("), copied)
+        XCTAssertTrue(copied.contains("box 2 ("), copied)
+        XCTAssertTrue(copied.contains("File: /work/report.pdf"), copied)
+        XCTAssertTrue(copied.contains("All marks: "), copied)
+
+        let detailsPath = try XCTUnwrap(copied.split(separator: "\n").first { $0.hasPrefix("Details: ") }?.dropFirst(9))
+        let details = try JSONDecoder().decode(MarkupDetailsFile.self, from: Data(contentsOf: URL(fileURLWithPath: String(detailsPath))))
+        XCTAssertEqual(details.file, "/work/report.pdf")
+        XCTAssertEqual(details.marks.map(\.kind), ["line", "area"])
+        XCTAssertEqual(details.marks.map(\.page), [1, 1])
+        XCTAssertEqual(details.marks[0].text, "Page 1 line 4 of the report")
+        // The box is in the page's points, in the picture of the page.
+        let bounds = try XCTUnwrap(details.marks[1].bounds)
+        XCTAssertEqual(bounds[0], 390, accuracy: 12)
+        XCTAssertEqual(bounds[1], 590, accuracy: 12)
+        for mark in details.marks {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: try XCTUnwrap(mark.picture)))
+        }
+        // The picture of the whole: the one page with marks, two pixels a point.
+        let whole = try XCTUnwrap(details.whole)
+        let image = try XCTUnwrap(NSImage(contentsOfFile: whole)?.representations.first)
+        XCTAssertEqual(image.pixelsWide, 1224)
+        XCTAssertEqual(image.pixelsHigh, 1584)
+    }
+
+    // MARK: - The preview
+
+    private func writePDF(_ data: Data) throws -> URL {
+        let url = directory.appendingPathComponent("report.pdf")
+        try data.write(to: url, options: .atomic)
+        return url
+    }
+
+    /// `PDFPreview` in a window, as a file tab shows it.
+    private func preview(_ url: URL, zoom: CGFloat = 1, document: PreviewDocument, find: PreviewFind,
+                         size: NSSize = NSSize(width: 800, height: 600)) throws -> PreviewPDFView {
+        window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
+                          backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let host = NSHostingView(rootView: PDFPreview(document: document, zoom: zoom, find: find, markup: views))
+        host.frame = NSRect(origin: .zero, size: size)
+        window.contentView = host
+        settle()
+        let view = try XCTUnwrap(views.pdf as? PreviewPDFView)
+        try wait("the PDF to load") { view.document != nil }
+        settle()
+        return view
+    }
+
+    private func wait(_ what: String, timeout: TimeInterval = 5, until done: () -> Bool) throws {
+        let end = Date().addingTimeInterval(timeout)
+        while !done() {
+            guard Date() < end else { return XCTFail("timed out waiting for \(what)") }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+    }
+
+    func testThePagesFitTheWidthButNeverMoreThanTwiceTheirSizeAndZoomWithTheText() throws {
+        let url = try writePDF(pdfData(pages: 3))
+        let document = PreviewDocument(url: url)
+        let narrow = try preview(url, document: document, find: PreviewFind(), size: NSSize(width: 500, height: 600))
+        // A letter page and its margins fitted to 500 points.
+        XCTAssertLessThan(narrow.scaleFactor, 0.9)
+        XCTAssertEqual(narrow.scaleFactor, narrow.scaleFactorForSizeToFit, accuracy: 0.01)
+        window.close()
+
+        let wide = try preview(url, document: document, find: PreviewFind(), size: NSSize(width: 2400, height: 600))
+        XCTAssertEqual(wide.scaleFactor, PDFPreviewCoordinator.largest, accuracy: 0.001)
+        window.close()
+
+        let zoomed = try preview(url, zoom: 1.25, document: document, find: PreviewFind(),
+                                 size: NSSize(width: 500, height: 600))
+        XCTAssertEqual(zoomed.scaleFactor, zoomed.scaleFactorForSizeToFit * 1.25, accuracy: 0.02)
+    }
+
+    /// A PDF built again while it is read: the same page and the same
+    /// place on it, not page 1.
+    func testAPDFMadeAgainOpensWhereItWasRead() throws {
+        let url = try writePDF(pdfData(pages: 5))
+        let document = PreviewDocument(url: url)
+        try wait("the first read") { document.contentVersion > 0 }
+        let view = try preview(url, document: document, find: PreviewFind())
+        let page = view.document!.page(at: 3)!
+        view.go(to: PDFDestination(page: page, at: CGPoint(x: 0, y: 792 - 200)))
+        settle()
+        XCTAssertEqual(document.visibleLine, 4)
+        XCTAssertEqual(document.visibleOffset, 200, accuracy: 2)
+        let old = view.document
+
+        try pdfData(pages: 6).write(to: url, options: .atomic)
+        try wait("the file read again") { view.document !== old && view.document?.pageCount == 6 }
+        settle()
+        XCTAssertEqual(document.visibleLine, 4)
+        XCTAssertEqual(document.visibleOffset, 200, accuracy: 2)
+
+        // Half a file, as a build caught mid-write leaves it: the last good
+        // one stays.
+        let good = view.document
+        let half = pdfData(pages: 6)
+        try half.prefix(half.count / 3).write(to: url)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertEqual(view.document?.pageCount, good?.pageCount)
+    }
+
+    /// The tab made again opens where it was read.
+    func testAPreviewMadeAgainOpensWhereItWasRead() throws {
+        let url = try writePDF(pdfData(pages: 5))
+        let document = PreviewDocument(url: url)
+        document.anchorLine = 3
+        document.anchorOffset = 100
+        let view = try preview(url, document: document, find: PreviewFind())
+        try wait("its place") { document.visibleLine == 3 }
+        XCTAssertEqual(document.visibleOffset, 100, accuracy: 2)
+        XCTAssertNotNil(view.currentPage)
+    }
+
+    func testFindCountsAndStepsThroughThePDFsWords() throws {
+        let url = try writePDF(pdfData(pages: 4))
+        let document = PreviewDocument(url: url)
+        let find = PreviewFind()
+        let view = try preview(url, document: document, find: find)
+        find.isPresented = true
+        find.query = "LINE 7 of"
+        XCTAssertEqual(find.summary, "", "said before the search answered")
+        try wait("the matches") { find.matches.count == 4 }
+        XCTAssertEqual(find.summary, "1 of 4")
+        find.next()
+        find.next()
+        settle()
+        // The third match is on page 3, selected and in view.
+        let selection = try XCTUnwrap(view.currentSelection)
+        XCTAssertEqual(selection.string, "line 7 of")
+        XCTAssertEqual(selection.pages.first.map { view.document!.index(for: $0) }, 2)
+        XCTAssertEqual(view.highlightedSelections?.count, 4)
+
+        find.query = "nowhere in it"
+        try wait("no matches") { find.summary == "No matches" }
+        XCTAssertNil(view.highlightedSelections)
+        find.dismiss()
+        XCTAssertTrue(find.matches.isEmpty)
+    }
+
+    func testAPDFIsReadAsADocumentWhateverIsInIt() async throws {
+        // An uncompressed PDF is text from end to end; it is still a PDF.
+        let url = directory.appendingPathComponent("plain.pdf")
+        try "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"
+            .write(to: url, atomically: true, encoding: .utf8)
+        guard case .binary = await PreviewDocument.read(url, ifNewerThan: nil, parseMarkdown: false) else {
+            return XCTFail("read as lines")
+        }
+        let document = PreviewDocument(url: url, mode: .source)
+        XCTAssertTrue(document.isPDF)
+        XCTAssertTrue(document.isSearchable)
+        XCTAssertEqual(document.markupView, .pdf)
+        XCTAssertEqual(document.markupPlace, .pdf)
+        let session = MarkupSession()
+        XCTAssertTrue(session.prepare(for: document))
+        XCTAssertTrue(session.surface is PDFMarkupSurface)
+        XCTAssertEqual(session.subject(), .file(path: document.url.path, view: nil))
+    }
+}

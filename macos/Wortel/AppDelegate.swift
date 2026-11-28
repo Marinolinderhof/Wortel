@@ -1937,7 +1937,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             } else if let id = tab.browserID, let page = BrowserTabs.shared.existingPage(for: id) {
                 if let source = page.shownSource {
                     if source.markup.isOffered(over: source.document) {
-                        return (source.markup, { source.markup.prepare(for: source.document) })
+                        return (source.markup, source.prepareMarkup)
                     }
                 } else if page.canMarkUp {
                     return (page.markup, { true })
@@ -2206,12 +2206,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     /// The first searchable tab in front: of the area you're in, then the
     /// column, the main area, the strip. A file that is text and not
-    /// rendered, or a browser that is somewhere.
+    /// rendered, or a PDF, or a browser that is somewhere.
     private func findTarget() -> FindTarget? {
         for tab in frontRegions.compactMap({ gitPanel.activeTab(in: $0) }) {
             if let path = tab.filePath {
                 let document = previewTabs.document(for: path).document
-                if document.mode != .rendered, !document.isBinary { return .file(path) }
+                if document.isSearchable { return .file(path) }
             } else if let id = tab.browserID, BrowserTabs.shared.existingPage(for: id)?.location != nil {
                 return .page(id)
             }
