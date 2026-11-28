@@ -526,7 +526,7 @@ export const MARKUP_PAGE: FeaturePage = {
       id: 'surfaces',
       title: 'On whatever is in front',
       tone: 'A page, a file, its diff, an image',
-      body: 'Mark Up is a button in every preview’s header. It works over a page in a browser tab, a file’s source, its diff, rendered Markdown and an image, in a tab or in a preview window. Not over a PDF, or anything else Quick Look shows.',
+      body: 'Mark Up is a button in every preview’s header. It works over a page in a browser tab, a file’s source, its diff, rendered Markdown, an image and a PDF, in a tab or in a preview window. Not over a font, or anything else Quick Look shows.',
       link: ['The browser tab', '/docs#browser'],
     },
     {
