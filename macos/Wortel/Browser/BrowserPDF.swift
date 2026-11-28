@@ -72,8 +72,9 @@ enum BrowserPDF {
 
     /// The PDF at `address`, with `cookies` as the page has them, or nil
     /// for anything that is not one.
-    /// `configure` is for the tests, which answer for the server.
-    static func fetch(_ address: URL, cookies: [HTTPCookie],
+    /// `configure` and `most` are for the tests, which answer for the
+    /// server.
+    static func fetch(_ address: URL, cookies: [HTTPCookie], most: Int = largest,
                       configure: (URLSessionConfiguration) -> Void = { _ in }) async -> Data? {
         guard let scheme = address.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }
         let configuration = URLSessionConfiguration.ephemeral
@@ -86,15 +87,92 @@ enum BrowserPDF {
         for (field, value) in HTTPCookie.requestHeaderFields(with: sent(cookies, to: address)) {
             request.setValue(value, forHTTPHeaderField: field)
         }
-        let session = URLSession(configuration: configuration)
-        defer { session.finishTasksAndInvalidate() }
-        guard let (data, response) = try? await session.data(for: request),
+        guard let (data, response) = await Capped.load(request, configuration: configuration, most: most),
               let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
               http.mimeType?.lowercased() == "application/pdf",
               // A PDF says so in its first kilobyte, whatever the server says.
-              data.count <= largest, data.prefix(1024).range(of: Data("%PDF-".utf8)) != nil
+              data.prefix(1024).range(of: Data("%PDF-".utf8)) != nil
         else { return nil }
         return data
+    }
+
+    /// A load that stops at `most` bytes: refused at once when the server
+    /// says it is larger, and cancelled when more than that arrives. Not a
+    /// load read whole and measured after, which holds all of whatever a
+    /// server sends (found in review, 2026-11-27).
+    private final class Capped: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+        // Touched only on the session's delegate queue, one call at a time.
+        private let most: Int
+        private var data = Data()
+        private var response: URLResponse?
+        private var finish: ((Data, URLResponse)?) -> Void
+
+        private init(most: Int, finish: @escaping ((Data, URLResponse)?) -> Void) {
+            self.most = most
+            self.finish = finish
+        }
+
+        static func load(_ request: URLRequest, configuration: URLSessionConfiguration,
+                         most: Int) async -> (Data, URLResponse)? {
+            let queue = OperationQueue()
+            queue.maxConcurrentOperationCount = 1
+            let running = Running()
+            return await withTaskCancellationHandler {
+                await withCheckedContinuation { continuation in
+                    let capped = Capped(most: most) { continuation.resume(returning: $0) }
+                    let session = URLSession(configuration: configuration, delegate: capped, delegateQueue: queue)
+                    let task = session.dataTask(with: request)
+                    running.start(task)
+                    session.finishTasksAndInvalidate()
+                }
+            } onCancel: { running.cancel() }
+        }
+
+        /// The task, for a cancel that may come from any thread, before it
+        /// starts or after.
+        private final class Running: @unchecked Sendable {
+            private let lock = NSLock()
+            private var task: URLSessionDataTask?
+            private var cancelled = false
+
+            func start(_ task: URLSessionDataTask) {
+                lock.lock()
+                self.task = task
+                let cancelled = cancelled
+                lock.unlock()
+                if cancelled { task.cancel() } else { task.resume() }
+            }
+
+            func cancel() {
+                lock.lock()
+                cancelled = true
+                let task = task
+                lock.unlock()
+                task?.cancel()
+            }
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                        completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+            if response.expectedContentLength > Int64(most) { return completionHandler(.cancel) }
+            self.response = response
+            completionHandler(.allow)
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+            self.data.append(data)
+            if self.data.count > most {
+                self.data = Data()
+                dataTask.cancel()
+            }
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+            let answer = error == nil ? response.map { (data, $0) } : nil
+            let finish = self.finish
+            self.finish = { _ in }
+            finish(answer)
+        }
     }
 
     /// The page's cookies a browser would send to `address`, and no others:

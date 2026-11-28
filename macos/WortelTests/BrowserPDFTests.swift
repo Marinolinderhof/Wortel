@@ -82,6 +82,25 @@ final class BrowserPDFTests: XCTestCase {
         XCTAssertNil(file)
     }
 
+    func testAPDFLargerThanAllowedIsNotHeld() async {
+        // No length said: stopped as the bytes pass the most allowed.
+        Server.reply = ("application/pdf", pdf, 200)
+        let small = await BrowserPDF.fetch(address, cookies: [], most: 10) { $0.protocolClasses = [Server.self] }
+        XCTAssertNil(small)
+        let enough = await BrowserPDF.fetch(address, cookies: [], most: pdf.count) { $0.protocolClasses = [Server.self] }
+        XCTAssertEqual(enough, pdf)
+    }
+
+    func testALinkInAPDFNeverRunsAnything() throws {
+        let web = try XCTUnwrap(URL(string: "https://example.com/paper"))
+        XCTAssertEqual(PDFLink.decide(web), .web(web))
+        let script = URL(fileURLWithPath: "/tmp/run.command")
+        XCTAssertEqual(PDFLink.decide(script), .reveal(script))
+        for other in ["vscode://file/x", "mailto:a@example.com", "javascript:alert(1)", "x-apple.systempreferences:"] {
+            XCTAssertEqual(PDFLink.decide(try XCTUnwrap(URL(string: other))), PDFLink.none, other)
+        }
+    }
+
     func testAFragmentIsAPlaceInThePDFNotAnotherOne() throws {
         let page3 = try XCTUnwrap(URL(string: "http://localhost:4000/invoice.pdf#page=3"))
         XCTAssertTrue(BrowserPDF.same(address, page3))

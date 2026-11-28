@@ -497,7 +497,12 @@ and a distance for every other preview. A `path.pdf:3` ⌘-clicked in a
 terminal opens on page 3. ⌘F searches the PDF's words in a document of
 its own off the main thread (300 pages took half a second on the main
 thread, a stall at every key), marks every match on the pages as Preview
-does, and steps through them (`PreviewFind.searcher`, `found`).
+does, and steps through them (`PreviewFind.searcher`, `found`). A link
+in it goes where `PDFLink` says, never where PDFKit would send it: PDFKit
+opens any link with `NSWorkspace`, and a PDF's link to a `.command` ran
+it (found in review, 2026-11-27). A web address goes to the browser, as
+from rendered Markdown, a file is shown in the Finder, and another app's
+scheme does nothing.
 
 **Over a browser tab on a PDF** (`BrowserPage.pdf`), the page is covered
 with the same preview, as Page · Source covers a page with its file.
@@ -508,7 +513,9 @@ and nothing public gives the app its bytes. Mark-up over it tied every
 mark to the `<embed>`, and the marks stayed where they were drawn while
 the PDF scrolled under them. A `file:` PDF is read where it is, and
 followed as it is rewritten. A PDF from a server is fetched once more,
-with the page's cookies, into `…/Caches/<bundle id>/PDF/` (`BrowserPDF`),
+with the page's cookies (matched to the address by hand, `sent`), into
+`…/Caches/<bundle id>/PDF/` (`BrowserPDF`), stopped at 256 MB as the
+bytes arrive,
 each time the page loads it, and only when what comes back is a PDF; the
 note names the page's address. One that cannot be fetched (a POST, a
 session the cookies do not carry) is WebKit's to show and has no Mark Up.

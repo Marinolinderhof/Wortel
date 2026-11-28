@@ -10,7 +10,9 @@ import SwiftUI
 /// nothing, and a PDF an agent built again opened back on page 1. Here the
 /// pages scroll one under the other, as wide as the preview (never more
 /// than twice their size), and ⌘+ and ⌘− move them with the text of every
-/// other preview. The text can be selected and copied, a link followed.
+/// other preview. The text can be selected and copied, a link followed
+/// as `PDFLink` says: never as PDFKit would, which opens any link with
+/// `NSWorkspace`, and a link to a `.command` runs it.
 ///
 /// **Rewritten under its preview, it stays where it was read.** A build
 /// writes the PDF again every few seconds (LaTeX, a report), and each
@@ -72,6 +74,7 @@ private struct PDFPreviewView: NSViewRepresentable {
         coordinator.markup = markup
         coordinator.onUnreadable = { unreadable = true }
         coordinator.zoom = zoom
+        view.delegate = coordinator
         // A tab made again opens where it was read: the page and how far
         // down it, which `onTopLine` has been noting all along.
         coordinator.pending = PDFPlace(page: (document.anchorLine ?? 1) - 1, down: document.anchorOffset)
@@ -141,8 +144,46 @@ final class PreviewPDFView: PDFView {
     }
 }
 
+/// What a click on a link in a PDF does. A PDF is a file from anywhere (a
+/// download, a server's, an agent's), and its links are its author's.
+/// PDFKit's own answer opens any of them with `NSWorkspace`: a link to
+/// `file:///…/run.command` runs it in Terminal at a click, and a scheme of
+/// another app opens that app. A link within the PDF (to a page) is PDFKit's
+/// and never comes here.
+enum PDFLink: Equatable {
+    /// A web address, to the browser, as a link in rendered Markdown goes.
+    case web(URL)
+    /// A file or a folder, shown in the Finder: never opened, which for a
+    /// script or an app is running it.
+    case reveal(URL)
+    /// Anything else: nothing. Another app's scheme is not a PDF's to open.
+    case none
+
+    static func decide(_ url: URL) -> PDFLink {
+        switch url.scheme?.lowercased() {
+        case "http", "https": return .web(url)
+        case "file": return .reveal(url)
+        default: return .none
+        }
+    }
+}
+
 @MainActor
-final class PDFPreviewCoordinator: NSObject {
+final class PDFPreviewCoordinator: NSObject, PDFViewDelegate {
+    /// A link clicked in the PDF: as `PDFLink` says, never PDFKit's way.
+    nonisolated func pdfViewWillClick(onLink sender: PDFView, with url: URL) {
+        switch PDFLink.decide(url) {
+        case .web(let url): NSWorkspace.shared.open(url)
+        case .reveal(let url):
+            // Only what is there: a Finder with nothing selected says
+            // nothing about a link to a file that is not.
+            if FileManager.default.fileExists(atPath: url.path) {
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+            }
+        case .none: break
+        }
+    }
+
     weak var view: PreviewPDFView?
     weak var document: PreviewDocument?
     weak var find: PreviewFind?
