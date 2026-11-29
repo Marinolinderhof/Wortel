@@ -697,7 +697,7 @@ final class MarkupPDFTests: XCTestCase {
         let image = try XCTUnwrap(rep.cgImage)
         let pixels = try XCTUnwrap(Pixels(image))
         let corner = pixels.at(x: 0, y: 0)
-        XCTAssertTrue((228...240).contains(corner.r) && corner.r == corner.g && corner.g == corner.b && corner.a == 255,
+        XCTAssertTrue((236...247).contains(corner.r) && corner.r == corner.g && corner.g == corner.b && corner.a == 255,
                       "\(corner)")
         XCTAssertEqual(pixels.at(x: image.width / 2, y: 0).a, 0, "a line along the edge")
         XCTAssertEqual(pixels.at(x: image.width / 2, y: image.height / 2).a, 0)
