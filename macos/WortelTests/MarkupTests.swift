@@ -402,10 +402,14 @@ final class MarkupTests: XCTestCase {
                                        in: clip, under: CGRect(x: 200, y: 220, width: 200, height: 80))
         XCTAssertEqual(besideBar.centre, CGPoint(x: 40, y: 300 - inset))
         XCTAssertEqual(try XCTUnwrap(besideBar.toward), .pi / 2, accuracy: 0.001)
-        // Its point just reaching the bar's side is over it: above the bar.
-        let byBar = MarkBadge.spot(for: CGPoint(x: 190, y: 500), of: CGRect(x: 190, y: 500, width: 80, height: 40),
+        // Its circle just reaching the bar's side is over it: above the bar.
+        let byBar = MarkBadge.spot(for: CGPoint(x: 192, y: 500), of: CGRect(x: 192, y: 500, width: 80, height: 40),
                                    in: clip, under: CGRect(x: 200, y: 220, width: 200, height: 80))
-        XCTAssertEqual(byBar.centre, CGPoint(x: 190, y: 220 - inset))
+        XCTAssertEqual(byBar.centre, CGPoint(x: 192, y: 220 - inset))
+        // 7pt clear of it, pointing down: on the edge, not lifted to stand beside it.
+        let clear = MarkBadge.spot(for: CGPoint(x: 183, y: 500), of: CGRect(x: 183, y: 500, width: 80, height: 40),
+                                   in: clip, under: CGRect(x: 200, y: 220, width: 200, height: 80))
+        XCTAssertEqual(clear.centre, CGPoint(x: 183, y: 300 - inset))
         // A circle on a mark that shows is left where its mark is.
         let low = MarkBadge.spot(for: CGPoint(x: 40, y: 250), of: CGRect(x: 40, y: 250, width: 80, height: 40),
                                  in: clip, under: CGRect(x: 0, y: 220, width: 400, height: 80))
@@ -452,6 +456,30 @@ final class MarkupTests: XCTestCase {
         let sliver = MarkBadge.spot(for: CGPoint(x: 100, y: 692), of: CGRect(x: 100, y: 692, width: 80, height: 40),
                                     in: CGRect(x: 0, y: 692, width: 400, height: 8), seen: view)
         XCTAssertEqual(sliver, MarkBadge.Spot(centre: CGPoint(x: 100, y: 700 - MarkDrawing.badge / 2), toward: nil))
+    }
+
+    /// Pins are slid along their edge out from under one another after
+    /// they are placed. A slide that takes a pin on the bottom edge under
+    /// the note bar lifts it over the bar, and one that takes a lifted pin
+    /// past the bar's end puts it back on the edge.
+    @MainActor
+    func testASlidPinGoesOverTheBarAndBackToItsEdge() throws {
+        let mark = Mark(number: 1, shape: .thing, name: "row", details: MarkDetails())
+        let layer = MarkLayer(mark: mark, colour: CGColor(gray: 0, alpha: 1), scale: 2)
+        let view = CGRect(x: 0, y: 0, width: 900, height: 700)
+        let bar = CGRect(x: 130, y: 600, width: 640, height: 80)
+        let inset = MarkBadge.reach + MarkBadge.margin
+        layer.place(mark, at: MarkPlacement(origin: CGPoint(x: 100, y: 900), size: CGSize(width: 80, height: 40),
+                                            scale: 1, clip: view),
+                    in: view, under: bar)
+        XCTAssertEqual(try XCTUnwrap(layer.pin).midY, 700 - inset)
+        XCTAssertFalse(layer.settle())
+        layer.slidePin(by: 40)
+        XCTAssertTrue(layer.settle())
+        XCTAssertEqual(try XCTUnwrap(layer.pin).midY, 600 - inset)
+        layer.slidePin(by: 700)
+        XCTAssertTrue(layer.settle())
+        XCTAssertEqual(try XCTUnwrap(layer.pin).midY, 700 - inset)
     }
 
     /// The layer cut its badge off with its ink, at the clip: in that 8pt

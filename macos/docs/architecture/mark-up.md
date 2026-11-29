@@ -949,8 +949,9 @@ only the marks that are shown (found in review, shown in
 
 A pin for a mark below the view is kept above the note bar, which floats
 over the foot of the preview: under the bar it pointed at nothing anyone
-could see. Only a pin the bar is over: the bar is 640pt at most and
-centred, and a pin beside it stays on the bottom edge. Every pin was
+could see. Only a pin the bar is over (its circle, and its point where
+that reaches sideways): the bar does not span the view, and a pin beside
+it stays on the bottom edge. Every pin was
 lifted to the bar's height at first, and with a few lines in the note,
 pins left and right of the bar hung in the middle of the page, at no
 edge at all (the owner, 2026-11-29). Only the ink is cut off where its content is (`MarkLayer`
@@ -969,7 +970,9 @@ a mark in a 180pt card that clips the same; marks on a fixed header, a
 sticky heading and the page itself unchanged. And pins that would sit on one another are lined up side by
 side along their edge, the lowest number keeping its place
 (`MarkupOverlayView.spreadPins`): marks drawn down one side of a page all
-leave by the same place, and a pile of pins shows one number.
+leave by the same place, and a pile of pins shows one number. A pin that
+lining up slides under the bar goes up over it, and one slid past the
+bar's end goes back down to its edge, then lines up again in that row.
 
 Circles at the edge were what there was first. Scrolled past a few marks
 they were a row of dots along the header that said only that marks were
