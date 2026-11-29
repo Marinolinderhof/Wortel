@@ -145,12 +145,12 @@ final class PreviewPDFView: PDFView {
         applyBackground()
     }
 
-    /// The preview's own page colour around the pages, as every other
-    /// preview has, resolved again when the Mac goes dark: a colour taken
-    /// once keeps the light one.
+    /// A light grey round the pages, so white paper stands out
+    /// (`Chrome.pageBackdrop`), resolved again when the Mac goes dark: a
+    /// colour taken once keeps the light one.
     func applyBackground() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            backgroundColor = Chrome.content.usingColorSpace(.sRGB) ?? Chrome.content
+            backgroundColor = Chrome.pageBackdrop.usingColorSpace(.sRGB) ?? Chrome.pageBackdrop
         }
     }
 }
@@ -179,48 +179,151 @@ enum PDFLink: Equatable {
     }
 }
 
-/// A page's corners, rounded, and its edge, laid over it as PDFKit's page
-/// overlay. PDFKit has no corner radius of its own, and draws a square
-/// shadow that is the only edge a white page has on the light preview's
-/// white: rounding the page alone would leave the shadow's square corners
-/// standing out behind the round ones. So the shadow is off, and this
-/// fills each corner outside the round with the preview's own colour and
-/// draws the edge as a hairline. The same size on screen at any zoom: the
-/// view is scaled with the page, so it measures how large a point of it is
-/// shown. Takes no click: text is selected and links are followed through
-/// it.
+/// A page's corners, rounded, and its shadow, laid over it as PDFKit's
+/// page overlay. PDFKit has no corner radius of its own, and its page
+/// shadow is square: behind round corners it stood out at each one. So
+/// PDFKit's shadow is off, and this fills each corner outside the round with
+/// the backdrop's colour and lays a round shadow round the page. No line
+/// round it: on the grey backdrop, under the shadow, a hairline read as a
+/// second, lighter ring (looked at enlarged, 2026-11-29). Nothing between a page and the scroll view clips,
+/// so the shadow shows past the page's edge (measured 2026-11-29).
+///
+/// The shadow is a small picture, drawn once and stretched round the page
+/// (`PageShadow`): the shadow outside a round rect, nothing inside it. Not
+/// a layer's own shadow, masked off the page: that is drawn by the window
+/// server alone, and no picture of the view has it, so it could not be
+/// looked at before it was shown; and a mask is a second offscreen pass.
+///
+/// The same size on screen at any zoom: the view is scaled with the page,
+/// so it measures how large a point of it is shown. Takes no click: text is
+/// selected and links are followed through it.
 final class PageEdge: NSView {
     /// The corners' radius on screen, in points: small, as a sheet of
     /// paper is, and under a control's 8.
-    static let radius: CGFloat = 4
+    static let radius: CGFloat = 6
+
+    private let shade = CALayer()
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.addSublayer(shade)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
     override var isOpaque: Bool { false }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
+        refresh()
+    }
+
+    override func setFrameSize(_ size: NSSize) {
+        super.setFrameSize(size)
+        refresh()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        refresh()
+    }
+
+    /// Drawn again for a new size, zoom or appearance.
+    func refresh() {
         needsDisplay = true
+        placeShadow()
+    }
+
+    /// Points of this view per point on screen: one over the page's zoom.
+    private var unit: CGFloat {
+        guard bounds.width > 0 else { return 1 }
+        let shown = convert(bounds, to: nil).width / bounds.width
+        return shown > 0 && shown.isFinite ? 1 / shown : 1
+    }
+
+    private var isDark: Bool {
+        effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+    }
+
+    private func placeShadow() {
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        let unit = unit
+        let pixels = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        guard let shadow = PageShadow.image(dark: isDark, pixels: pixels) else { return }
+        let room = PageShadow.room * unit
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shade.frame = bounds.insetBy(dx: -room, dy: -room)
+        shade.contents = shadow
+        // The picture's corners and sides at their own size on screen, its
+        // middle stretched over the page.
+        shade.contentsScale = pixels / unit
+        shade.contentsCenter = PageShadow.middle
+        CATransaction.commit()
     }
 
     override func draw(_ dirtyRect: NSRect) {
         guard bounds.width > 0, bounds.height > 0 else { return }
-        // Points of this view per point on screen: the page's zoom.
-        let shown = convert(bounds, to: nil).width / bounds.width
-        let unit = shown > 0 && shown.isFinite ? 1 / shown : 1
+        let unit = unit
         let radius = Self.radius * unit
         let round = NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius)
         let corners = NSBezierPath(rect: bounds)
         corners.append(round)
         corners.windingRule = .evenOdd
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            Chrome.content.setFill()
+            Chrome.pageBackdrop.setFill()
             corners.fill()
-            let edge = NSBezierPath(roundedRect: bounds.insetBy(dx: unit / 2, dy: unit / 2),
-                                    xRadius: radius - unit / 2, yRadius: radius - unit / 2)
-            edge.lineWidth = unit
-            Chrome.hairlineStrong.setStroke()
-            edge.stroke()
         }
+    }
+}
+
+/// The shadow round a page, as a picture to stretch: a round rect's
+/// shadow, with the round rect itself cut out, so nothing of it lies on
+/// the page. One a look and a screen density, made once.
+@MainActor
+enum PageShadow {
+    /// Its blur, and how far down it falls, on screen.
+    static let blur: CGFloat = 5
+    static let drop: CGFloat = 1.5
+    /// How far it reaches past the page's edge.
+    static var room: CGFloat { blur * 2 + drop }
+    /// The picture's side, in points: the room either side, the corners'
+    /// round either side, and one point between to stretch.
+    static var side: CGFloat { (room + PageEdge.radius) * 2 + 1 }
+    /// The one point in the middle that is stretched over the page.
+    static var middle: CGRect {
+        let at = (room + PageEdge.radius) / side
+        return CGRect(x: at, y: at, width: 1 / side, height: 1 / side)
+    }
+
+    private static var made: [String: CGImage] = [:]
+
+    static func image(dark: Bool, pixels: CGFloat) -> CGImage? {
+        let key = "\(dark)-\(pixels)"
+        if let image = made[key] { return image }
+        let size = Int((side * pixels).rounded(.up))
+        guard size > 0, let context = CGContext.picture(width: size, height: size) else { return nil }
+        context.scaleBy(x: pixels, y: pixels)
+        let page = CGRect(x: room, y: room, width: side - room * 2, height: side - room * 2)
+        let round = CGPath(roundedRect: page, cornerWidth: PageEdge.radius, cornerHeight: PageEdge.radius,
+                           transform: nil)
+        // A shadow's offset and blur are in the context's base space: in
+        // pixels, whatever the scale.
+        context.setShadow(offset: CGSize(width: 0, height: -drop * pixels), blur: blur * pixels,
+                          color: CGColor(gray: 0, alpha: dark ? 0.5 : 0.2))
+        context.addPath(round)
+        context.setFillColor(CGColor(gray: 0, alpha: 1))
+        context.fillPath()
+        // The page itself out: only the shadow past its edge is left.
+        context.setShadow(offset: .zero, blur: 0, color: nil)
+        context.setBlendMode(.clear)
+        context.addPath(round)
+        context.fillPath()
+        let image = context.makeImage()
+        made[key] = image
+        return image
     }
 }
 
@@ -360,6 +463,10 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
         // the provider as it lays pages out.
         view.pageShadowsEnabled = false
         view.pageOverlayViewProvider = self
+        // Room between pages for their shadows. PDFKit's is 9.5 points of
+        // the page, 4 on screen at a narrow split's zoom, where one page's
+        // shadow lay on the next (measured 2026-11-29).
+        view.pageBreakMargins = NSEdgeInsets(top: 10, left: 8, bottom: 10, right: 8)
         view.applyBackground()
         view.postsFrameChangedNotifications = true
         observers.append(NotificationCenter.default.addObserver(
@@ -368,7 +475,7 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
             })
         observers.append(NotificationCenter.default.addObserver(
             forName: .PDFViewScaleChanged, object: view, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.edges.allObjects.forEach { $0.needsDisplay = true } }
+                MainActor.assumeIsolated { self?.edges.allObjects.forEach { $0.refresh() } }
             })
     }
 

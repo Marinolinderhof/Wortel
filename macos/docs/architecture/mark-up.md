@@ -497,13 +497,24 @@ a file tab, a preview window, and over a browser tab that is on a PDF
   tracking area of its own and would set the text cursor under the
   crosshair.
 
-**A page's corners are rounded**, 4 points on screen at any zoom, with a
-1-point edge in the strong hairline (`PageEdge`, laid over each page by
-PDFKit's page overlay, macOS 14). PDFKit has no corner radius, and its
-square page shadow was the only edge a white page had on the light
-preview's white: rounding the page alone left the shadow's square corners
-behind the round ones, so the shadow is off and the edge is drawn. The
-overlay takes no click. Not in mark-up's pictures, which are of the PDF.
+**A page has round corners and a shadow, on a grey backdrop** (owner's
+ask, 2026-11-29): 6 points of round on screen at any zoom, a soft round
+shadow, and a light grey behind the pages in light mode
+(`Chrome.pageBackdrop`), where white paper on the preview's white had no
+edge but PDFKit's shadow. `PageEdge`, laid over each page by PDFKit's page
+overlay (macOS 14), fills each corner outside the round with the backdrop
+and lays the shadow round the page; PDFKit's own shadow is square and is
+off. The shadow is a small picture drawn once and stretched round the page
+(`PageShadow`, nine-slice), with the page's round cut out of it: a layer's
+own shadow, masked off the page, is drawn by the window server alone and
+is in no picture of the view, so it could not be looked at before it was
+shown. Nothing between a page and the scroll view clips (measured), so it
+shows past the page. The gap between pages is wider than PDFKit's (10
+points of the page above and below, 8 either side): at a narrow split's
+zoom PDFKit's 9.5 was 4 points on screen, and one page's shadow lay on
+the next. No line round the page: under the shadow a hairline read as a
+second, lighter ring (looked at enlarged). The overlay takes no click.
+None of it is in mark-up's pictures, which are of the PDF.
 
 **The preview** (`PDFPreview`) fits the pages to the width, never past
 twice their size (a wide window fitted a letter page 2.7 times over),

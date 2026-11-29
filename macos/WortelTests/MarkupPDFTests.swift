@@ -667,10 +667,9 @@ final class MarkupPDFTests: XCTestCase {
         XCTAssertEqual(view.documentView!.enclosingScrollView!.contentView.bounds.minX, across, accuracy: 4)
     }
 
-    /// Every page is laid under its edge: corners rounded in the preview's
-    /// colour, a hairline round it, no click taken. 4 points on screen at
-    /// any zoom.
-    func testPagesHaveRoundedCornersThatTakeNoClick() throws {
+    /// Every page is laid under its edge: corners rounded in the backdrop's
+    /// colour, a round shadow round it and none on it, no click taken.
+    func testPagesHaveRoundedCornersAndAShadowAndTakeNoClick() throws {
         let url = try writePDF(pdfData(pages: 2))
         let document = PreviewDocument(url: url)
         let view = try preview(url, document: document, find: PreviewFind())
@@ -683,23 +682,34 @@ final class MarkupPDFTests: XCTestCase {
         XCTAssertFalse(view.pageShadowsEnabled)
         let edge = try XCTUnwrap(laid.first)
         XCTAssertNil(edge.hitTest(NSPoint(x: edge.bounds.midX, y: edge.bounds.midY)))
+        // The shadow lies round the page, past its edge.
+        let shade = try XCTUnwrap(edge.layer?.sublayers?.first { $0.contentsCenter == PageShadow.middle })
+        XCTAssertNotNil(shade.contents)
+        XCTAssertLessThan(shade.frame.minX, 0)
+        XCTAssertGreaterThan(shade.frame.maxY, edge.bounds.maxY)
 
-        // Drawn on its own, as large as a page at 1:1.
+        // The corners, drawn on their own: the backdrop's grey at the very
+        // corner, the page showing through everywhere else.
         let alone = PageEdge(frame: NSRect(x: 0, y: 0, width: 612, height: 792))
         alone.appearance = NSAppearance(named: .aqua)
         let rep = try XCTUnwrap(alone.bitmapImageRepForCachingDisplay(in: alone.bounds))
         alone.cacheDisplay(in: alone.bounds, to: rep)
         let image = try XCTUnwrap(rep.cgImage)
         let pixels = try XCTUnwrap(Pixels(image))
-        let perPoint = image.width / 612
-        // The very corner is the preview's white; the middle shows the page
-        // through it; midway along a side is the hairline.
-        XCTAssertEqual(pixels.at(x: 0, y: 0), .init(r: 255, g: 255, b: 255))
+        let corner = pixels.at(x: 0, y: 0)
+        XCTAssertTrue((228...240).contains(corner.r) && corner.r == corner.g && corner.g == corner.b && corner.a == 255,
+                      "\(corner)")
+        XCTAssertEqual(pixels.at(x: image.width / 2, y: 0).a, 0, "a line along the edge")
         XCTAssertEqual(pixels.at(x: image.width / 2, y: image.height / 2).a, 0)
-        let side = pixels.at(x: image.width / 2, y: 0)
-        XCTAssertTrue(side.a > 0, "\(side)")
-        // Past 4 points from the corner, the edge runs straight.
-        XCTAssertEqual(pixels.at(x: 6 * perPoint, y: 0), side)
+
+        // The shadow's picture: nothing inside the page's round, shadow past
+        // its edge, darkest near it.
+        let shadow = try XCTUnwrap(PageShadow.image(dark: false, pixels: 2))
+        let drawn = try XCTUnwrap(Pixels(shadow))
+        let middle = drawn.width / 2
+        let edgeAt = Int(PageShadow.room * 2)
+        XCTAssertEqual(drawn.at(x: middle, y: middle).a, 0, "shadow on the page")
+        XCTAssertGreaterThan(drawn.at(x: middle, y: drawn.height - edgeAt + 1).a, drawn.at(x: middle, y: drawn.height - 2).a)
     }
 
     /// A first read caught mid-build waits for the build, and is not
