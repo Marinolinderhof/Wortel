@@ -416,7 +416,7 @@ final class BrowserPage: NSObject {
     /// away from a page that is no PDF.
     private func coverPDF() {
         guard let shown = webView.url else { return uncoverPDF() }
-        if let address = pdfAddress, BrowserPDF.same(shown, address) { return cover(address) }
+        if let address = pdfAddress, BrowserPDF.same(shown, address) { return coverIfAllowed(address) }
         // No response was asked about for this page: one restored from
         // history. The document says what it is (WebKit's own for a PDF
         // says "application/pdf", measured 2026-11-27).
@@ -425,13 +425,47 @@ final class BrowserPage: NSObject {
                 guard let self, self.webView.url == shown else { return }
                 if case .success(let type as String) = result, type.lowercased() == "application/pdf" {
                     self.pdfAddress = shown
-                    self.cover(shown)
+                    self.coverIfAllowed(shown)
                 } else {
                     self.pdfAddress = nil
                     self.uncoverPDF()
                 }
             }
         }
+    }
+
+    /// Cover a PDF on this Mac by itself; one from elsewhere only once the
+    /// person chose to mark it up (`BrowserPDF.coversByItself`, `markUpPDF`).
+    private func coverIfAllowed(_ address: URL) {
+        if BrowserPDF.coversByItself(address) || chosenPDF.map({ BrowserPDF.same($0, address) }) == true {
+            cover(address)
+        } else {
+            uncoverPDF()
+        }
+    }
+
+    /// A PDF from another site the person chose to mark up: shown in
+    /// Wortel's view from then on, reloaded or not, until the page goes
+    /// elsewhere.
+    @ObservationIgnored private var chosenPDF: URL?
+    /// Mark-up is turned on over the cover the moment it is shown.
+    @ObservationIgnored private var markUpWhenCovered = false
+
+    /// The page is a PDF from another site, in WebKit's viewer: Mark Up is
+    /// what brings it into Wortel's, to be marked up.
+    var offersPDFCover: Bool {
+        guard isOnPDF, pdf == nil, !isWaiting, failure == nil, mainFrameMethod == "GET",
+              let pdfAddress, !BrowserPDF.coversByItself(pdfAddress) else { return false }
+        return true
+    }
+
+    /// Mark Up over a PDF from another site: fetch it into Wortel's view,
+    /// and turn mark-up on there once it is shown.
+    func markUpPDF() {
+        guard offersPDFCover, let address = pdfAddress else { return }
+        chosenPDF = address
+        markUpWhenCovered = true
+        cover(address)
     }
 
     private func cover(_ address: URL) {
@@ -457,7 +491,10 @@ final class BrowserPage: NSObject {
             guard !Task.isCancelled, self.pdfAddress == address else { return }
             // Not a PDF this time, or not there: what the page shows now is
             // WebKit's, not an old copy over it.
-            guard fetched else { return self.uncoverPDF() }
+            guard fetched else {
+                self.markUpWhenCovered = false
+                return self.uncoverPDF()
+            }
             if let pdf = self.pdf, pdf.file.path == file.path, pdf.page.map({ BrowserPDF.same($0, address) }) == true {
                 // The same PDF loaded again: its document reads the file
                 // anew and keeps its place and marks.
@@ -469,6 +506,10 @@ final class BrowserPage: NSObject {
             let cover = Source(file: file, document: previews.sourceDocument(for: file), find: PreviewFind(),
                                markup: MarkupSession(), page: address)
             self.open(cover, at: self.webView.url ?? address)
+            if self.markUpWhenCovered {
+                self.markUpWhenCovered = false
+                if cover.prepareMarkup() { cover.markup.turnOn() }
+            }
         }
     }
 
@@ -540,6 +581,11 @@ final class BrowserPage: NSObject {
     private func leaveSourceIfElsewhere() {
         if let pdf {
             if isOn(pdf) { followFragment() } else { uncoverPDF() }
+        }
+        // Chosen for a PDF that is not where the page is now.
+        if let chosen = chosenPDF, let location, !BrowserPDF.same(location, chosen) {
+            chosenPDF = nil
+            markUpWhenCovered = false
         }
         guard let source, pageFile?.path != source.file.path else { return }
         source.markup.end()
@@ -1310,6 +1356,13 @@ private struct BrowserHeader: View {
                 }
             } else if page.canMarkUp {
                 MarkupButton(session: page.markup)
+            } else if page.offersPDFCover {
+                // A PDF from another site, in WebKit's viewer: Mark Up brings
+                // it into Wortel's view and marks it up there.
+                MarkupButton(session: page.markup, prepare: {
+                    page.markUpPDF()
+                    return false
+                })
             }
         }
         .padding(.horizontal, 8)

@@ -1944,6 +1944,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                     }
                 } else if page.canMarkUp {
                     return (page.markup, { true })
+                } else if page.offersPDFCover {
+                    return (page.markup, {
+                        page.markUpPDF()
+                        return false
+                    })
                 }
             }
         }
