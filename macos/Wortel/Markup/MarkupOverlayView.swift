@@ -453,8 +453,11 @@ final class MarkupOverlayView: NSView {
     /// each is then moved up over the bar or back down to its edge, and
     /// lined up again in that row (found in review, 2026-11-29). Three
     /// goes are enough: a pin goes up once and down once at most, since a
-    /// slide only ever moves it right.
+    /// slide only ever moves it right. And never past the view's right
+    /// edge: a long row ran off it, and those pins could not be seen or
+    /// pressed. There they pile up instead, and a press brings one in.
     private func spreadPins() {
+        let last = bounds.maxX - MarkBadge.margin
         let pinned = markLayers.compactMap { number, layer in
             layer.isHidden ? nil : layer.pin.map { (number: number, layer: layer, at: $0.minX) }
         }.sorted { ($0.at.rounded(), $0.number) < ($1.at.rounded(), $1.number) }
@@ -462,7 +465,9 @@ final class MarkupOverlayView: NSView {
         for (_, layer, _) in pinned {
             for _ in 0..<3 {
                 guard let pin = layer.pin else { break }
-                if let end = ends[Int(pin.midY.rounded())], pin.minX < end + 2 { layer.slidePin(by: end + 2 - pin.minX) }
+                if let end = ends[Int(pin.midY.rounded())], pin.minX < end + 2 {
+                    layer.slidePin(by: max(min(end + 2, last - pin.width) - pin.minX, 0))
+                }
                 if !layer.settle() { break }
             }
             guard let pin = layer.pin else { continue }

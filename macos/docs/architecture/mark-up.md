@@ -973,6 +973,9 @@ side along their edge, the lowest number keeping its place
 leave by the same place, and a pile of pins shows one number. A pin that
 lining up slides under the bar goes up over it, and one slid past the
 bar's end goes back down to its edge, then lines up again in that row.
+A pin that moved is aimed at its mark again from where it now stands, and
+a row stops at the view's right edge, where its last pins pile up rather
+than run out of sight.
 
 Circles at the edge were what there was first. Scrolled past a few marks
 they were a row of dots along the header that said only that marks were

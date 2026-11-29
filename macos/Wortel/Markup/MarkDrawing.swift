@@ -204,13 +204,24 @@ enum MarkBadge {
     }
 
     /// Whether a pin standing at `x` and pointing `toward` is over `bar`:
-    /// its circle, and its point where that reaches out sideways. Padded
-    /// by its point's reach either way, a pin 8pt clear of the bar's side
-    /// was lifted and stood beside the bar at no edge (found in review,
-    /// 2026-11-29).
+    /// its circle, and its point where that reaches out sideways, with the
+    /// 2pt pins keep between one another. Padded by its point's reach
+    /// either way, a pin 8pt clear of the bar's side was lifted and stood
+    /// beside the bar at no edge; with no gap, one stood flush against the
+    /// bar's side (found in review, 2026-11-29). Asked with the angle from
+    /// the pin's place on its edge, by `spot` and by `MarkLayer.settle`
+    /// alike: from the lifted place the angle is steeper, and a pin lifted
+    /// by one was dropped again by the other.
     static func pin(at x: CGFloat, toward angle: CGFloat, isOver bar: CGRect) -> Bool {
-        let half = max(MarkDrawing.badge / 2, abs(cos(angle)) * reach)
+        let half = max(MarkDrawing.badge / 2, abs(cos(angle)) * reach) + 2
         return x + half > bar.minX && x - half < bar.maxX
+    }
+
+    /// The way a pin at `centre` points: toward the nearest of `box`. Nil
+    /// where the centre is in the box, and there is no pin.
+    static func angle(from centre: CGPoint, to box: CGRect) -> CGFloat? {
+        let nearest = centre.held(in: box)
+        return nearest == centre ? nil : atan2(nearest.y - centre.y, nearest.x - centre.x)
     }
 
     /// `corner` is where the badge belongs, `box` the mark, `clip` what the
@@ -255,10 +266,7 @@ enum MarkBadge {
             if floor < seen.maxY, floor - seen.minY >= least { seen.size.height = floor - seen.minY }
             return corner.held(in: room.grown(to: least, inside: seen), inset: inset)
         }
-        func angle(from centre: CGPoint) -> CGFloat? {
-            let nearest = centre.held(in: box)
-            return nearest == centre ? nil : atan2(nearest.y - centre.y, nearest.x - centre.x)
-        }
+        func angle(from centre: CGPoint) -> CGFloat? { Self.angle(from: centre, to: box) }
         var centre = held(above: .infinity)
         var heights: Spot.Heights?
         // The bar only moves a pin it is over. Which way the bar lies does

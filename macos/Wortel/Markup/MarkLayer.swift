@@ -12,10 +12,11 @@ final class MarkLayer: CALayer {
     private let point = CAShapeLayer()
     /// Where the pin is in the view, while the badge is one.
     private(set) var pin: CGRect?
-    /// Which way the pin points, and the note bar it was placed under,
-    /// with how high it stands on its edge and over the bar
-    /// (`MarkBadge.Spot.heights`), for `settle()`.
-    private var toward: CGFloat?
+    /// The mark's box the pin points at, and the note bar it was placed
+    /// under, with how high it stands on its edge and over the bar
+    /// (`MarkBadge.Spot.heights`), for `settle()` and for aiming the pin
+    /// again once it has moved.
+    private var box = CGRect.null
     private var bar = CGRect.null
     private var heights: MarkBadge.Spot.Heights?
 
@@ -89,7 +90,7 @@ final class MarkLayer: CALayer {
         let half = MarkDrawing.badge / 2
         pin = spot.toward == nil ? nil : CGRect(x: spot.centre.x - half, y: spot.centre.y - half,
                                                 width: MarkDrawing.badge, height: MarkDrawing.badge)
-        toward = spot.toward
+        self.box = box
         self.bar = bar
         heights = spot.heights
     }
@@ -102,20 +103,31 @@ final class MarkLayer: CALayer {
     /// Put a slid pin above the note bar if the slide took it under, or
     /// back on its edge if it took it past the bar's end. Whether it moved.
     func settle() -> Bool {
-        guard let pin, let toward, let heights else { return false }
+        guard let pin, let heights,
+              let toward = MarkBadge.angle(from: CGPoint(x: pin.midX, y: heights.onEdge), to: box)
+        else { return false }
         let wanted = MarkBadge.pin(at: pin.midX, toward: toward, isOver: bar) ? heights.overBar : heights.onEdge
         guard abs(wanted - pin.midY) > 0.5 else { return false }
         movePin(dx: 0, dy: wanted - pin.midY)
         return true
     }
 
+    /// Move the pin, and aim it at its mark again from where it now is: a
+    /// pin slid along a row of others pointed the way it did before, at
+    /// nothing, hundreds of points from its mark (found in review,
+    /// 2026-11-29).
     private func movePin(dx: CGFloat, dy: CGFloat) {
         guard let was = pin else { return }
-        pin = was.offsetBy(dx: dx, dy: dy)
+        let moved = was.offsetBy(dx: dx, dy: dy)
+        pin = moved
         badge.position.x += dx
         badge.position.y += dy
-        var move = CGAffineTransform(translationX: dx, y: dy)
-        point.path = point.path?.copy(using: &move)
+        if let toward = MarkBadge.angle(from: CGPoint(x: moved.midX, y: moved.midY), to: box) {
+            point.path = MarkBadge.point(at: badge.position, toward: toward)
+        } else {
+            var move = CGAffineTransform(translationX: dx, y: dy)
+            point.path = point.path?.copy(using: &move)
+        }
     }
 
     private static func badgeImage(_ number: Int, colour: CGColor, scale: CGFloat) -> CGImage? {
