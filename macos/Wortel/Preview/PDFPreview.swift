@@ -427,13 +427,21 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
         }
         giveUp?.cancel()
         let first = view.document == nil
-        let place = first ? pending : self.place()
+        // Opened fresh (page 1, nothing down): the top of the document, the
+        // gap over page 1 in view. Not PDFKit's own start: setting the zoom
+        // zooms about the view's middle, and page 1 opened 54 points in,
+        // its top cut off, which every zoom after kept (measured
+        // 2026-11-29).
+        let fresh = PDFPlace(page: 0, down: -view.pageBreakMargins.top)
+        let place = first ? (pending == PDFPlace(page: 0, down: 0) ? fresh : pending) : self.place()
         pending = nil
         // Zoomed by hand (a pinch), as against the fit for the pages it had.
         let pinched = first ? nil : abs(view.scaleFactor - fitted) > 0.001 ? view.scaleFactor : nil
         self.data = data
         searchable = nil
         if first { setUp(view) }
+        // The margins are set up now: the fresh place's gap is theirs.
+        let opening = first && place == fresh ? PDFPlace(page: 0, down: -view.pageBreakMargins.top) : place
         view.document = pdf
         view.layoutDocumentView()
         if let pinched {
@@ -442,7 +450,7 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
             fit(keepingPlace: false)
         }
         watchScroll()
-        if let place { go(to: place) }
+        if let opening { go(to: opening) }
         markup?.changed()
         // The matches were in the old document: found again, where they are
         // now, with the reader left where they were reading.
@@ -535,8 +543,8 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
     /// The page at the top of the view, and how far down it the top is.
     func place() -> PDFPlace? {
         guard let view, let pdf = view.document else { return nil }
-        // A point just inside the top edge, in the middle: the page there.
-        let top = CGPoint(x: view.bounds.midX, y: view.bounds.maxY - 1)
+        // The top edge, in the middle: the page there, or nearest it.
+        let top = CGPoint(x: view.bounds.midX, y: view.bounds.maxY)
         guard let page = view.page(for: top, nearest: true) else { return nil }
         let inPage = view.convert(top, to: page)
         let box = page.bounds(for: view.displayBox)
@@ -545,7 +553,12 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
         let left = view.convert(CGPoint(x: view.bounds.minX, y: top.y), to: page)
         let shown = view.convert(box, from: page)
         let across = shown.width > view.bounds.width + 1 ? max(left.x, box.minX) : nil
-        return PDFPlace(page: pdf.index(for: page), down: max(box.maxY - inPage.y, 0), across: across)
+        // Above the page's top (less than nothing down) where the view's
+        // top is in the gap over it: kept, so the gap is. Rounded up to the
+        // page's top, a zoom at the top of a PDF (which puts the view back
+        // where it was) left the paper against the bar above it (owner's
+        // report, 2026-11-29).
+        return PDFPlace(page: pdf.index(for: page), down: box.maxY - inPage.y, across: across)
     }
 
     func go(to place: PDFPlace) {
@@ -553,13 +566,24 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
         let index = min(max(place.page, 0), pdf.pageCount - 1)
         guard let page = pdf.page(at: index) else { return }
         let box = page.bounds(for: view.displayBox)
-        let y = box.maxY - min(max(place.down, 0), box.height)
-        view.go(to: PDFDestination(page: page, at: CGPoint(x: place.across ?? box.minX, y: y)))
+        // Scrolled to, not gone to: PDFKit's `go(to:)` puts the page's top
+        // at the view's, and never a point in the gap above it.
+        let target = CGPoint(x: place.across ?? box.minX, y: box.maxY - min(place.down, box.height))
+        guard let document = view.documentView, let scroll = document.enclosingScrollView else { return }
+        let clip = scroll.contentView
+        let want = document.convert(view.convert(target, from: page), from: view)
+        let top = document.convert(CGPoint(x: view.bounds.minX, y: view.bounds.maxY), from: view)
+        var origin = clip.bounds.origin
+        origin.y += want.y - top.y
+        if place.across != nil { origin.x += want.x - top.x }
+        clip.scroll(to: clip.constrainBoundsRect(CGRect(origin: origin, size: clip.bounds.size)).origin)
+        scroll.reflectScrolledClipView(clip)
         noteTop()
     }
 
+    /// A page asked for (`report.pdf:3`): its top, with the gap over it.
     func go(toPage index: Int) {
-        go(to: PDFPlace(page: index, down: 0))
+        go(to: PDFPlace(page: index, down: -(view?.pageBreakMargins.top ?? 0)))
     }
 
     /// The document notes where it is read, as a page and a distance (in

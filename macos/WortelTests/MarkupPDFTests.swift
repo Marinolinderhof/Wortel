@@ -579,6 +579,30 @@ final class MarkupPDFTests: XCTestCase {
         XCTAssertFalse(document.pdfUnreadable)
     }
 
+    /// At the top of a PDF the gap over page 1 shows, and stays through a
+    /// zoom, which puts the view back where it was: rounded to the page's
+    /// top, it left the paper against the bar above (owner's report).
+    func testTheGapOverTheFirstPageStaysThroughAZoom() throws {
+        let url = try writePDF(pdfData(pages: 3))
+        let document = PreviewDocument(url: url)
+        let view = try preview(url, document: document, find: PreviewFind())
+        func gap() throws -> CGFloat {
+            let page = try XCTUnwrap(view.document?.page(at: 0))
+            return view.bounds.maxY - view.convert(page.bounds(for: view.displayBox), from: page).maxY
+        }
+        let margin = view.pageBreakMargins.top * view.scaleFactor
+        XCTAssertEqual(try gap(), margin, accuracy: 1, "opened with the paper against the top")
+        let coordinator = try XCTUnwrap(view.delegate as? PDFPreviewCoordinator)
+        XCTAssertLessThan(try XCTUnwrap(coordinator.place()).down, 0)
+        for zoom: CGFloat in [1.3, 0.8, 1] {
+            // As ⌘+ does: the view fitted again at the zoom, its place kept.
+            coordinator.zoom = zoom
+            coordinator.fit(keepingPlace: true)
+            settle()
+            XCTAssertEqual(try gap(), view.pageBreakMargins.top * view.scaleFactor, accuracy: 1, "at \(zoom)")
+        }
+    }
+
     /// The tab made again opens where it was read.
     func testAPreviewMadeAgainOpensWhereItWasRead() throws {
         let url = try writePDF(pdfData(pages: 5))
