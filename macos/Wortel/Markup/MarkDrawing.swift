@@ -190,6 +190,27 @@ enum MarkBadge {
         /// The way a pin points, as an angle in the view's own coordinates.
         /// Nil for a badge on its mark, which is a circle.
         var toward: CGFloat?
+        /// For a pin the note bar could be over: how high it stands on its
+        /// edge, and how high above the bar. Pins are slid along their edge
+        /// out from under one another after they are placed, into or out of
+        /// the bar's way, and are moved between the two by that
+        /// (`MarkupOverlayView.spreadPins`).
+        var heights: Heights?
+
+        struct Heights: Equatable {
+            var onEdge: CGFloat
+            var overBar: CGFloat
+        }
+    }
+
+    /// Whether a pin standing at `x` and pointing `toward` is over `bar`:
+    /// its circle, and its point where that reaches out sideways. Padded
+    /// by its point's reach either way, a pin 8pt clear of the bar's side
+    /// was lifted and stood beside the bar at no edge (found in review,
+    /// 2026-11-29).
+    static func pin(at x: CGFloat, toward angle: CGFloat, isOver bar: CGRect) -> Bool {
+        let half = max(MarkDrawing.badge / 2, abs(cos(angle)) * reach)
+        return x + half > bar.minX && x - half < bar.maxX
     }
 
     /// `corner` is where the badge belongs, `box` the mark, `clip` what the
@@ -234,15 +255,23 @@ enum MarkBadge {
             if floor < seen.maxY, floor - seen.minY >= least { seen.size.height = floor - seen.minY }
             return corner.held(in: room.grown(to: least, inside: seen), inset: inset)
         }
+        func angle(from centre: CGPoint) -> CGFloat? {
+            let nearest = centre.held(in: box)
+            return nearest == centre ? nil : atan2(nearest.y - centre.y, nearest.x - centre.x)
+        }
         var centre = held(above: .infinity)
+        var heights: Spot.Heights?
         // The bar only moves a pin it is over. Which way the bar lies does
         // not change where along the edge the pin is, only how high.
-        if !bar.isNull, centre.x + inset > bar.minX, centre.x - inset < bar.maxX, centre.y + inset > bar.minY {
-            centre = held(above: bar.minY)
+        if !bar.isNull, let toward = angle(from: centre) {
+            let lifted = held(above: bar.minY)
+            if lifted != centre {
+                heights = Spot.Heights(onEdge: centre.y, overBar: lifted.y)
+                if pin(at: centre.x, toward: toward, isOver: bar) { centre = lifted }
+            }
         }
-        let nearest = centre.held(in: box)
-        guard nearest != centre else { return Spot(centre: centre, toward: nil) }
-        return Spot(centre: centre, toward: atan2(nearest.y - centre.y, nearest.x - centre.x))
+        guard let toward = angle(from: centre) else { return Spot(centre: centre, toward: nil) }
+        return Spot(centre: centre, toward: toward, heights: heights)
     }
 
     /// The pin's point: from either side of the badge's circle out to the
