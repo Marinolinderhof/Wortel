@@ -404,7 +404,8 @@ a, button, summary, select, [role="tab"] { touch-action: manipulation; }
    the labels (a pill of translucent white, dark words) clipped to the current
    tab, so a label changes exactly where the pill is while it slides, never as
    a separate fade. While the scene plays by itself the pill fills, under its
-   words, to show how long the chapter has left: with solid white at night,
+   words, to show how long the chapter has left (its leading edge rounded a
+   little, never cut straight): with solid white at night,
    and by day (where white would not show on the light bar) a shade darker. */
 .chapters { position: relative; display: flex; flex: 0 1 auto; min-width: 0; padding: 4px; border-radius: 999px; overflow-x: auto; scrollbar-width: none; }
 .chapters::-webkit-scrollbar { display: none; }
@@ -426,10 +427,12 @@ a, button, summary, select, [role="tab"] { touch-action: manipulation; }
 .thumb > span { position: relative; z-index: 1; flex: none; padding: 0 12px; font: 500 13px/32px var(--font-sans); white-space: nowrap; }
 .thumb::after {
   content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: var(--tw, 0px); transform: translateX(var(--tx, 0px));
-  background: linear-gradient(var(--fill), var(--fill)) no-repeat 0 0 / 0% 100%;
+  background: var(--fill); clip-path: inset(0 100% 0 0 round 8px);
   transition: transform 300ms var(--ease-out), width 300ms var(--ease-out);
 }
-.auto .thumb::after { background-size: 100% 100%; transition: transform 300ms var(--ease-out), width 300ms var(--ease-out), background-size var(--hold, 4s) linear; }
+/* The fill's leading edge is rounded a little, not cut straight. */
+.auto .thumb::after { animation: thumb-fill var(--hold, 4s) linear forwards; }
+@keyframes thumb-fill { to { clip-path: inset(0 0 0 0 round 8px); } }
 .thumb.still, .thumb.still::after { transition: none; }
 @media (prefers-color-scheme: dark) { .thumb { --pill: rgb(255 255 255 / 0.5); --fill: #fff; } }
 .own .thumb { opacity: 0; }
