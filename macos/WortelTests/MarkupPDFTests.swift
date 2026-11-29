@@ -267,8 +267,37 @@ final class MarkupPDFTests: XCTestCase {
         settle()
         views.changed()
         XCTAssertNil(surface.placement(of: 1))
-        XCTAssertTrue(PDFMarkupSurface.isLine("a\nTotal\nb".range(of: "Total")!, of: "a\nTotal\nb"))
-        XCTAssertFalse(PDFMarkupSurface.isLine("Grand Total".range(of: "Total")!, of: "Grand Total"))
+    }
+
+    /// A line printed from a browser, as PDFKit gives it: runs with no
+    /// spaces in them, a space being the gap between two (the runs and
+    /// their places are those of a real CV, measured 2026-11-29). One line
+    /// as the eye reads it; a column far to the right stays its own.
+    func testRunsOfOneRowAreReadAsOneLineWithItsSpaces() {
+        func run(_ text: String, _ x: CGFloat, _ width: CGFloat, y: CGFloat = 731.7) -> PDFLines.Line {
+            .init(text: text, box: CGRect(x: x, y: y, width: width, height: 9.6))
+        }
+        let runs = [
+            run("he scenes u", 91.27, 54.83), run("Behind", 54.0, 31.43), run("t", 88.13, 3.14),
+            run("n", 146.10, 5.67), run("t", 151.78, 3.14), run("i", 154.92, 2.32), run("l", 157.24, 2.32),
+            run("i", 162.27, 2.32), run("t matt", 164.59, 25.92), run("ers.", 190.42, 16),
+            // A column of its own, 150 points on.
+            run("Toronto", 360, 35),
+            // The next row down.
+            run("Ten-plus years", 54.0, 70, y: 718.96),
+        ]
+        let lines = PDFLines.join(runs)
+        XCTAssertEqual(lines.map(\.text), ["Behind the scenes until it matters.", "Toronto", "Ten-plus years"])
+        // A row's next run is measured against its first: a row does not
+        // take in the one below by growing.
+        let stepped = PDFLines.join([
+            .init(text: "Top", box: CGRect(x: 0, y: 100, width: 20, height: 10)),
+            .init(text: "low", box: CGRect(x: 22, y: 95, width: 20, height: 10)),
+            .init(text: "Below", box: CGRect(x: 44, y: 89, width: 20, height: 10)),
+        ])
+        XCTAssertEqual(stepped.map(\.text), ["Top low", "Below"])
+        XCTAssertEqual(lines[0].box.minX, 54, accuracy: 0.01)
+        XCTAssertEqual(lines[0].box.maxX, 206.42, accuracy: 0.01)
     }
 
     /// Lines added above push a picked line onto the next page: it is found

@@ -450,13 +450,28 @@ a file tab, a preview window, and over a browser tab that is on a PDF
   an element, and a click where no text is picks nothing. The outline
   while the pointer moves is the line. The mark is `line "…"` with the
   line's first 48 characters, and its words, page and box go in the
-  details file. The line's box is that of its words as a run of the
-  page's text, not `selectionForLine`'s box, which ends in the line break
-  and is drawn taller: measured the same way it is found again.
+  details file. A line is read from where the text is drawn
+  (`PDFLines`), not taken from PDFKit, whose lines are runs of text as
+  the file stores them. A PDF printed from a browser stores "Behind the
+  scenes until it matters" as `Behind`, `t`, `he scenes u`, `n`, `t`, `i`,
+  `l`, `i`, `t matt`, … with no spaces: a space is the gap between two
+  runs. On 49 real PDFs (CVs and letters printed from a browser, an
+  invoice made from HTML, measured 2026-11-29), PDFKit's lines made a
+  click pick a run, sometimes one letter, and a picked line's words were
+  not in the page's text to find it by again. So runs on one row that
+  nearly touch are one line (a row is told by its first run), a gap a
+  fifth of a line's height wide is a space, and runs further apart than
+  a line is tall stay apart: two columns, the cells of a table. A run
+  that holds a line break is split there, and a piece PDFKit gives a box
+  far taller than a line (a paragraph's last full stop, an invisible `0`,
+  boxes 90 to 290 points tall there) is measured a character at a time.
+  On those 49 files every line read as on the page, every one was
+  picked and found again after a reload, and a page's lines took 1 to 8
+  ms. A drawn area's words are the lines whose middle it holds.
 - **A PDF built again under its marks** (LaTeX, a report, an agent's
   invoice) is read again by its preview, which keeps its place (below).
-  A picked line looks for its words on its page, then up to three pages
-  either side, nearest first; where its page has them more than once, the
+  A picked line looks for its words among the lines of its page, then up
+  to three pages either side, nearest first; where its page has them more than once, the
   one nearest where it was, if one is clearly nearer, and otherwise no
   place, as a line of source has none when it cannot tell. A drawn area
   stays on its page where it was, and has no place once its page is

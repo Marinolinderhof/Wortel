@@ -100,8 +100,20 @@ final class PDFMarkupSurface: MarkupSurface {
     /// words again, and every mark its page.
     private func changed() {
         observe()
+        lines = [:]
         find()
         moved?()
+    }
+
+    /// Each page's lines as the eye reads them (`PDFLines`), made the first
+    /// time a page is pointed at and kept until the document changes.
+    private var lines: [ObjectIdentifier: [PDFLines.Line]] = [:]
+
+    private func lines(of page: PDFPage) -> [PDFLines.Line] {
+        if let made = lines[ObjectIdentifier(page)] { return made }
+        let made = PDFLines.lines(of: page)
+        lines[ObjectIdentifier(page)] = made
+        return made
     }
 
     private func find() {
@@ -128,27 +140,17 @@ final class PDFMarkupSurface: MarkupSurface {
     /// one before: text added above pushes a line down. Where a page has it
     /// more than once, the one nearest to where it was; where the nearest
     /// page that has it has two as near as each other, nowhere: a guess
-    /// would put the mark on the wrong line. A whole line only: a heading
-    /// "Results" renamed must not land on "Results and discussion", nor
-    /// "Total" inside "Grand Total" (found in review, 2026-11-27).
+    /// would put the mark on the wrong line. A whole line only, as
+    /// `PDFLines` reads lines: a heading "Results" renamed must not land on
+    /// "Results and discussion", nor "Total" inside "Grand Total" (found in
+    /// review, 2026-11-27).
     static func find(_ text: String, near page: Int, at line: CGRect,
                      in document: PDFDocument) -> (page: Int, line: CGRect)? {
         var order = [page]
         for step in 1...reach { order += [page + step, page - step] }
         for index in order where index >= 0 && index < document.pageCount {
-            guard let candidate = document.page(at: index), let words = candidate.string, !words.isEmpty else { continue }
-            var found: [CGRect] = []
-            var from = words.startIndex
-            while let range = words.range(of: text, range: from..<words.endIndex) {
-                from = range.upperBound
-                guard isLine(range, of: words) else { continue }
-                let span = NSRange(range, in: words)
-                if let selection = candidate.selection(for: span) {
-                    let box = selection.bounds(for: candidate)
-                    if !box.isEmpty { found.append(box) }
-                }
-                if found.count > 50 { break }
-            }
+            guard let candidate = document.page(at: index) else { continue }
+            let found = PDFLines.lines(of: candidate).filter { $0.text == text }.map(\.box)
             guard !found.isEmpty else { continue }
             if found.count == 1 { return (index, found[0]) }
             // Several on this page: the one nearest where it was, if one is
@@ -159,15 +161,6 @@ final class PDFMarkupSurface: MarkupSurface {
             return nil
         }
         return nil
-    }
-
-    /// Whether `range` of a page's words is a line of its own: a line
-    /// break or the page's start before it, and one or its end after, with
-    /// nothing but spaces between.
-    static func isLine(_ range: Range<String.Index>, of words: String) -> Bool {
-        let before = words[..<range.lowerBound].reversed().first { $0 != " " && $0 != "\t" }
-        let after = words[range.upperBound...].first { $0 != " " && $0 != "\t" }
-        return (before.map(\.isNewline) ?? true) && (after.map(\.isNewline) ?? true)
     }
 
     // MARK: - Where things are
@@ -199,29 +192,17 @@ final class PDFMarkupSurface: MarkupSurface {
     }
 
     /// The line of text at `point`, where there is one: the point is on
-    /// it, not beside it, and it has words.
-    /// `words` are the page's own, to find the line by again; `text` is
-    /// them made safe to copy.
+    /// it, not beside it, and it has words. A line as `PDFLines` reads it,
+    /// not PDFKit's: a PDF printed from a browser keeps a line as many short
+    /// runs, and PDFKit's line was a run, sometimes a single letter (measured
+    /// on real CVs, 2026-11-29). `words` are the line's own, to find it by
+    /// again; `text` is them made safe to copy.
     private func line(at point: CGPoint) -> (page: PDFPage, box: CGRect, words: String, text: String)? {
-        guard let (page, at) = page(at: point, nearest: false),
-              let selection = page.selectionForLine(at: at),
-              let words = selection.string?.trimmingCharacters(in: .whitespacesAndNewlines), !words.isEmpty,
-              let text = MarkText.fromPage(words, most: 400) else { return nil }
-        // Measured as a run of the page's text, as it is found again after
-        // a rewrite (`find`): a line's own box has its leading in it, and
-        // the two differ by a few points.
-        // Its words alone: the line's own run ends in its line break, and
-        // that is drawn taller.
-        var box = selection.bounds(for: page)
-        if selection.numberOfTextRanges(on: page) > 0, let all = page.string {
-            let line = selection.range(at: 0, on: page)
-            let within = NSRange(location: max(line.location - 1, 0), length: line.length + 2)
-                .intersection(NSRange(location: 0, length: (all as NSString).length)) ?? line
-            let exact = (all as NSString).range(of: words, options: [], range: within)
-            if exact.location != NSNotFound, let run = page.selection(for: exact) { box = run.bounds(for: page) }
-        }
-        guard !box.isEmpty, box.insetBy(dx: -2, dy: -4).contains(at) else { return nil }
-        return (page, box, words, text)
+        guard let (page, at) = page(at: point, nearest: false) else { return nil }
+        let under = lines(of: page).filter { $0.box.insetBy(dx: -2, dy: -3).contains(at) }
+        guard let line = under.min(by: { $0.box.width * $0.box.height < $1.box.width * $1.box.height }),
+              let text = MarkText.fromPage(line.text, most: 400) else { return nil }
+        return (page, line.box, line.text, text)
     }
 
     // MARK: - Marks
@@ -268,16 +249,19 @@ final class PDFMarkupSurface: MarkupSurface {
         reply(MarkTie(placement: placement, name: nil, details: details))
     }
 
-    /// The words inside an area of the layer, a line at a time: what an
-    /// agent can find in the file the PDF was made from.
+    /// The lines inside an area of the layer, whole, one to a line: what an
+    /// agent can find in the file the PDF was made from. A line is inside
+    /// when its middle is, up and down, and the area reaches across some of
+    /// it. Whole lines, not the letters the area happens to cut through.
     private func text(in box: CGRect, on page: PDFPage) -> String? {
         guard let pdf, let layer else { return nil }
-        let inPage = pdf.convert(pdf.convert(box, from: layer), to: page)
-        guard let selection = page.selection(for: inPage) else { return nil }
-        let lines = selection.selectionsByLine().compactMap { line in
-            line.string?.trimmingCharacters(in: .whitespacesAndNewlines)
-        }.filter { !$0.isEmpty }
-        return MarkText.fromPage(lines.joined(separator: "\n"), most: 2000, lines: true)
+        let area = pdf.convert(pdf.convert(box, from: layer), to: page)
+        let inside = lines(of: page).filter { line in
+            line.box.midY >= area.minY && line.box.midY <= area.maxY
+                && line.box.maxX > area.minX && line.box.minX < area.maxX
+        }
+        guard !inside.isEmpty else { return nil }
+        return MarkText.fromPage(inside.map(\.text).joined(separator: "\n"), most: 2000, lines: true)
     }
 
     func placement(of number: Int) -> MarkPlacement? {
@@ -421,6 +405,140 @@ final class PDFMarkupSurface: MarkupSurface {
         whole.background = background
         whole.own = own
         reply(whole)
+    }
+}
+
+/// A PDF page's lines as the eye reads them.
+///
+/// PDFKit's own lines are runs of text as the file stores them. A PDF
+/// printed from a browser keeps "Behind the scenes until it matters" as
+/// `Behind`, `t`, `he scenes u`, `n`, `t`, `i`, `l`, `i`, `t matt`, … with
+/// no space in any of them: a space is the gap between two runs. So a click
+/// picked a run, sometimes one letter, and a line's words were never in
+/// the page's text to find it again by (measured on real CVs, 2026-11-29:
+/// 820 of PDFKit's "lines" on two pages). Here runs on one row that nearly
+/// touch are one line, and a gap as wide as a space is one. Runs further
+/// apart than a line is tall stay apart: two columns, the cells of a table.
+enum PDFLines {
+    struct Line: Equatable {
+        /// Its words, as the line reads.
+        var text: String
+        /// Where it is on the page, in the page's space.
+        var box: CGRect
+    }
+
+    /// A gap wider than this part of a line's height is a space.
+    static let space: CGFloat = 0.18
+    /// A gap wider than this many line heights is two lines.
+    static let apart: CGFloat = 1.5
+
+    @MainActor
+    static func lines(of page: PDFPage) -> [Line] {
+        guard let all = page.string, !all.isEmpty,
+              let selection = page.selection(for: NSRange(location: 0, length: (all as NSString).length))
+        else { return [] }
+        let page_ = all as NSString
+        let found = selection.selectionsByLine()
+        // How tall a line of this page is: a piece much taller is a box
+        // PDFKit got wrong, not a line.
+        let heights = found.map { $0.bounds(for: page).height }.filter { $0 > 0 && $0.isFinite }.sorted()
+        let usual = heights.isEmpty ? 0 : heights[heights.count / 2]
+        var runs: [Line] = []
+        for run in found where run.numberOfTextRanges(on: page) > 0 {
+            // A run can hold line breaks, and then its box is all of the
+            // rows it reaches, up to 350 points tall on a real CV (measured
+            // 2026-11-29), which glued the rows around it into one. Each
+            // part between breaks is measured on its own.
+            let range = run.range(at: 0, on: page)
+            guard range.location != NSNotFound, NSMaxRange(range) <= page_.length else { continue }
+            var start = range.location
+            let end = NSMaxRange(range)
+            while start < end {
+                let rest = NSRange(location: start, length: end - start)
+                let found = page_.rangeOfCharacter(from: .newlines, options: [], range: rest)
+                let stop = found.location == NSNotFound ? end : found.location
+                let part = NSRange(location: start, length: stop - start)
+                let text = page_.substring(with: part)
+                if !text.trimmingCharacters(in: .whitespaces).isEmpty, let piece = page.selection(for: part) {
+                    let box = piece.bounds(for: page)
+                    if usual > 0, box.height > 1.6 * usual {
+                        if let measured = measured(part, of: page_, on: page, usual: usual) { runs.append(measured) }
+                    } else if !box.isEmpty, box.minX.isFinite {
+                        runs.append(Line(text: text, box: box))
+                    }
+                }
+                start = stop + (found.location == NSNotFound ? 0 : found.length)
+            }
+        }
+        return join(runs)
+    }
+
+    /// A piece whose box came back far taller than a line, measured a
+    /// character at a time. Some characters, a paragraph's last full stop,
+    /// an invisible `0`, are given a box as tall as the paragraph, 90 to 290
+    /// points on a real CV (measured 2026-11-29), and that box was all the
+    /// piece's. A character with a box of a line's height is where it is;
+    /// one without goes with the character before it, and a piece with no
+    /// such character is no text a person sees.
+    @MainActor
+    private static func measured(_ part: NSRange, of text: NSString, on page: PDFPage, usual: CGFloat) -> Line? {
+        var words = ""
+        var box = CGRect.null
+        for offset in 0..<part.length {
+            let one = NSRange(location: part.location + offset, length: 1)
+            let character = text.substring(with: one)
+            let shown = page.selection(for: one)?.bounds(for: page) ?? .null
+            if !shown.isNull, !shown.isEmpty, shown.height <= 1.6 * usual {
+                words += character
+                box = box.union(shown)
+            } else if !box.isNull {
+                words += character
+            }
+        }
+        guard !box.isNull, !words.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return Line(text: words, box: box)
+    }
+
+    /// Runs of text, in any order, as lines: top to bottom, then left to
+    /// right. Two runs are on one row when they share half the height of
+    /// the shorter, measured against the row's first run, not all of the
+    /// row so far: a row that grew with every run took in the rows above
+    /// and below it.
+    static func join(_ runs: [Line]) -> [Line] {
+        var rows: [(box: CGRect, runs: [Line])] = []
+        for run in runs.sorted(by: { $0.box.midY != $1.box.midY ? $0.box.midY > $1.box.midY : $0.box.minX < $1.box.minX }) {
+            let row = rows.lastIndex { row in
+                let shared = min(row.box.maxY, run.box.maxY) - max(row.box.minY, run.box.minY)
+                return shared >= 0.5 * min(row.box.height, run.box.height)
+            }
+            if let row {
+                rows[row].runs.append(run)
+            } else {
+                rows.append((run.box, [run]))
+            }
+        }
+        var lines: [Line] = []
+        for row in rows {
+            var line: Line?
+            for run in row.runs.sorted(by: { $0.box.minX < $1.box.minX }) {
+                guard var current = line else { line = run; continue }
+                let gap = run.box.minX - current.box.maxX
+                let height = max(current.box.height, run.box.height)
+                if gap > apart * height {
+                    lines.append(current)
+                    line = run
+                    continue
+                }
+                let spaced = current.text.last?.isWhitespace == true || run.text.first?.isWhitespace == true
+                if gap > space * height, !spaced { current.text += " " }
+                current.text += run.text
+                current.box = current.box.union(run.box)
+                line = current
+            }
+            if let line { lines.append(line) }
+        }
+        return lines.map { Line(text: $0.text.trimmingCharacters(in: .whitespaces), box: $0.box) }
+            .filter { !$0.text.isEmpty }
     }
 }
 
