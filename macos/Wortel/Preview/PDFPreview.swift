@@ -179,8 +179,64 @@ enum PDFLink: Equatable {
     }
 }
 
+/// A page's corners, rounded, and its edge, laid over it as PDFKit's page
+/// overlay. PDFKit has no corner radius of its own, and draws a square
+/// shadow that is the only edge a white page has on the light preview's
+/// white: rounding the page alone would leave the shadow's square corners
+/// standing out behind the round ones. So the shadow is off, and this
+/// fills each corner outside the round with the preview's own colour and
+/// draws the edge as a hairline. The same size on screen at any zoom: the
+/// view is scaled with the page, so it measures how large a point of it is
+/// shown. Takes no click: text is selected and links are followed through
+/// it.
+final class PageEdge: NSView {
+    /// The corners' radius on screen, in points: small, as a sheet of
+    /// paper is, and under a control's 8.
+    static let radius: CGFloat = 4
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override var isOpaque: Bool { false }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        // Points of this view per point on screen: the page's zoom.
+        let shown = convert(bounds, to: nil).width / bounds.width
+        let unit = shown > 0 && shown.isFinite ? 1 / shown : 1
+        let radius = Self.radius * unit
+        let round = NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius)
+        let corners = NSBezierPath(rect: bounds)
+        corners.append(round)
+        corners.windingRule = .evenOdd
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            Chrome.content.setFill()
+            corners.fill()
+            let edge = NSBezierPath(roundedRect: bounds.insetBy(dx: unit / 2, dy: unit / 2),
+                                    xRadius: radius - unit / 2, yRadius: radius - unit / 2)
+            edge.lineWidth = unit
+            Chrome.hairlineStrong.setStroke()
+            edge.stroke()
+        }
+    }
+}
+
 @MainActor
-final class PDFPreviewCoordinator: NSObject, PDFViewDelegate {
+final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayViewProvider {
+    /// Each page's edges, drawn again when the zoom changes their size.
+    private let edges = NSHashTable<PageEdge>.weakObjects()
+
+    nonisolated func pdfView(_ view: PDFView, overlayViewFor page: PDFPage) -> NSView? {
+        MainActor.assumeIsolated {
+            let edge = PageEdge()
+            edges.add(edge)
+            return edge
+        }
+    }
+
     /// A link clicked in the PDF: where its preview says, or as `PDFLink`
     /// says, never PDFKit's way.
     nonisolated func pdfViewWillClick(onLink sender: PDFView, with url: URL) {
@@ -299,11 +355,20 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate {
         view.displayMode = .singlePageContinuous
         view.displaysPageBreaks = true
         view.autoScales = false
+        // Each page's corners and edge are Wortel's (`PageEdge`), not
+        // PDFKit's square shadow. Set before the first document: PDFKit asks
+        // the provider as it lays pages out.
+        view.pageShadowsEnabled = false
+        view.pageOverlayViewProvider = self
         view.applyBackground()
         view.postsFrameChangedNotifications = true
         observers.append(NotificationCenter.default.addObserver(
             forName: NSView.frameDidChangeNotification, object: view, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.resized() }
+            })
+        observers.append(NotificationCenter.default.addObserver(
+            forName: .PDFViewScaleChanged, object: view, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.edges.allObjects.forEach { $0.needsDisplay = true } }
             })
     }
 

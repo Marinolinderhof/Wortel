@@ -497,6 +497,14 @@ a file tab, a preview window, and over a browser tab that is on a PDF
   tracking area of its own and would set the text cursor under the
   crosshair.
 
+**A page's corners are rounded**, 4 points on screen at any zoom, with a
+1-point edge in the strong hairline (`PageEdge`, laid over each page by
+PDFKit's page overlay, macOS 14). PDFKit has no corner radius, and its
+square page shadow was the only edge a white page had on the light
+preview's white: rounding the page alone left the shadow's square corners
+behind the round ones, so the shadow is off and the edge is drawn. The
+overlay takes no click. Not in mark-up's pictures, which are of the PDF.
+
 **The preview** (`PDFPreview`) fits the pages to the width, never past
 twice their size (a wide window fitted a letter page 2.7 times over),
 times the previews' type size over its default, so ⌘+ and ⌘− zoom it with

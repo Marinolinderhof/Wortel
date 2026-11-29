@@ -254,6 +254,7 @@ the app.
 | A split | Never laid out under 160 by 100pt while there is room |
 | Between two splits | A 1pt hairline (`Chrome.hairline`), with 4pt either side of it that take the press |
 | Window corners | 18pt |
+| A PDF's page | Corners 4pt on screen at any zoom, a 1pt edge in `Chrome.hairlineStrong`, no shadow (`PageEdge`) |
 
 The sidebar and every split along the top of the window draw their own 40pt
 row of one flat band, with hairlines between them. The titlebar is Wortel's

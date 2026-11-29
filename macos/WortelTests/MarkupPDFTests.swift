@@ -667,6 +667,41 @@ final class MarkupPDFTests: XCTestCase {
         XCTAssertEqual(view.documentView!.enclosingScrollView!.contentView.bounds.minX, across, accuracy: 4)
     }
 
+    /// Every page is laid under its edge: corners rounded in the preview's
+    /// colour, a hairline round it, no click taken. 4 points on screen at
+    /// any zoom.
+    func testPagesHaveRoundedCornersThatTakeNoClick() throws {
+        let url = try writePDF(pdfData(pages: 2))
+        let document = PreviewDocument(url: url)
+        let view = try preview(url, document: document, find: PreviewFind())
+        settle()
+        func edges(in root: NSView) -> [PageEdge] {
+            root.subviews.flatMap { ($0 as? PageEdge).map { [$0] } ?? edges(in: $0) }
+        }
+        let laid = edges(in: try XCTUnwrap(view.documentView))
+        XCTAssertFalse(laid.isEmpty, "no page has its edge")
+        XCTAssertFalse(view.pageShadowsEnabled)
+        let edge = try XCTUnwrap(laid.first)
+        XCTAssertNil(edge.hitTest(NSPoint(x: edge.bounds.midX, y: edge.bounds.midY)))
+
+        // Drawn on its own, as large as a page at 1:1.
+        let alone = PageEdge(frame: NSRect(x: 0, y: 0, width: 612, height: 792))
+        alone.appearance = NSAppearance(named: .aqua)
+        let rep = try XCTUnwrap(alone.bitmapImageRepForCachingDisplay(in: alone.bounds))
+        alone.cacheDisplay(in: alone.bounds, to: rep)
+        let image = try XCTUnwrap(rep.cgImage)
+        let pixels = try XCTUnwrap(Pixels(image))
+        let perPoint = image.width / 612
+        // The very corner is the preview's white; the middle shows the page
+        // through it; midway along a side is the hairline.
+        XCTAssertEqual(pixels.at(x: 0, y: 0), .init(r: 255, g: 255, b: 255))
+        XCTAssertEqual(pixels.at(x: image.width / 2, y: image.height / 2).a, 0)
+        let side = pixels.at(x: image.width / 2, y: 0)
+        XCTAssertTrue(side.a > 0, "\(side)")
+        // Past 4 points from the corner, the edge runs straight.
+        XCTAssertEqual(pixels.at(x: 6 * perPoint, y: 0), side)
+    }
+
     /// A first read caught mid-build waits for the build, and is not
     /// handed to Quick Look for good.
     func testAFirstReadMidWriteWaitsForTheRest() throws {
