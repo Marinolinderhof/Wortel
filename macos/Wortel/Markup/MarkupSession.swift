@@ -18,8 +18,12 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
     private(set) var isOn = false
     /// The marks whose chips are in the note, in the order they were made.
     private(set) var marks: [Mark] = []
-    /// The pictures and the details file are being written.
-    private(set) var isCopying = false
+    /// The pictures and the details file are being written. The bar's
+    /// button is a spinner meanwhile, and is told so here: nothing else
+    /// redraws the bar when a copy starts, so the spinner never showed.
+    private(set) var isCopying = false {
+        didSet { if isCopying != oldValue { everyLayer { $0.noteBar.update() } } }
+    }
     /// A copy just landed: the header's button says so for a moment.
     private(set) var justCopied = false
 
@@ -51,6 +55,12 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
     /// own, unless something trying this out says otherwise.
     @ObservationIgnored var store = MarkupStore.shared
     @ObservationIgnored var pasteboard = NSPasteboard.general
+    /// ⌘Return: where a note can go instead of the clipboard, asked of the
+    /// window the note is in once its pictures are written. The app answers
+    /// with the prompt of the agent in the session that window shows, or
+    /// nil when there is none to type into (no agent, asleep, asking
+    /// something), and the note is copied as Return copies it.
+    static var agentPrompt: (NSWindow?) -> ((String) -> Void)? = { _ in nil }
 
     /// The tool in hand. Kept with the note: what you were drawing with is
     /// what you draw with when the tab comes back.
@@ -291,7 +301,11 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
     /// Return: the pictures and the details file are written, and the note
     /// goes on the clipboard as plain text with their paths. Nothing is
     /// typed into a terminal and nothing is sent.
-    func copyNote() {
+    ///
+    /// ⌘Return (`intoPrompt`): the same note typed into the prompt of the
+    /// agent beside it (`agentPrompt`) instead of onto the clipboard, and
+    /// still not sent: Return in the terminal is the person's.
+    func copyNote(intoPrompt: Bool = false) {
         guard isOn, !isCopying, !marks.isEmpty else { return }
         isCopying = true
         copyNumber += 1
@@ -302,6 +316,7 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
         let folder = noteFolder()
         copies += 1
         let suffix = copies > 1 ? "-\(copies)" : ""
+        weak var window = overlay?.window
         let appearance = overlay?.effectiveAppearance ?? NSApp.effectiveAppearance
         let colours = marks.reduce(into: [Int: CGColor]()) {
             $0[$1.number] = MarkDrawing.resolved($1.colour, in: appearance)
@@ -351,24 +366,36 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
                 }
                 let copied = MarkupNote.copied(pieces: pieces, marks: references, subject: subject,
                                                whole: wholePicture, details: detailsPath)
-                DispatchQueue.main.async { self?.finishCopy(copied, marks: marks, number: number, edits: edits) }
+                DispatchQueue.main.async {
+                    self?.finishCopy(copied, marks: marks, number: number, edits: edits,
+                                     into: window, intoPrompt: intoPrompt)
+                }
             }
         }
         if let surface { surface.whole(marks, reply: finish) } else { finish(nil) }
     }
 
-    private func finishCopy(_ copied: String, marks: [Mark], number: Int, edits: Int) {
+    private func finishCopy(_ copied: String, marks: [Mark], number: Int, edits: Int,
+                            into window: NSWindow?, intoPrompt: Bool) {
         // Ended while the pictures were written: there is no note to copy,
         // and the clipboard may hold a newer one by now.
         guard isCopying, number == copyNumber else { return }
         isCopying = false
         // What was typed while the pictures were written is not in this copy.
         editsCopied = edits
-        pasteboard.clearContents()
-        pasteboard.setString(copied, forType: .string)
+        // Asked now, not at the key: in the second the pictures took, the
+        // agent may have started asking something.
+        let prompt = intoPrompt ? Self.agentPrompt(window) : nil
+        if prompt == nil {
+            pasteboard.clearContents()
+            pasteboard.setString(copied, forType: .string)
+        }
         Telemetry.capture(.markupCopied(where: place, marks: CountBucket(marks.count),
                                         picked: marks.contains { $0.shape == .thing }))
         turnOff()
+        // After mark-up is off, so the keyboard it hands to the terminal
+        // stays there.
+        prompt?(copied)
         justCopied = true
         copiedFlash?.cancel()
         let flash = DispatchWorkItem { [weak self] in self?.justCopied = false }

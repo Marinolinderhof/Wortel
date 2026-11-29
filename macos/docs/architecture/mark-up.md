@@ -700,6 +700,28 @@ for a mark the session would never add, which the page's script kept
 A copy still being made when mark-up ends lands nowhere, even once a
 newer copy has started: each copy takes a number and `end` moves it on.
 
+While a copy is being made the Copy button is a spinner (`isCopying`, which
+tells every layer's bar when it changes). On a page that is most of a
+second: WebKit renders the whole page as a PDF, and the picture of the
+whole is drawn and encoded from it. Until 2026-11-29 nothing told the bar
+the copy had started, so the spinner was built and never shown.
+
+**⌘Return puts the note in the agent's prompt** instead of on the
+clipboard (`copyNote(intoPrompt:)`, `MarkupSession.agentPrompt`,
+`AppDelegate.agentPrompt(for:)`). The same note, made the same way, typed
+into the terminal of the session the note's window shows, as ⌘Y types a
+prompt: a paste, bracketed when the program asked for that, and **never
+Return**. That terminal comes to the front of the main row and gets the
+keyboard. Where typing in would do the wrong thing the note is copied as
+Return copies it: a preview window (no session), no agent running (a shell
+would hold the note as a command line), an agent asleep, or one asking
+something (`SessionManager.isAsking`: it said `blocked`, or a "needs
+input" stands), where the text could answer it. A working agent is typed
+into: the note waits in its input. Which it will be is asked when the
+pictures are done, not at the key, since the agent may have started asking
+in that second. The note's text view takes ⌘Return as a key equivalent,
+before the menus (`NoteTextView.onCommandReturn`).
+
 ## The note
 
 `MarkupSession` is one per preview, beside its find. It holds no view: the

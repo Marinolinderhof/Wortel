@@ -4770,6 +4770,14 @@ final class SessionManager {
         programRecords[session.id] != nil
     }
 
+    /// Its program is waiting on the person for an answer: it said
+    /// `blocked`, or raised a "needs input" by other means that is still
+    /// standing. Text typed in now could answer it (a mark-up note's ⌘Return
+    /// asks this, and copies instead).
+    func isAsking(_ session: Session) -> Bool {
+        programRecords[session.id]?.effective?.state == .blocked || session.attention == .needsInput
+    }
+
     /// One report from the program in `session` (`SurfaceView.onProgramStatus`).
     /// What it comes to is decided in `ReportedStatus.effects`; this carries
     /// it out.

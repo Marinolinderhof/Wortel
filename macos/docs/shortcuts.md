@@ -370,6 +370,7 @@ else, so the keyboard is never stuck in a page.
 |---|---|---|
 | Mark up the page or file in front, and stop | ⇧⌘M | |
 | Copy the note, and stop | Return | |
+| Put the note in the agent's prompt beside it, and stop (copies when there is none, or it is asking) | ⌘Return | |
 | A new line in the note | ⇧Return, ⌥Return | every chat field |
 | Drop the stroke being drawn, or stop and keep the note | Esc | |
 | Take back the last mark | ⌘Z | |

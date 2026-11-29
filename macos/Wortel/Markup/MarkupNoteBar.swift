@@ -154,6 +154,7 @@ final class MarkupNoteBar: NSView, NSTextViewDelegate {
             textView.writingToolsBehavior = .none
         }
         textView.onReturn = { [weak session] in session?.copyNote() }
+        textView.onCommandReturn = { [weak session] in session?.copyNote(intoPrompt: true) }
         textView.onEscape = { [weak session] in session?.escape() }
         textView.nameOfMark = { [weak session] in session?.mark($0)?.reference }
         textView.onHoverMark = { [weak self] in self?.onHoverMark($0) }
@@ -180,7 +181,7 @@ final class MarkupNoteBar: NSView, NSTextViewDelegate {
         button.target = self
         button.action = #selector(copyNote)
         button.setAccessibilityLabel("Copy")
-        button.toolTip = "Copy the note (\u{21A9})"
+        button.toolTip = "Copy the note (\u{21A9}), or put it in the agent\u{2019}s prompt (\u{2318}\u{21A9})"
         content.addSubview(button)
 
         for tool in MarkupTool.allCases {

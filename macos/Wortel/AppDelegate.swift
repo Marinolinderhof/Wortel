@@ -254,6 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
         // A browser tab on a file shows the file's source through these.
         BrowserTabs.shared.previews = previewTabs
+        MarkupSession.agentPrompt = { [weak self] window in self?.agentPrompt(for: window) }
         // A tab becoming a window: the window opens and the tab goes.
         previewTabs.onOpenInWindow = { [weak self] url, diff, hasChanges, mode, topLeft in
             guard let self else { return }
@@ -2357,6 +2358,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let bracketed = TerminalModeRecorder.shared.modes(for: session.id).bracketedPaste
         surface.sendText(PromptHistory.insertion(text, bracketed: bracketed))
         if gitPanel.activeMainTab == nil { window?.makeFirstResponder(surface) }
+    }
+
+    /// ⌘Return in a mark-up note: where the note goes instead of the
+    /// clipboard. The agent of the session the note's window shows, typed
+    /// into its prompt as ⌘Y types a prompt, and **not sent**. Its terminal
+    /// comes to the front of the main row and gets the keyboard, so Return
+    /// is the person's. Nil, and the note is copied, where typing in would
+    /// do the wrong thing: a preview window (no session), no agent running
+    /// (a shell would hold the note as a command line), an agent asleep
+    /// (the bare shell again), or one asking something (the text could
+    /// answer it, which is why mark-up only copied at first:
+    /// `docs/decisions.md`, 2026-11-25 and 2026-11-29).
+    private func agentPrompt(for window: NSWindow?) -> ((String) -> Void)? {
+        guard let window, let controller = controllers.first(where: { $0.window === window }),
+              let session = controller.home.selected,
+              session.runningAgent != nil, session.sleep.agent == nil, !manager.isAsking(session),
+              let surface = manager.warmSurface(of: session), !surface.shellHasExited else { return nil }
+        let gitPanel = controller.gitPanel
+        return { [weak surface, weak window] text in
+            guard let surface else { return }
+            gitPanel.selectMain(.session)
+            let bracketed = TerminalModeRecorder.shared.modes(for: session.id).bracketedPaste
+            surface.sendText(PromptHistory.insertion(text, bracketed: bracketed))
+            // A turn later: the terminal tab brought forward is in the
+            // window by then, and mark-up turned off has let go of the
+            // keyboard.
+            DispatchQueue.main.async {
+                if gitPanel.activeMainTab == nil { window?.makeFirstResponder(surface) }
+            }
+        }
     }
 
     /// ⇧⌘P: the palette with only the menus' commands.
