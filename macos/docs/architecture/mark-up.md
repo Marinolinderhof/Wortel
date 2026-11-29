@@ -563,7 +563,19 @@ scripts (measured 2026-11-27, macOS 27.0.1): the whole PDF is one
 `<embed>` to them, its scroll and its zoom raise no event they can hear,
 and nothing public gives the app its bytes. Mark-up over it tied every
 mark to the `<embed>`, and the marks stayed where they were drawn while
-the PDF scrolled under them. A `file:` PDF is read where it is, and
+the PDF scrolled under them. **Only a PDF on this Mac is covered by
+itself** (`BrowserPDF.coversByItself`): a `file:` one, and one from a
+server of the Mac's own (`localhost`, `*.localhost`, `127.x.x.x`,
+`::1`), which is an agent's work. A PDF from any other site stays in
+WebKit's viewer, read in WebKit's sandboxed process, and the header's
+Mark Up (and ⇧⌘M) is what brings it into Wortel's view, read by PDFKit in
+the app itself, with mark-up turned on there once it shows
+(`offersPDFCover`, `markUpPDF`); a reload of that PDF keeps it there, and
+the page going elsewhere ends it. Covering every PDF a page loaded put
+any website's PDF before PDFKit in the process that holds the terminals
+(security review, 2026-11-29; checked in a throwaway copy that day: a
+PDF from `127.0.0.1` was fetched and covered, the same PDF by the name
+`127.0.0.1.nip.io` was not). A `file:` PDF is read where it is, and
 followed as it is rewritten. A PDF from a server is fetched once more
 by the tab's own web view, as a download nobody sees
 (`BrowserPDF.download`, `WKWebView.startDownload`): the page's cookies as

@@ -3078,6 +3078,20 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   from a server fetched once more with the page's cookies into the
   cache, removed when the tab leaves it. Measured and reasoned in
   `macos/docs/architecture/mark-up.md` ("A PDF").
+- **2026-11-29. A browser tab's PDF is Wortel's view by itself only when it
+  is on this Mac.** Covering every PDF a page loads read any website's
+  PDF with PDFKit in the app's own process, which holds the terminals,
+  where WebKit reads it in a sandboxed one: a hostile PDF and a PDFKit bug
+  would land beside the user's sessions. So a `file:` PDF and one from a
+  server of the Mac's own (`localhost`, `*.localhost`, `127.x.x.x`, `::1`)
+  are covered as they load, which is the agent's work this was for, and
+  one from any other site stays in WebKit's viewer until the person
+  presses Mark Up on it. Weighed: drawing PDFs in a helper process of our
+  own (an XPC service) keeps them all out of the app, at the cost of a
+  second process and a picture-only view with no PDFKit text, which
+  mark-up and find need; and no cover at all for other sites, which takes
+  mark-up from a PDF someone was sent. A file opened from disk is read
+  in-app as it always was (Quick Look did too).
 - **2026-11-27. A server's PDF is fetched again by WebKit, and its copy is
   kept an hour.** The first version fetched it with the app's own
   `URLSession` and the page's cookies, matched by hand. Review found it

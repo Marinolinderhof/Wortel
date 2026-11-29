@@ -166,6 +166,22 @@ final class BrowserPDFTests: XCTestCase {
         }
     }
 
+    /// Only a PDF on this Mac is shown in Wortel's view by itself; one from
+    /// any other site stays in WebKit's sandboxed viewer until it is marked
+    /// up.
+    func testOnlyAPDFOnThisMacIsCoveredByItself() throws {
+        for local in ["http://localhost:3000/invoice.pdf", "https://app.localhost/a.pdf", "http://127.0.0.1:8000/a.pdf",
+                      "http://127.4.5.6/a.pdf", "http://[::1]:5173/a.pdf", "HTTP://LOCALHOST/a.pdf"] {
+            XCTAssertTrue(BrowserPDF.coversByItself(try XCTUnwrap(URL(string: local))), local)
+        }
+        XCTAssertTrue(BrowserPDF.coversByItself(URL(fileURLWithPath: "/tmp/report.pdf")))
+        for remote in ["https://example.com/a.pdf", "http://192.168.1.4/a.pdf", "http://10.0.0.2/a.pdf",
+                       "http://localhost.example.com/a.pdf", "http://127.0.0.1.example.com/a.pdf",
+                       "http://notlocalhost/a.pdf", "http://128.0.0.1/a.pdf", "ftp://localhost/a.pdf"] {
+            XCTAssertFalse(BrowserPDF.coversByItself(try XCTUnwrap(URL(string: remote))), remote)
+        }
+    }
+
     func testAFragmentIsAPlaceInThePDFNotAnotherOne() throws {
         let address = try XCTUnwrap(URL(string: "http://localhost:4000/invoice.pdf"))
         let page3 = try XCTUnwrap(URL(string: "http://localhost:4000/invoice.pdf#page=3"))

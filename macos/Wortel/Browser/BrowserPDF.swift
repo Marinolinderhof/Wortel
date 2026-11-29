@@ -40,6 +40,25 @@ enum BrowserPDF {
         return bare(a) == bare(b)
     }
 
+    /// Whether a browser tab's PDF at `address` is shown in Wortel's own
+    /// view as soon as it loads: one on this Mac, a file or a server of its
+    /// own (`localhost`, `*.localhost`, `127.x.x.x`, `::1`), which is the
+    /// work an agent is doing. A PDF from anywhere else stays in WebKit's
+    /// viewer, which reads it in WebKit's sandboxed process, and comes into
+    /// Wortel's, read by PDFKit in the app itself, only when the person asks
+    /// to mark it up. Covering every PDF a page loads put any website's PDF
+    /// before PDFKit in the process that holds the terminals (security
+    /// review, 2026-11-29).
+    static func coversByItself(_ address: URL) -> Bool {
+        if address.isFileURL { return true }
+        guard let scheme = address.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              var host = address.host()?.lowercased(), !host.isEmpty else { return false }
+        if host.hasPrefix("["), host.hasSuffix("]") { host = String(host.dropFirst().dropLast()) }
+        if host == "localhost" || host.hasSuffix(".localhost") || host == "::1" { return true }
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+        return parts.count == 4 && parts[0] == "127" && parts.allSatisfy { UInt8($0) != nil }
+    }
+
     /// The page a PDF's address opens on (`#page=40`), as browsers read it.
     static func page(in address: URL) -> Int? {
         guard let fragment = address.fragment else { return nil }
