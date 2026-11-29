@@ -1,16 +1,18 @@
 ---
-// /learn: Wortel in the order a working day asks for it (LEARN in
-// data/site.ts, which says what the page is for). It is built from the
-// homepage's parts and the feature pages' (Section, the films), with the
-// pieces only a guide needs:
-//   Day        the index under the opening: each part at its time;
+// /learn: Wortel in the order you will need it (LEARN in data/site.ts, which
+// says what the page is for). It is built from the homepage's parts and the
+// feature pages' (Section, the films), with the pieces only a guide needs:
+//   Index      the parts, under the opening;
 //   Steps      under a film, its chapters as steps that follow it;
 //   Branches   worktrees as roots under the repository;
 //   Signals    the sidebar, and what each of its marks means;
 //   Together   one session handing another a task with `wortel`;
 //   Keyboard   hold a modifier, see what the keys do;
 //   Waterline  the last part: quit, and the shells under the surface go on.
-// Neighbouring stages never stand on the same photo (README, Photos).
+// Neighbouring stages never stand on the same photo (README, Photos), and
+// none stands where the same film does on the homepage. The windows work on
+// LEARN.example, not the canvas's own sessions; a film whose window shows a
+// session's own work (a diff, a page) keeps that session's name.
 import Layout from '../layouts/Layout.astro';
 import Section from '../components/Section.astro';
 import StartFilm from '../components/films/StartFilm.astro';
@@ -18,7 +20,7 @@ import AgentsFilm from '../components/films/AgentsFilm.astro';
 import ReviewFilm from '../components/films/ReviewFilm.astro';
 import MarkupFilm from '../components/films/MarkupFilm.astro';
 import PanesFilm from '../components/films/PanesFilm.astro';
-import Day from '../components/learn/Day.astro';
+import Index from '../components/learn/Index.astro';
 import Steps from '../components/learn/Steps.astro';
 import Branches from '../components/learn/Branches.astro';
 import Signals from '../components/learn/Signals.astro';
@@ -39,6 +41,12 @@ const head = (id: string) => {
   return rest;
 };
 const steps = (id: string) => part[id].steps ?? [];
+/** The example, less the rows a film keeps: the session whose own work its
+ *  window shows (a diff, a page), and the folder it is in. */
+const example = (...keep: string[]) => ({
+  ...LEARN.example,
+  rows: Object.fromEntries(Object.entries(LEARN.example.rows).filter(([name]) => !keep.includes(name))),
+});
 const chevron = '<svg width="7" height="11" viewBox="0 0 7 11" aria-hidden="true"><path d="M1.5 1.5 5.5 5.5l-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 ---
 <Layout title={LEARN.title} description={LEARN.description} path={LEARN.path} schema={schema} markdown="/learn.md">
@@ -52,12 +60,12 @@ const chevron = '<svg width="7" height="11" viewBox="0 0 7 11" aria-hidden="true
           <a class="btn ghost" href="/docs">The reference</a>
         </div>
       </header>
-      <Day />
+      <Index />
     </div>
   </section>
 
   <Section {...head('start')}>
-    <StartFilm photo="hills" at="0% 12%" zoom={2} />
+    <StartFilm photo="hills" at="100% 60%" zoom={1.6} example={example()} />
     <Steps film="start" steps={steps('start')} />
   </Section>
 
@@ -71,22 +79,22 @@ const chevron = '<svg width="7" height="11" viewBox="0 0 7 11" aria-hidden="true
   </Section>
 
   <Section {...head('needs-you')}>
-    <AgentsFilm photo="haze" at="20% 50%" zoom={1.4} />
+    <AgentsFilm photo="haze" at="20% 50%" zoom={1.4} example={example()} />
     <Steps film="agents" steps={steps('needs-you')} />
   </Section>
 
   <Section {...head('review')}>
-    <ReviewFilm photo="skye" at="30% 40%" zoom={1.4} />
+    <ReviewFilm photo="skye" at="30% 40%" zoom={1.4} example={example('Quicker panes')} />
     <Steps film="review" steps={steps('review')} />
   </Section>
 
   <Section {...head('mark-up')}>
-    <MarkupFilm />
+    <MarkupFilm photo="lake" at="70% 80%" zoom={1.6} example={example('Section web', 'Landing page hero', 'Changelog typography', 'Pricing FAQ copy')} />
     <Steps film="markup" steps={steps('mark-up')} />
   </Section>
 
   <Section {...head('arrange')}>
-    <PanesFilm />
+    <PanesFilm photo="haze" at="80% 30%" zoom={1.5} example={example('Section web', 'Landing page hero', 'Changelog typography', 'Pricing FAQ copy')} />
     <Steps film="panes" steps={steps('arrange')} />
   </Section>
 

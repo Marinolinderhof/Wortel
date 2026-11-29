@@ -356,8 +356,8 @@ export function initPanes() {
     state.session = name;
     // Instant, as in the app: no fade, no slide.
     sb.select(name);
-    title.textContent = name;
-    agentTab.label.textContent = name;
+    title.textContent = sb.label(name);
+    agentTab.label.textContent = sb.label(name);
     if (!screens.has(name)) screens.set(name, sessionScreen(term, name));
     term.swap(screens.get(name)!);
   }

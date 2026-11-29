@@ -28,11 +28,13 @@ interface Props {
   photo?: string;
   at?: string;
   zoom?: number;
+  /** Other work for the window than the canvas's (Stage.astro). */
+  example?: object;
 }
-const { photo = 'lake', at = '20% 30%', zoom = 1.5 } = Astro.props;
+const { photo = 'lake', at = '20% 30%', zoom = 1.5, example } = Astro.props;
 const chapters = ['Changes', 'History', 'Files', 'Preview'];
 ---
-<Stage film="review" chapters={chapters} photo={photo} at={at} zoom={zoom} fold>
+<Stage film="review" chapters={chapters} photo={photo} at={at} zoom={zoom} example={example} fold>
   <Window data-rwin data-narrow>
     <div class="rv-slot rv-sb"><Sidebar /></div>
     <div class="rv-div rv-sbdiv"></div>

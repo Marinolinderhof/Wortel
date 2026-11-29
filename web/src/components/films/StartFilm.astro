@@ -24,11 +24,13 @@ interface Props {
   photo?: string;
   at?: string;
   zoom?: number;
+  /** Other work for the window than the canvas's (Stage.astro). */
+  example?: object;
 }
-const { photo = 'hills', at = '0% 12%', zoom = 2 } = Astro.props;
+const { photo = 'hills', at = '0% 12%', zoom = 2, example } = Astro.props;
 const chapters = ['A shell', 'An agent', 'Settings', '⌘N'];
 ---
-<Stage film="start" chapters={chapters} photo={photo} at={at} zoom={zoom} fold>
+<Stage film="start" chapters={chapters} photo={photo} at={at} zoom={zoom} example={example} fold>
   <Window data-narrow>
     <div data-side class="flex min-h-0 self-stretch w-[234px] min-w-[180px] shrink"><Sidebar /></div>
     <div data-side class="w-px shrink-0 self-stretch bg-sidebar-border"></div>

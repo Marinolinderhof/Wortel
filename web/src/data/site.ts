@@ -680,13 +680,14 @@ export const LAYOUTS_PAGE: FeaturePage = {
 export const FEATURE_PAGES: FeaturePage[] = [LAYOUTS_PAGE, MARKUP_PAGE];
 
 // ==========================================================================
-// /learn: Wortel in the order a day asks for it.
+// /learn: Wortel in the order you will need it.
 //
 // The homepage makes each point once, /docs states it exactly, and a feature
 // page shows one feature in depth. /learn is the guided walk between them:
-// one working day, from the first agent in the morning to the ones still
-// working after you quit, in parts that each show the real window and say
-// which keys to press. A part's `steps` are the film's chapters, in order
+// from the first agent to the ones still working after you quit, in parts
+// that each show the real window and say which keys to press. (It was a
+// working day, each part at a time of day; the times read as decoration and
+// went.) A part's `steps` are the film's chapters, in order
 // (components/learn/Steps.astro follows the film and the film follows them);
 // a part with no film has steps that stand on their own.
 //
@@ -694,6 +695,9 @@ export const FEATURE_PAGES: FeaturePage[] = [LAYOUTS_PAGE, MARKUP_PAGE];
 // the surface; under it are the branches an agent works on (worktrees) and
 // the process that keeps every shell running when the window is gone. The
 // last part says so out loud, with the window taken away and put back.
+//
+// Its windows show other work than the homepage's (`example` below), so the
+// page is not the homepage again with steps under it.
 //
 // pages/learn.astro lays it out, pages/learn.md.ts writes the same words as
 // Markdown, and llms-full.txt carries them.
@@ -707,27 +711,24 @@ export type Step = {
 };
 export type LearnPart = Head & {
   id: string;
-  /** The time of day the part happens at, over its heading. */
-  at: string;
   /** In order. With a film, one per chapter. */
   steps?: Step[];
 };
 export const LEARN = {
   path: '/learn',
-  /** 53 chars. */
-  title: 'Learn Wortel: a working day with agents, step by step',
-  /** 150 chars. */
+  /** 51 chars. */
+  title: 'Learn Wortel: working with agents, a part at a time',
+  /** 152 chars. */
   description:
-    'A guided day in Wortel, the macOS terminal for coding agents: start an agent, give it a branch, see what it did, and quit while it keeps on working.',
-  heading: 'A day with Wortel',
-  tone: 'Learn it in the order you need it',
-  lead: 'One working day, from the first agent in the morning to the ones still working after you quit. Each part shows the real window, then the keys to try it with.',
-  /** The index under the opening: the day, part by part. */
-  dayLabel: 'The day, part by part',
+    'A guide to Wortel, the macOS terminal for coding agents: start an agent, give it a branch, see what it did, and quit while it keeps on working, step by step.',
+  heading: 'Learn Wortel',
+  tone: 'In the order you will need it',
+  lead: 'From the first agent you start to the ones still working after you quit. Each part shows the real window, then the keys to try it with.',
+  /** The index under the opening: the parts, in order. */
+  indexLabel: 'The parts of this guide',
   parts: [
     {
       id: 'start',
-      at: '08:30',
       title: 'Start an agent',
       tone: 'It is one more command',
       body: 'A session is a real shell on Ghostty’s engine, and an agent is whatever you type in it. Tell Settings which one is yours, and every new session opens with it running.',
@@ -741,20 +742,18 @@ export const LEARN = {
     },
     {
       id: 'branches',
-      at: '09:15',
       title: 'Give each agent a branch',
       tone: 'One repository, no collisions',
       body: 'Two agents in one checkout edit the same files. A worktree session checks a branch out in a folder of its own that shares the repository’s history, so each agent has its own files, and it costs a folder rather than a clone.',
       link: ['What a worktree session does', '/docs#worktree-behaviour'],
       steps: [
         { name: 'A worktree session', keys: ['⌥⇧⌘N'], text: 'New Worktree Session asks for a branch. A new one forks from the default branch, not from where you are.' },
-        { name: 'Or from a command', keys: ['`wortel new --branch hero-photo`'], text: 'The same from a terminal, so an agent can start one too.' },
+        { name: 'Or from a command', keys: ['`wortel new --branch refund-webhook`'], text: 'The same from a terminal, so an agent can start one too.' },
         { name: 'Closing keeps it', keys: ['⇧⌘W'], text: 'Closing it keeps the branch and its work, and `⌘P` brings the session back.' },
       ],
     },
     {
       id: 'signals',
-      at: '10:40',
       title: 'Read the sidebar',
       tone: 'Colour only when something happened',
       body: 'Every session is a row, named for its work. The only colour in the sidebar is what an agent reported about itself: working, needs you, done. Point at a signal to see where it shows up.',
@@ -762,7 +761,6 @@ export const LEARN = {
     },
     {
       id: 'needs-you',
-      at: '11:20',
       title: 'Go where you are needed',
       tone: 'One key to the next one waiting',
       body: 'While you work in one session the others carry on. One that stops for you out of sight sends a notification with the start of its question, and one key takes you there.',
@@ -775,7 +773,6 @@ export const LEARN = {
     },
     {
       id: 'review',
-      at: '13:30',
       title: 'See what it did',
       tone: 'The diff, the commits, the files',
       body: 'When the dot says done, the work is one key away, in a split beside the terminal: the diff, the commits with their graph, and the project as a tree.',
@@ -790,7 +787,6 @@ export const LEARN = {
     },
     {
       id: 'mark-up',
-      at: '14:10',
       title: 'Show it what you mean',
       tone: 'Point at it, say it, paste it',
       body: '“This one, a bit higher” is hard to type. Mark Up draws on a page, a diff, source or an image, and copies your sentence with its marks as text any agent can read.',
@@ -805,7 +801,6 @@ export const LEARN = {
     },
     {
       id: 'arrange',
-      at: '15:45',
       title: 'Make room',
       tone: 'Split it, drag it, zoom it',
       body: 'Everything beside the sidebar is made of splits, and each has its own tabs. Split where you are, drag a tab where you want it, and give one split the whole window for as long as you need it.',
@@ -819,7 +814,6 @@ export const LEARN = {
     },
     {
       id: 'together',
-      at: '17:00',
       title: 'Let them work together',
       tone: 'The wortel command, in every session',
       body: 'Every session has `wortel` on its `PATH`. One agent can hand another a task, wait for it and read what it said. A hook or a script can open a file, a split or a session the same way.',
@@ -832,7 +826,6 @@ export const LEARN = {
     },
     {
       id: 'keys',
-      at: '18:30',
       title: 'Learn the keys as you go',
       tone: 'Hold a modifier to see what it does',
       body: 'Most of Wortel is a key away, and the keys follow the Mac’s own habits. Hold `⌘`, `⇧` or `⌥` on your keyboard, or press them below, and the keys that do something light up. In the app, `⌘/` lists them all.',
@@ -840,7 +833,6 @@ export const LEARN = {
     },
     {
       id: 'roots',
-      at: '23:00',
       title: 'Quit, and it carries on',
       tone: 'Wortel is Dutch for root',
       body: 'The window is what you see. Under it, a small process holds every shell and what it printed. Quit, update or crash: the agents keep working, and the window comes back to them as they are.',
@@ -852,9 +844,9 @@ export const LEARN = {
   branches: {
     repo: { path: '~/Developer/shop', branch: 'main', who: 'You' },
     trees: [
-      { path: '~/.wortel/worktrees/shop/hero-photo', branch: 'hero-photo', who: 'Claude Code' },
-      { path: '~/.wortel/worktrees/shop/pricing-copy', branch: 'pricing-copy', who: 'Codex' },
-      { path: '~/.wortel/worktrees/shop/checkout-bug', branch: 'checkout-bug', who: 'Pi' },
+      { path: '~/.wortel/worktrees/shop/refund-webhook', branch: 'refund-webhook', who: 'Claude Code' },
+      { path: '~/.wortel/worktrees/shop/search-suggestions', branch: 'search-suggestions', who: 'Codex' },
+      { path: '~/.wortel/worktrees/shop/checkout-safari', branch: 'checkout-safari', who: 'Pi' },
     ],
     shared: 'Each folder shares the repository’s history, objects and remotes.',
   },
@@ -869,13 +861,14 @@ export const LEARN = {
     { dot: 'folder', name: 'In a folder', text: 'Sessions filed together under one name. Folded, it shows the loudest dot inside it.' },
   ],
   /** The together part's terminal (components/learn/Together.astro): what is
-   *  typed in the session in front, and what the other session prints. */
+   *  typed in the session in front, and what the other session prints. `to`
+   *  is the canvas's row, shown as `example` names it (Gift card copy). */
   together: {
     to: 'Pricing FAQ copy',
     lines: [
-      { cmd: 'wortel send Pricing "Shorten each answer to two sentences." --enter' },
-      { cmd: 'wortel wait Pricing --timeout 5m' },
-      { cmd: 'wortel read Pricing --lines 2', out: ['⏺ Done. Every answer is two sentences now, and', '  none of them lost a fact.'] },
+      { cmd: 'wortel send Gift "Keep each paragraph to two sentences." --enter' },
+      { cmd: 'wortel wait Gift --timeout 5m' },
+      { cmd: 'wortel read Gift --lines 2', out: ['⏺ Done. Each paragraph is two sentences now, and', '  the terms still fit on one line.'] },
     ],
   },
   /** The keyboard (components/learn/Keyboard.astro). */
@@ -892,10 +885,11 @@ export const LEARN = {
     below: 'What keeps it running',
     keeper: 'The process that keeps your terminals running',
     gone: 'Wortel is not running. The shells are.',
+    /** `name` is the canvas's row, shown as `example` names it. */
     shells: [
-      { name: 'Landing page hero', agent: 'claude', lines: ['Resizing hero.jpg to 2400 wide', 'Inlining the critical CSS', 'Running npm run build', 'Done. The hero loads in half the time.'] },
-      { name: 'Pricing FAQ copy', agent: 'codex', lines: ['Reading pricing.md', 'Rewriting answer 3 of 9', 'Rewriting answer 7 of 9', 'Done. Nine answers, two sentences each.'] },
-      { name: 'Changelog typography', agent: 'pi', lines: ['Reading the changelog styles', 'Setting dates in tabular figures', 'Tightening the heading leading', 'Checking it in light and dark'] },
+      { name: 'Landing page hero', agent: 'claude', lines: ['Reproducing the bug in WebKit', 'Opening the popup from the click itself', 'Running the checkout tests', 'Done. Safari pays again.'] },
+      { name: 'Pricing FAQ copy', agent: 'codex', lines: ['Reading giftcards.md', 'Rewriting paragraph 2 of 3', 'Putting the terms on one line', 'Done. Three paragraphs, and the terms.'] },
+      { name: 'Changelog typography', agent: 'pi', lines: ['Reading the search endpoint', 'Suggesting after two letters', 'Keeping the list to eight', 'Checking it with a slow network'] },
     ],
     /** The film's chapters, and the steps under it. */
     steps: [
@@ -905,16 +899,93 @@ export const LEARN = {
       { name: 'Open again', text: 'Each session comes back to the shell it had, with everything it printed meanwhile.' },
     ] satisfies Step[],
   },
-  /** Where to go after the day: the feature pages, then the rest. */
+  /** Where to go after the guide: the feature pages, then the rest. */
   more: [
     ...FEATURE_PAGES.map((p) => ({ name: p.name, blurb: p.blurb, href: p.path })),
     { name: 'The reference', blurb: 'Every shortcut and command, and the parts worth knowing exactly.', href: '/docs' },
     { name: 'About', blurb: 'Why Wortel exists, and the six things it will not trade away.', href: '/about' },
   ],
   closing: {
-    title: 'Tomorrow, at first light',
+    title: 'Open it again',
     tone: 'Everything where you left it',
-    body: 'Open the lid and the sessions are there, with what they printed overnight. The reference has every key and command, and the feature pages go deeper.',
+    body: 'The sessions are there, with what they printed while the window was closed. The reference has every key and command, and the feature pages go deeper.',
+  },
+  /** The work in /learn's windows, so they are not the homepage's: an
+   *  online shop, where the homepage's windows work on Wortel itself. The
+   *  windows are the canvas's (src/app/gen), whose sessions are the
+   *  homepage's: `rows` gives each row the name shown here (and a branch
+   *  row its branch), with what it was asked and where its agent got to.
+   *  The scenes still find a row by the canvas's name (scripts/app.ts,
+   *  Sidebar). `start` and `agents` are the two homepage films' own work
+   *  (scripts/scenes.ts). A film whose window shows the canvas's work
+   *  itself (the review, mark-up and splits films) keeps that session's
+   *  name: pages/learn.astro leaves it out. */
+  example: {
+    path: '~/Developer/shop',
+    rows: {
+      'Section web': { name: 'shop' },
+      'Section wortel': { name: 'shop' },
+      'Quicker panes': { name: 'Product grid on phones', you: 'The product grid is cramped on phones. Make it two columns there.', said: 'Two columns under 640px now, and every photo is square.' },
+      'Landing page hero': { name: 'Checkout on Safari', you: 'The pay button does nothing in Safari. Fix it.', said: 'Safari blocked the payment popup. It opens from the click itself now.' },
+      'Marketing screenshots': { name: 'Order emails', you: 'Send a plain-text copy with every order email.', said: 'Four of five templates have their plain-text copy. The refund one needs new words first.' },
+      'Changelog typography': { name: 'Search suggestions', you: 'Suggest products while someone types in search.', said: 'Suggestions come after two letters, and the list keeps to eight.' },
+      'Pricing FAQ copy': { name: 'Gift card copy', you: 'Write the copy for the gift card page.', said: 'Three short paragraphs, and the terms in one line under them.' },
+      'Open Graph image refresh': { name: 'Stock sync script', you: 'Make the stock sync safe to run twice.', said: 'It checks the last sync first, so a second run changes nothing.' },
+      'Sparkle appcast cleanup': { name: 'Refund webhook', branch: 'refund-webhook', you: 'Handle the payment provider’s refund webhook.', said: 'Refunds mark the order and email the customer. The tests cover a refund sent twice.' },
+    },
+    /** The start film: a shell, then Codex given a task, then three new
+     *  sessions, each named for what it was asked. */
+    start: {
+      folder: 'shop',
+      test: 'npm test',
+      ticks: [
+        ['adds a product to the cart', '4ms'],
+        ['keeps the cart after a reload', '11ms'],
+        ['applies a gift card at checkout', '7ms'],
+        ['refuses a card that expired', '3ms'],
+        ['emails the receipt once', '9ms'],
+        ['sorts the grid by price', '2ms'],
+      ],
+      passed: '86',
+      time: '2.7s',
+      request: 'Make the product grid two columns on phones',
+      say: 'I’ll find where the grid is set up first. It looks like one stylesheet, products.css.',
+      explored: ['src/styles/products.css', 'src/components/ProductCard.astro'],
+      edited: ['src/styles/products.css', 6, 2],
+      tasks: [
+        ['Fix checkout on Safari', 'The pay button does nothing in Safari, fix it'],
+        ['Add order emails', 'Send a plain-text copy with every order email'],
+        ['Tidy the stock sync', 'Make the stock sync safe to run twice'],
+      ],
+    },
+    /** The agents film: the session in front at work, the one that stops for
+     *  you and what it asks, and the one that finishes out of sight. */
+    agents: {
+      home: [
+        ['You', 'The product grid is cramped on phones. Make it two columns there, and keep the photos square.'],
+        ['Claude', 'I’ll find where the grid is set up first. It looks like one stylesheet, products.css.'],
+        ['Tool', '(src/styles/products.css)', 'Read'],
+        ['Result', 'Read 140 lines'],
+        ['Tool', '(pattern: "grid-template-columns")', 'Search'],
+        ['Result', 'Found 3 matches in 2 files'],
+        ['Claude', 'The grid is three columns at every width, and the photos have a fixed height. I’ll make it two columns under 640px and give the photos a square ratio.'],
+        ['Tool', '(src/styles/products.css)', 'Update'],
+        ['Result', 'Updated with 6 additions and 2 removals'],
+        ['Tool', '(src/components/ProductCard.astro)', 'Update'],
+        ['Result', 'Updated with 1 addition and 1 removal'],
+        ['Tool', '(npm run build)', 'Bash'],
+        ['Result', '✓ built in 3.2s'],
+        ['Claude', 'Done. Two columns under 640px, three above, and every photo is square. The diff is in the Changes pane.'],
+        ['Worked', 'Worked for 54s'],
+      ],
+      said: 'Safari blocks a popup that does not open from the click itself, and ours waited for the cart to save first. I moved it into the click. I want to run the checkout tests in WebKit.',
+      cmd: 'npm run test:safari',
+      verb: 'Testing…',
+      run: ['Running 6 tests using 3 workers', '✓ checkout › opens the payment popup (1.8s)', '✓ checkout › pays with a saved card (2.1s)', '6 passed (4.2s)'],
+      answer: 'All six pass in WebKit. The pay button opens the popup again.',
+      worked: 'Worked for 41s',
+      note: 'Claude wants to run',
+    },
   },
 } as const;
 

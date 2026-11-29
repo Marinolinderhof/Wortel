@@ -4,7 +4,7 @@
 // order or jumped between. The windows answer to the pointer as well; a click
 // in one pauses its film. Nothing is tied to scroll.
 import { gsap } from 'gsap';
-import { Sidebar, Terminal, codex, codexFresh, codexScreen, foldable, named, pressKeys, reduced, sessionScreen, wholeRows, type Status } from './app';
+import { Sidebar, Terminal, codex, codexFresh, codexScreen, example, foldable, named, pressKeys, reduced, sessionScreen, wholeRows, type Status } from './app';
 import { film } from './film';
 
 const fadeIn = (el: Element) => gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.28, ease: 'power1.out', clearProps: 'opacity' });
@@ -22,6 +22,30 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="agents"]')) 
   const HOME = 'Quicker panes', HERO = 'Landing page hero';
   // Five sessions in a flat list, and their dots: here the dots are the point.
   sb.show(['Section Sessions', HOME, 'Marketing screenshots', HERO, 'Changelog typography', 'Pricing FAQ copy']);
+  // On a page that shows other work (/learn), the words are that work's
+  // (LEARN.example.agents in data/site.ts); here, the homepage's.
+  const ex = example(v);
+  type Line = [kind: 'You' | 'Claude' | 'Tool' | 'Result' | 'Worked', text: string, tool?: string];
+  const X = ex?.agents as {
+    home: Line[]; said: string; cmd: string; verb: string; run: string[]; answer: string; worked: string; note: string;
+  } | undefined;
+  const W = {
+    you: ex?.rows[HERO]?.you ?? 'Make the landing page hero load faster.',
+    said: X?.said ?? 'The photo was the slow part. I resized it and inlined the critical CSS. I want to run the build and check the numbers.',
+    cmd: X?.cmd ?? 'npm run build',
+    verb: X?.verb ?? 'Building…',
+    run: X?.run ?? ['vite v6.3 building for production…', '✓ 142 modules transformed.', 'dist/assets/hero-2400.avif  184 kB', '✓ built in 2.14s'],
+    answer: X?.answer ?? 'Built. The hero paints in 0.8s, down from 2.1s.',
+    worked: X?.worked ?? 'Worked for 48s',
+    away: ex?.rows['Marketing screenshots']?.said ?? 'Six of nine done. The three with the browser pane need the new site first.',
+  };
+  if (X) {
+    const ttl = note.querySelector('b')!, msg = note.querySelector('.msg')!;
+    ttl.textContent = sb.label(HERO);
+    msg.firstChild!.textContent = `${X.note} `;
+    msg.querySelector('.mono')!.textContent = W.cmd;
+    note.setAttribute('aria-label', `Notification: ${sb.label(HERO)}. ${X.note} ${W.cmd}. Go to that session.`);
+  }
 
   // The other sessions live too: while you watch one, the rest keep moving.
   // `before` is how "at work" opens, `after` how it ends (and how every later
@@ -37,9 +61,9 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="agents"]')) 
   // A background agent that finishes gets a notification of its own: the
   // start of its answer, under the session's name.
   const doneNote = note.cloneNode(true) as HTMLElement;
-  doneNote.setAttribute('aria-label', `Notification: ${MARKETING}. Six of nine done. Go to that session.`);
-  doneNote.querySelector('b')!.textContent = MARKETING;
-  doneNote.querySelector('.msg')!.textContent = 'Six of nine done. The three with the browser pane need the new site first.';
+  doneNote.setAttribute('aria-label', `Notification: ${sb.label(MARKETING)}. ${W.away} Go to that session.`);
+  doneNote.querySelector('b')!.textContent = sb.label(MARKETING);
+  doneNote.querySelector('.msg')!.textContent = W.away;
   note.after(doneNote);
   const banner = (el: HTMLElement, on: boolean, animate: boolean) => on
     ? gsap.fromTo(el, { autoAlpha: 0, x: 72, scale: 0.96 }, { autoAlpha: 1, x: 0, scale: 1, duration: animate ? 0.7 : 0, ease: 'back.out(1.25)', overwrite: true })
@@ -47,7 +71,17 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="agents"]')) 
 
   // This section's agent is Claude Code (the page's sections take turns).
   // The session you are in: its last stretch is what "at work" plays back.
-  const home = term.lines();
+  // The canvas's, or the other work's, written the same way.
+  const home = X ? term.compose(() => {
+    // An empty row before each block, as the canvas has it: a result
+    // follows its tool straight on.
+    X.home.forEach(([kind, text, tool]) => {
+      if (kind !== 'Result') term.gap();
+      term.print(kind, text, tool);
+    });
+    term.gap();
+  }, ex!.path) : term.lines();
+  if (X) { term.swap(home); title.textContent = sb.label(HOME); }
   // The whole turn, from the agent's first words: "at work" streams all of it.
   const tail = home.slice(home.findIndex((l) => l.dataset.name === 'Claude'));
   const worked = home.find((l) => l.dataset.name === 'Worked')!;
@@ -57,19 +91,19 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="agents"]')) 
   // The session that wants you, and its question.
   let question: HTMLElement[] = [];
   const asking = term.compose(() => {
-    term.print('You', 'Make the landing page hero load faster.');
+    term.print('You', W.you);
     term.gap();
-    term.print('Claude', 'The photo was the slow part. I resized it and inlined the critical CSS. I want to run the build and check the numbers.');
+    term.print('Claude', W.said);
     term.gap();
-    term.print('Tool', '(npm run build)', 'Bash');
+    term.print('Tool', `(${W.cmd})`, 'Bash');
     question = [
       term.gap(),
       term.plain('Do you want to proceed?'),
       term.plain('❯ 1. Yes', true),
-      term.plain('  2. Yes, and don’t ask again for npm run build'),
+      term.plain(`  2. Yes, and don’t ask again for ${W.cmd}`),
       term.plain('  3. No, and tell Claude what to do differently'),
     ];
-  });
+  }, ex?.path);
   const screens = new Map<string, HTMLElement[]>([[HOME, home], [HERO, asking]]);
   const screen = (name: string) => screens.get(name) || screens.set(name, sessionScreen(term, name)).get(name)!;
 
@@ -113,7 +147,7 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="agents"]')) 
     const arriving = session === HERO && at.session !== HERO && at.status === 'attention';
     if (arriving) { status = 'none'; if (animate) flash(); }
     // A session switch is instant, as in the app: no fade, no slide.
-    if (at.session !== session) { sb.select(session); title.textContent = session; }
+    if (at.session !== session) { sb.select(session); title.textContent = sb.label(session); }
     if (at.screen !== lines || lines === asking) { term.idle(); term.swap(lines); }
     if (at.status !== status) sb.status(HERO, status);
     if (at.note !== withNote || !animate) banner(note, withNote, animate);
@@ -150,7 +184,7 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="agents"]')) 
     const answer = (yes: boolean) => {
       question.forEach((q) => q.remove());
       if (!yes) {
-        fadeIn(term.print('Claude', 'Understood. I will leave the build to you.'));
+        fadeIn(term.print('Claude', X ? 'Understood. I will leave that to you.' : 'Understood. I will leave the build to you.'));
         sb.status(HERO, 'none'); at.status = 'none';
         return;
       }
@@ -158,21 +192,21 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="agents"]')) 
       // time while the dot blinks, then the answer streams in.
       const bash = Array.from(term.root.querySelectorAll<HTMLElement>(':scope > [data-name="Tool"]')).pop();
       if (bash) run(bash, 0, 2);
-      const result = term.print('Result', 'vite v6.3 building for production…');
-      const busy = term.status('Building…', '1s');
+      const result = term.print('Result', W.run[0]);
+      const busy = term.status(W.verb, '1s');
       sb.status(HERO, 'working'); at.status = 'working';
       const out = result.lastElementChild!;
-      f.later(() => { out.textContent = '✓ 142 modules transformed.'; }, 0.7);
-      f.later(() => { out.textContent = 'dist/assets/hero-2400.avif  184 kB'; busy.lastElementChild!.textContent = '(2s)'; }, 1.3);
+      f.later(() => { out.textContent = W.run[1]; }, 0.7);
+      f.later(() => { out.textContent = W.run[2]; busy.lastElementChild!.textContent = '(2s)'; }, 1.3);
       f.later(() => {
         term.idle();
-        out.textContent = '✓ built in 2.14s';
+        out.textContent = W.run[3];
         term.gap();
-        const said = term.print('Claude', 'Built. The hero paints in 0.8s, down from 2.1s.');
+        const said = term.print('Claude', W.answer);
         const end = stream(said, 0.05);
         f.later(() => {
           term.gap();
-          term.print('Worked', 'Worked for 48s');
+          term.print('Worked', W.worked);
           sb.status(HERO, 'none'); at.status = 'none';
         }, end + 0.2);
       }, 2);
@@ -278,6 +312,13 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="start"]')) {
   const HOME = sb.selected;
   // The plainest sidebar on the page: a flat list of sessions, nothing else.
   sb.show(['Section Sessions', HOME, 'Landing page hero', 'Changelog typography', 'Pricing FAQ copy', 'Open Graph image refresh']);
+  // On a page that shows other work (/learn), the words are that work's
+  // (LEARN.example.start in data/site.ts); here, the homepage's.
+  const ex = example(v);
+  const X = ex?.start as {
+    folder: string; test: string; ticks: [string, string][]; passed: string; time: string;
+    request: string; say: string; explored: string[]; edited: [string, number, number]; tasks: [string, string][];
+  } | undefined;
   foldable(v.querySelector<HTMLElement>('.win')!, v.querySelector<HTMLTemplateElement>('template[data-tpl="lead"]')?.content);
 
   // The plain shell's two kinds of line, as the canvas draws them.
@@ -314,11 +355,11 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="start"]')) {
   const show = (nodes: HTMLElement[]) => { root.dataset.agent = 'codex'; root.style.justifyContent = 'flex-start'; root.replaceChildren(...nodes); };
   const shell = (lines: HTMLElement[]) => { delete root.dataset.agent; root.style.justifyContent = 'flex-start'; root.replaceChildren(...lines); };
   /** The agent takes the screen: Codex, just started. */
-  const agent = () => { run = null; fresh = codexFresh(); show(fresh.nodes); };
+  const agent = () => { run = null; fresh = codexFresh(ex?.path); show(fresh.nodes); };
   /** What is typed in its input box. */
   const ask = (text: string) => fresh?.type(text);
   /** Send what was asked: it goes up under the header and Codex sets to work. */
-  const send = (text: string) => { fresh = null; run = codexScreen(text); show(run.nodes); run.working(0); };
+  const send = (text: string) => { fresh = null; run = codexScreen(text, [], ex?.path); show(run.nodes); run.working(0); };
 
   const LOGIN = 'Last login: Fri Nov 20 09:41:12 on ttys004';
   // A test run, as a runner prints one: a tick per test, then the count. The
@@ -334,7 +375,7 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="start"]')) {
     }
     return p;
   };
-  const TICKS: [string, string][] = [
+  const TICKS: [string, string][] = X?.ticks ?? [
     ['a session switches on mouse-down', '3ms'],
     ['sessions come back after a quit', '12ms'],
     ['a worktree opens on its branch', '8ms'],
@@ -346,18 +387,23 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="start"]')) {
   // alone on the next row reads as noise: there the ticks go without.
   const small = matchMedia('(max-width: 760px)');
   const tick = ([name, ms]: [string, string]) => rich(small.matches ? [[' ✓ ', GREEN], [name]] : [[' ✓ ', GREEN], [name], [`  ${ms}`, DIM]]);
-  const summary = () => [out(''), rich([[' Tests  ', DIM], ['212 passed', `${GREEN} font-bold`], [' (212)', DIM]]), rich([[' Time   ', DIM], ['4.1s']]), out('')];
+  const PASSED = X?.passed ?? '212', TIME = X?.time ?? '4.1s', TEST = X?.test ?? 'npm test';
+  const summary = () => [out(''), rich([[' Tests  ', DIM], [`${PASSED} passed`, `${GREEN} font-bold`], [` (${PASSED})`, DIM]]), rich([[' Time   ', DIM], [TIME]]), out('')];
   /** The shell after a test run: every tick printed, a prompt waiting. */
   const worked = () => {
     const last = prompt();
-    shell([out(LOGIN), done('npm test'), out(''), ...TICKS.map(tick), ...summary(), last.p]);
+    shell([out(LOGIN), done(TEST), out(''), ...TICKS.map(tick), ...summary(), last.p]);
     return last;
   };
 
   const AGENT = 'codex';
-  const REQUEST = 'Make the sidebar rows a touch taller';
+  const REQUEST = X?.request ?? 'Make the sidebar rows a touch taller';
   // What Codex does with it, a block at a time.
-  const WORK = [
+  const WORK = X ? [
+    () => [codex.say(X.say)],
+    () => codex.explored(X.explored),
+    () => codex.edited(...X.edited),
+  ] : [
     () => [codex.say('I’ll measure the rows first. Their height lives in SidebarOutlineView.swift.')],
     () => codex.explored(['macos/Wortel/UI/SidebarOutlineView.swift', 'macos/Wortel/UI/Chrome.swift']),
     () => codex.edited('macos/Wortel/UI/Chrome.swift', 2, 2),
@@ -372,10 +418,10 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="start"]')) {
   // The sessions ⌘N opens, one a press. Each arrives at the top of the list
   // named for its folder, with the agent's name already typed at its prompt;
   // given a task, it takes the task's name and its row says it is at work.
-  const FOLDER = 'wortel';
+  const FOLDER = X?.folder ?? 'wortel';
   // The agent names a session from its first prompt (Claude Code titles
   // itself), so each task is what was asked, and the name it came back with.
-  const TASKS: [name: string, asked: string][] = [
+  const TASKS: [name: string, asked: string][] = X?.tasks ?? [
     ['Fix the login redirect', 'The login redirect loops on Safari, fix it'],
     ['Add a changelog page', 'Add a changelog page to the site'],
     ['Tidy the appcast feed', 'Trim the appcast feed to the last five'],
@@ -403,7 +449,7 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="start"]')) {
   };
   const close = () => {
     sb.select(HOME);
-    title.textContent = HOME;
+    title.textContent = sb.label(HOME);
     opened.splice(0).forEach((r) => r.remove());
     sb.status(HOME, 'none');
   };
@@ -442,7 +488,7 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="start"]')) {
           // One command, and the shell answers at once: the ticks run down.
           const line = prompt();
           shell([out(LOGIN), line.p]);
-          const t = type(() => line.typed, 'npm test', 0.3) + 0.2;
+          const t = type(() => line.typed, TEST, 0.3) + 0.2;
           f.later(() => { line.cursor.remove(); root.append(out('')); }, t);
           TICKS.forEach((k, i) => f.later(() => root.append(tick(k)), t + 0.15 + i * 0.11));
           f.later(() => root.append(...summary(), prompt().p), t + 0.3 + TICKS.length * 0.11);

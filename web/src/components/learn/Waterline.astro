@@ -20,8 +20,11 @@ const W = LEARN.waterline;
 const chapters = W.steps.map((s) => s.name);
 const n = W.shells.length;
 const ends = W.shells.map((_, i) => ((i + 0.5) / n) * 600);
+/** A shell's session as the sidebar names it (LEARN.example). */
+const rows: Record<string, { name: string }> = LEARN.example.rows;
+const shown = (name: string) => rows[name]?.name ?? name;
 ---
-<Stage film="roots" chapters={chapters} photo="lake" at="50% 66%" zoom={1.2} w={234} h={232} class="wl">
+<Stage example={LEARN.example} film="roots" chapters={chapters} photo="lake" at="50% 66%" zoom={1.2} w={234} h={232} class="wl">
   <p class="where up">{W.above}</p>
   <div class="win wapp wl-win" data-wlwin aria-hidden="true" data-nosnippet data-shells={JSON.stringify(W.shells.map((s) => [s.name, s.lines.length]))}>
     <div class="absolute inset-0 bg-sidebar backdrop-blur-[50px] backdrop-saturate-[1.8]"></div>
@@ -38,7 +41,7 @@ const ends = W.shells.map((_, i) => ((i + 0.5) / n) * 600);
     <ul class="shells wapp" style={`--n:${n}`}>
       {W.shells.map((s, i) => (
         <li class="shell" data-shell={i}>
-          <p class="top"><span class="name">{s.name}</span><span class="state" data-state><span class="wave" aria-hidden="true"><i></i><i></i><i></i></span><span class="dot bg-chart-2" aria-hidden="true"></span></span></p>
+          <p class="top"><span class="name">{shown(s.name)}</span><span class="state" data-state><span class="wave" aria-hidden="true"><i></i><i></i><i></i></span><span class="dot bg-chart-2" aria-hidden="true"></span></span></p>
           <p class="cmd">$ {s.agent}</p>
           <ol class="out" data-out>{s.lines.map((l) => <li hidden>{l}</li>)}</ol>
         </li>

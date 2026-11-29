@@ -3644,21 +3644,28 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   and the claim is undone, so sending the form again tries again, which is
   what the "check your inbox" page already tells someone whose mail does not
   come. The cost: with Email Sending off, the form looks like it worked.
-- **2026-11-27. `/learn`: the guide is a working day, and it ends under
-  the surface.** Between the homepage (the point, once), the feature pages
-  (one feature in depth) and `/docs` (exact), there was no page that walks
-  a newcomer through Wortel in the order a day asks for it. `/learn` is ten
-  parts, each at a time of day, from the first agent at 08:30 to quitting at
-  23:00, and the last part says the name out loud: the window is above the
-  surface, the process holding the shells is below it, and quitting takes
-  away only the window. Its pictures are the homepage's films (`StartFilm`
-  and `AgentsFilm` were split out of the homepage's sections for it) and
-  five new ones: worktrees drawn as roots, the real sidebar with what each
-  signal means, one session driving another with `wortel`, a keyboard you
-  hold modifiers on, and the quit film. The launch design rejected "a row of
-  steps under the window" (2026-11-11 above); here the steps are the film's
-  own chapters, follow it while it plays and press it, because on a guide
-  the steps are the point. Not done: a sticky index of the day (no pinned
+- **2026-11-27. `/learn`: a guide in the order you need it, with its own
+  example work, ending under the surface.** Between the homepage (the point,
+  once), the feature pages (one feature in depth) and `/docs` (exact), there
+  was no page that walks a newcomer through Wortel in order. `/learn` is ten
+  parts, from the first agent to quitting, and the last part says the name
+  out loud: the window is above the surface, the process holding the shells
+  is below it, and quitting takes away only the window. Its pictures are the
+  homepage's five films (`StartFilm` and `AgentsFilm` were split out of the
+  homepage's sections for it) and five new ones: worktrees drawn as roots,
+  the real sidebar with what each signal means, one session driving another
+  with `wortel`, a keyboard you hold modifiers on, and the quit film. The
+  launch design rejected "a row of steps under the window" (2026-11-11
+  above); here the steps are the film's own chapters, follow it while it
+  plays and press it, because on a guide the steps are the point.
+  Tried and dropped (2026-11-29): one working day, each part at a time from
+  08:30 to 23:00. The owner did not like the times. And with the homepage's
+  films as they are, the page read as the homepage again: its windows now
+  work on an online shop (`LEARN.example`), passed to a stage as
+  `data-example` and applied by `Sidebar` in `scripts/app.ts`, which renames
+  only what is read, so every scene still finds rows by the canvas's names.
+  A film whose window shows a session's own work (a diff, the site's page)
+  keeps that session and its folder. Not done: a sticky index (no pinned
   anything, 2026-10-08), taking keys from the browser on the keyboard (a key
   pressed only lights its cap).
 

@@ -15,7 +15,7 @@ import { LEARN } from '../../data/site';
 // only (it asks the update server for the download at the top).
 const script = JSON.stringify(LEARN.together);
 ---
-<Stage film="together" photo="hills" at="90% 40%" zoom={1.6} h={320} fold>
+<Stage example={LEARN.example} film="together" photo="hills" at="90% 40%" zoom={1.6} h={320} fold>
   <Window data-twin data-narrow data-script={script}>
     <div data-side class="flex min-h-0 self-stretch w-[234px] min-w-[180px] shrink"><Sidebar /></div>
     <div data-side class="w-px shrink-0 self-stretch bg-sidebar-border"></div>
@@ -37,7 +37,7 @@ const script = JSON.stringify(LEARN.together);
     sb.select(HERE);
     // The split's tab is the session's own terminal.
     const tab = named(win, 'Terminal tab')?.querySelector('span');
-    if (tab) tab.textContent = HERE;
+    if (tab) tab.textContent = sb.label(HERE);
 
     const term = named(win, 'Terminal')!;
     const rest = named(term, 'Rest')!;
@@ -51,6 +51,9 @@ const script = JSON.stringify(LEARN.together);
     // and the build drops a span that is only a space: put it back.
     const gap = blank.lastElementChild?.previousElementSibling;
     if (gap && !gap.textContent) gap.textContent = ' ';
+    // The prompt names its folder: the shop's, not the canvas's (LEARN.example).
+    const folder = (JSON.parse(root.dataset.example!).path as string).split('/').pop()!;
+    blank.querySelectorAll('span').forEach((s) => { if (s.textContent?.trim() === 'wortel') s.textContent = s.textContent.replace('wortel', folder); });
     const add = (p: HTMLElement) => { term.insertBefore(p, rest); return p; };
     const out = (text: string) => { const p = loose(document.createElement('p')); p.textContent = text; add(p); };
     // The terminal keeps to its height: the oldest lines go off the top.

@@ -131,13 +131,13 @@ export const featureSections = (page: FeaturePage, level: number): string[] => {
 /** A step as a list item: its name, what is pressed, and the sentence. */
 const stepMd = (st: Step) => `- **${st.name}**${st.keys ? ` (${st.keys.map((k) => (k.startsWith('`') ? k : `\`${k}\``)).join(', ')})` : ''}: ${st.text}`;
 
-/** /learn's day, a part at a time, its headings at `level`. What a part shows
+/** /learn, a part at a time, its headings at `level`. What a part shows
  *  as a picture is written out: the worktree folders, the sidebar's signals,
  *  the commands typed, the four moments of a quit. */
 export const learnSections = (level: number): string[] => {
   const out: string[] = [];
   for (const part of LEARN.parts) {
-    out.push('', `${hashes(level)} ${part.at}, ${part.title}: ${part.tone}${beta(part)}`, '');
+    out.push('', `${hashes(level)} ${part.title}: ${part.tone}${beta(part)}`, '');
     if (part.body) out.push(part.body);
     if (part.id === 'branches') {
       const b = LEARN.branches;
@@ -177,7 +177,7 @@ export const llmsFull = (): string => [
     '', `## ${page.heading}: ${page.tone}${beta(page)}`, '', page.lead, '', `Source: ${abs(page.path)}`,
     ...featureSections(page, 3),
   ]),
-  // The guided day, for a model asked how to get started.
+  // The guide, for a model asked how to get started.
   '', `## ${LEARN.heading}: ${LEARN.tone}`, '', LEARN.lead, '', `Source: ${abs(LEARN.path)}`,
   ...learnSections(3),
   ...faq(),

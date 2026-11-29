@@ -366,6 +366,23 @@ export function showSidebar(nav: HTMLElement, layout: string[]) {
 
 export type Status = 'working' | 'attention' | 'done' | 'none';
 
+// ---- other work in the same windows -------------------------------------------
+// The canvas's sessions are the homepage's. A page can show a window at other
+// work (/learn does, LEARN.example in data/site.ts): its stage carries that
+// work as JSON in data-example, and the canvas's row names map to the names
+// shown, with what each was asked and where its agent got to. Only what is
+// read changes: a scene still finds a row by the canvas's name.
+export type ExampleRow = { name: string; branch?: string; you?: string; said?: string };
+export type Example = { path?: string; rows: Record<string, ExampleRow>; [part: string]: unknown };
+const examples = new WeakMap<HTMLElement, Example>();
+/** The work the window `el` is in shows, if it is not the canvas's own. */
+export function example(el: Element): Example | null {
+  const host = el.closest<HTMLElement>('[data-example]');
+  if (!host) return null;
+  if (!examples.has(host)) examples.set(host, JSON.parse(host.dataset.example!));
+  return examples.get(host)!;
+}
+
 export class Sidebar {
   root: HTMLElement;
   nav: HTMLElement;
@@ -382,7 +399,19 @@ export class Sidebar {
     // The canvas has one of each status; they are the moulds for the rest.
     this.working = named(root, 'Working')!.parentElement!.cloneNode(true) as HTMLElement;
     this.attention = named(root, 'Attention')!.parentElement!.cloneNode(true) as HTMLElement;
+    // Other work: each row says its name there (and a branch row its branch).
+    this.ex = example(root);
+    for (const [name, r] of Object.entries(this.ex?.rows ?? {})) {
+      const spans = named(this.nav, name)?.querySelectorAll('span');
+      if (!spans?.length) continue;
+      spans[0].textContent = r.name;
+      if (r.branch && spans[1]) spans[1].textContent = r.branch;
+    }
   }
+  private ex: Example | null;
+
+  /** What a session is called on screen: the canvas's name, or the example's. */
+  label(name: string) { return this.ex?.rows[name]?.name ?? name; }
 
   /**
    * A session's row. One that fitSidebar cut is put back first (something else
@@ -693,13 +722,14 @@ const SESSIONS: Record<string, [you: string, agent: string]> = {
 
 /** The screen of a session that has no scene of its own. */
 export function sessionScreen(term: Terminal, name: string) {
-  const [you, agent] = SESSIONS[name] || ['Pick this up where we left it.', 'On it.'];
+  const ex = example(term.root), r = ex?.rows[name];
+  const [you, agent] = r?.you && r.said ? [r.you, r.said] : SESSIONS[name] || ['Pick this up where we left it.', 'On it.'];
   return term.compose(() => {
     term.print('You', you);
     term.gap();
     term.print('Claude', agent);
     term.gap();
-  });
+  }, ex?.path);
 }
 
 // ---- Codex and Pi, as they draw themselves ------------------------------------

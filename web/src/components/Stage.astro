@@ -27,11 +27,13 @@ interface Props {
   /** On a phone the window's sidebar is folded (app.ts, foldable): the bar's
       buttons for that state come along in a template. */
   fold?: boolean;
+  /** Other work for the window than the canvas's (scripts/app.ts, example). */
+  example?: object;
   class?: string;
 }
-const { film, chapters = [], photo = 'lake', at = '50% 62%', zoom = 1, w = 1104, h = 704, reveal = true, eager = false, fold = false, class: cls } = Astro.props;
+const { film, chapters = [], photo = 'lake', at = '50% 62%', zoom = 1, w = 1104, h = 704, reveal = true, eager = false, fold = false, example, class: cls } = Astro.props;
 ---
-<div data-film={film}>
+<div data-film={film} data-example={example && JSON.stringify(example)}>
   <div class:list={['stage', cls]} data-photo={eager ? undefined : ''} data-reveal={reveal === true ? '' : reveal || undefined} style={`${crop(photo, at, zoom)};--w:${w}px;--h:${h}px`}>
     {chapters.length > 0 && (
       <div class="controls">

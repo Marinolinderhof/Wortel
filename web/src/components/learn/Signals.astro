@@ -11,7 +11,7 @@ import Sidebar from '../../app/gen/Sidebar.astro';
 import { LEARN } from '../../data/site';
 ---
 <div class="sig" data-signals>
-  <Stage photo="lake" at="20% 70%" zoom={2.4} w={234} h={496} class="sig-stage">
+  <Stage example={LEARN.example} photo="lake" at="20% 70%" zoom={2.4} w={234} h={496} class="sig-stage">
     <div class="win wapp sig-win" aria-hidden="true" data-nosnippet>
       <div class="absolute inset-0 bg-sidebar backdrop-blur-[50px] backdrop-saturate-[1.8]"></div>
       <div class="relative flex w-[234px]"><Sidebar /></div>

@@ -16,11 +16,13 @@ interface Props {
   photo?: string;
   at?: string;
   zoom?: number;
+  /** Other work for the window than the canvas's (Stage.astro). */
+  example?: object;
 }
-const { photo = 'haze', at = '50% 60%', zoom = 1 } = Astro.props;
+const { photo = 'haze', at = '50% 60%', zoom = 1, example } = Astro.props;
 const chapters = ['At work', 'Needs you', 'Go to it', 'Answered'];
 ---
-<Stage film="agents" chapters={chapters} photo={photo} at={at} zoom={zoom}>
+<Stage film="agents" chapters={chapters} photo={photo} at={at} zoom={zoom} example={example}>
   <Window live>
     <div class="flex min-h-0 self-stretch w-[234px] min-w-[180px] shrink"><Sidebar /></div>
     <div class="w-px shrink-0 self-stretch bg-sidebar-border"></div>
