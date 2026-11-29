@@ -194,10 +194,14 @@ enum MarkBadge {
 
     /// `corner` is where the badge belongs, `box` the mark, `clip` what the
     /// mark may show in, `view` what can be seen of the preview (the clip
-    /// when not given), all in one view's points. `floor` is where the
-    /// note bar begins: a pin is kept above it, since the bar floats over
-    /// the foot of the preview and a pin under it points at nothing anyone
-    /// can see. A circle is not: it is on its mark, wherever that is.
+    /// when not given), all in one view's points. `bar` is the note bar:
+    /// a pin that would be under it is kept above it, since the bar floats
+    /// over the foot of the preview and a pin under it points at nothing
+    /// anyone can see. Only a pin the bar is over: one beside the bar stays
+    /// on the edge its mark left by, and lifted to the bar's height it
+    /// floated in the middle of the page, pointing at nothing (the owner,
+    /// 2026-11-29). A circle is not moved: it is on its mark, wherever
+    /// that is.
     ///
     /// Where the clip is too small to hold the badge whole, the badge
     /// stands in as much more of the view round the clip as it takes, and
@@ -208,7 +212,7 @@ enum MarkBadge {
     /// number, and nothing at all once the box had gone (the owner,
     /// 2026-11-26).
     static func spot(for corner: CGPoint, of box: CGRect, in clip: CGRect, seen view: CGRect? = nil,
-                     above floor: CGFloat = .infinity) -> Spot {
+                     under bar: CGRect = .null) -> Spot {
         let view = view ?? clip
         let shown = box.intersection(clip)
         // Any of the mark still showing: the badge on its corner, or as
@@ -220,14 +224,22 @@ enum MarkBadge {
         // Far enough in for the point to show. Toward the nearest of the
         // mark and not its corner: a mark straight above is pointed
         // straight up at, however wide it is.
-        let least = (reach + margin) * 2
-        var room = clip, seen = view
-        // Only where that leaves room for a pin at all: a box that scrolls
-        // inside the page may be wholly under the bar.
-        if floor < room.maxY, floor - room.minY >= least { room.size.height = floor - room.minY }
-        if floor < seen.maxY, floor - seen.minY >= least { seen.size.height = floor - seen.minY }
-        room = room.grown(to: least, inside: seen)
-        let centre = corner.held(in: room, inset: reach + margin)
+        let inset = reach + margin
+        let least = inset * 2
+        func held(above floor: CGFloat) -> CGPoint {
+            var room = clip, seen = view
+            // Only where that leaves room for a pin at all: a box that
+            // scrolls inside the page may be wholly under the bar.
+            if floor < room.maxY, floor - room.minY >= least { room.size.height = floor - room.minY }
+            if floor < seen.maxY, floor - seen.minY >= least { seen.size.height = floor - seen.minY }
+            return corner.held(in: room.grown(to: least, inside: seen), inset: inset)
+        }
+        var centre = held(above: .infinity)
+        // The bar only moves a pin it is over. Which way the bar lies does
+        // not change where along the edge the pin is, only how high.
+        if !bar.isNull, centre.x + inset > bar.minX, centre.x - inset < bar.maxX, centre.y + inset > bar.minY {
+            centre = held(above: bar.minY)
+        }
         let nearest = centre.held(in: box)
         guard nearest != centre else { return Spot(centre: centre, toward: nil) }
         return Spot(centre: centre, toward: atan2(nearest.y - centre.y, nearest.x - centre.x))

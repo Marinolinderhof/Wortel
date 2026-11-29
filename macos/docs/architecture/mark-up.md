@@ -771,7 +771,11 @@ only the marks that are shown (found in review, shown in
 
 A pin for a mark below the view is kept above the note bar, which floats
 over the foot of the preview: under the bar it pointed at nothing anyone
-could see. Only the ink is cut off where its content is (`MarkLayer`
+could see. Only a pin the bar is over: the bar is 640pt at most and
+centred, and a pin beside it stays on the bottom edge. Every pin was
+lifted to the bar's height at first, and with a few lines in the note,
+pins left and right of the bar hung in the middle of the page, at no
+edge at all (the owner, 2026-11-29). Only the ink is cut off where its content is (`MarkLayer`
 cuts a sublayer of its own); a badge is always whole. Where what the mark
 may show in is too small to hold it, 37pt each way for a pin and 20pt for
 a circle, the badge stands in as much of the view round it as it takes,

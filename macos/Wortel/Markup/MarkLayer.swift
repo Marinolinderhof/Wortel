@@ -48,9 +48,9 @@ final class MarkLayer: CALayer {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     /// Draw `mark` where `placement` says it is. `view` is the view's
-    /// bounds and `floor` where the note bar begins: a pin is kept in the
-    /// one and above the other (`MarkBadge.spot`).
-    func place(_ mark: Mark, at placement: MarkPlacement, in view: CGRect, above floor: CGFloat) {
+    /// bounds and `bar` the note bar's frame: a pin is kept in the one and
+    /// out from under the other (`MarkBadge.spot`).
+    func place(_ mark: Mark, at placement: MarkPlacement, in view: CGRect, under bar: CGRect) {
         // The layer is the part of the view the mark may show in; what it
         // draws is placed in the view's own coordinates, moved back by that.
         let clip = placement.clip
@@ -77,7 +77,7 @@ final class MarkLayer: CALayer {
         // On the corner, never off the edge of what it may show in (or of
         // the view, where that has no room for it), and a pin pointing at
         // the mark once the mark has left.
-        let spot = MarkBadge.spot(for: placement.badge(of: mark.shape), of: box, in: clip, seen: view, above: floor)
+        let spot = MarkBadge.spot(for: placement.badge(of: mark.shape), of: box, in: clip, seen: view, under: bar)
         badge.position = CGPoint(x: spot.centre.x - clip.minX, y: spot.centre.y - clip.minY)
         point.path = spot.toward.map { MarkBadge.point(at: badge.position, toward: $0) }
         let half = MarkDrawing.badge / 2
