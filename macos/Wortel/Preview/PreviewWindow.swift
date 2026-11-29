@@ -303,8 +303,9 @@ final class PreviewWindowController: NSWindowController, NSWindowDelegate {
             return find.isPresented && !find.matches.isEmpty
         }
         guard menuItem.action == #selector(showPreviewFind(_:)) else { return true }
-        // Nothing to search in a rendered document or a Quick Look preview.
-        return file.mode != .rendered && !file.isBinary
+        // Nothing to search in a rendered document, an image or a Quick
+        // Look preview. A PDF searches its own text.
+        return file.isSearchable
     }
 
     /// One size for all previews rather than one per file: you size a preview

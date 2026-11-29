@@ -218,7 +218,7 @@ enum MarkReveal {
 struct MarkDetails: Codable, Equatable {
     var number = 0
     var colour = ""
-    /// "element" or "area".
+    /// "element", "line" (of a PDF) or "area".
     var kind = ""
     /// What a drawn area was drawn with: "pen", "box", "arrow", "highlighter".
     var shape: String?
@@ -226,10 +226,14 @@ struct MarkDetails: Codable, Equatable {
     var picture: String?
     /// Where it is in the page or file, in its own units: x, y, width, height.
     var bounds: [Double]?
+    /// In a PDF: the page it is on, counted from 1.
+    var page: Int?
 
     // A page's element.
     var tag: String?
     var role: String?
+    /// A page's element's text, or in a PDF the text of the line picked
+    /// or of the lines inside an area.
     var text: String?
     var selector: String?
     /// The selector of the frame it is in, when it is in one.

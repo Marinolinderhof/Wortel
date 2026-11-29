@@ -522,6 +522,10 @@ targets:
       # either never reloads (a watch that went deaf after a save) or reloads
       # for every file an agent touches in the folder.
       - path: Wortel/Browser/BrowserPageWatch.swift
+      # A server's PDF fetched for a browser tab to show as a file tab does:
+      # with the page's cookies, only when it is a PDF, and the files it is
+      # read into swept only when no tab holds them.
+      - path: Wortel/Browser/BrowserPDF.swift
       # Mark-up, the parts with no window in them. What is copied (a chip
       # run into the word after it reads as a typo in someone's prompt), the
       # folder and its sweep (which removes files), what a page's script
@@ -543,6 +547,12 @@ targets:
       - path: Wortel/Markup/ViewPicture.swift
       - path: Wortel/Markup/LinesMarkupSurface.swift
       - path: Wortel/Markup/ImageMarkupSurface.swift
+      # A PDF: a mark on its page through a scroll and a zoom, a picked line
+      # found by its words when the PDF is built again, pictures drawn from
+      # the pages; and its preview, which keeps its place through a rebuild
+      # and searches off the main thread.
+      - path: Wortel/Markup/PDFMarkupSurface.swift
+      - path: Wortel/Preview/PDFPreview.swift
       - path: Wortel/Markup/BlocksMarkupSurface.swift
       - path: Wortel/Markup/MarkupSession.swift
       - path: Wortel/Markup/MarkChip.swift

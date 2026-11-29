@@ -13,11 +13,12 @@ paths of the pictures, and the path of a details file. Nothing is typed into
 a terminal and nothing is sent.
 
 It works over every preview Wortel can see into: a page in a browser tab,
-a file's source, its diff, rendered Markdown, an image. In a file tab, a
-preview window and a browser tab's Page · Source alike. In a page a click
-picks an element; in a file a mark is a drawn area (picking a line or a
-block, and the lines' own text in what is copied, is the plan's next
-phase). The decisions and what was weighed are in
+a file's source, its diff, rendered Markdown, an image, a PDF. In a file
+tab, a preview window and a browser tab's Page · Source alike, and over a
+PDF a browser tab is on. In a page a click picks an element, and in a PDF
+the line of text under it; in a file a mark is a drawn area (picking a
+line or a block, and the lines' own text in what is copied, is the plan's
+next phase). The decisions and what was weighed are in
 `../../docs/decisions.md` (2026-11-25, under Files, previews, browser).
 
 ## One layer, an adapter per kind of preview
@@ -37,7 +38,8 @@ never asks what it is over.
 | Source, Diff | `DiffView`: an `NSScrollView` over an `NSTableView`, fixed row height | `LinesMarkupSurface`: a row |
 | Rendered Markdown | A SwiftUI `ScrollView` over a `LazyVStack` | `BlocksMarkupSurface`: a block |
 | An image, an SVG | `NSImageView`, scaled down to fit, no scrolling | `ImageMarkupSurface`: the picture |
-| A PDF, a font, an archive | `QLPreviewView`, closed to us | None. No button there |
+| A PDF | PDFKit's `PDFView` (`PDFPreview`): its own scroll view, zoomed by magnification | `PDFMarkupSurface`: a page, or a picked line of its text |
+| A font, an archive | `QLPreviewView`, closed to us | None. No button there |
 
 A mark (`Mark`) is tied to something of the preview's, and its shape is kept
 in that thing's own units from its origin: `.thing` is the whole of a picked
@@ -86,6 +88,7 @@ All of it is in `Wortel/Markup/`.
 | What an adapter answers, and the words it answers in | `MarkupSurface.swift`: `MarkupSurface`, `MarkTie`, `MarkPick`, `MarkCapture`, `MarkupWhole`, `MarkupCanvas` |
 | A page | `WebMarkupSurface.swift`, `WebMarkupScript.swift`, `WebMarkReport.swift` |
 | Source and Diff, rendered Markdown, an image | `LinesMarkupSurface.swift`, `BlocksMarkupSurface.swift`, `ImageMarkupSurface.swift` |
+| A PDF, and its pages drawn for pictures | `PDFMarkupSurface.swift`: `PDFMarkupSurface`, `PDFPicture`; the preview is `Wortel/Preview/PDFPreview.swift` |
 | What those three share: where they find a file's views, how they hear one move, what the two over a scroll view ask of it | `MarkupViews.swift`: `MarkupViews`, `ViewWatch` |
 | Pictures of the app's own views | `ViewPicture.swift` |
 | A mark's row or block known again after a rewrite | `MarkAnchor.swift` |
@@ -95,7 +98,9 @@ them), `WortelTests/MarkupFileTests.swift` (the file adapters against
 the real views, in a window that is never shown) and
 `WortelTests/MarkupOverlayTests.swift` (the layer, its bar and its session
 over a preview that answers as the test says, the mouse handed to the
-layer). A tested file is listed
+layer), and `WortelTests/MarkupPDFTests.swift` (a PDF's adapter and its
+preview against PDFKit's real view, and a note made on one through the
+layer and copied). A tested file is listed
 in the test target in `project.yml`.
 
 ## A page
@@ -422,6 +427,167 @@ but it followed the wrong line from then on: rewrite that line and the
 mark lost its place or went with it. The tests had
 handed the adapters boxes with no room. Found in review and shown in
 `MarkupFileTests` with the areas the layer really makes, 2026-11-27.
+
+## A PDF
+
+A PDF was Quick Look's until 2026-11-27, and closed to mark-up. It is
+Wortel's own view now (`PDFPreview`, a `PDFView` in continuous mode), in
+a file tab, a preview window, and over a browser tab that is on a PDF
+(`BrowserPage.pdf`, below). The layer is mounted over it as over any file
+(`PreviewContent`), and the adapter is `PDFMarkupSurface`.
+
+- **A drawn area is tied to its page**, in the page's points from its
+  top-left corner as shown: the unit is PDFKit's `scaleFactor`, and the
+  origin the page's corner, both read through `PDFView.convert`. PDFKit
+  zooms by magnifying its own scroll view (`PDFScrollView`, measured
+  2026-11-27), so the clip view's bounds change for a scroll and for a
+  zoom alike, in the frame the pages move: one `ViewWatch` hears both. The
+  layer hands scrolling and pinching to that scroll view (`view`). The
+  page is the one the ink starts on, or the nearest to it, as a row is
+  for source. Its words inside the area are written down (`details.text`,
+  a line at a time) with its page (`details.page`, from 1).
+- **A click picks the line of text under it**, as a click on a page picks
+  an element, and a click where no text is picks nothing. The outline
+  while the pointer moves is the line. The mark is `line "…"` with the
+  line's first 48 characters, and its words, page and box go in the
+  details file. A line is read from where the text is drawn
+  (`PDFLines`), not taken from PDFKit, whose lines are runs of text as
+  the file stores them. A PDF printed from a browser stores "Behind the
+  scenes until it matters" as `Behind`, `t`, `he scenes u`, `n`, `t`, `i`,
+  `l`, `i`, `t matt`, … with no spaces: a space is the gap between two
+  runs. On 49 real PDFs (CVs and letters printed from a browser, an
+  invoice made from HTML, measured 2026-11-29), PDFKit's lines made a
+  click pick a run, sometimes one letter, and a picked line's words were
+  not in the page's text to find it by again. So runs on one row that
+  nearly touch are one line (a row is told by its first run), a gap a
+  fifth of a line's height wide is a space, and runs further apart than
+  a line is tall stay apart: two columns, the cells of a table. A run
+  that holds a line break is split there, and a piece PDFKit gives a box
+  far taller than a line (a paragraph's last full stop, an invisible `0`,
+  boxes 90 to 290 points tall there) is measured a character at a time.
+  On those 49 files every line read as on the page, every one was
+  picked and found again after a reload, and a page's lines took 1 to 8
+  ms. A drawn area's words are the lines whose middle it holds.
+- **A PDF built again under its marks** (LaTeX, a report, an agent's
+  invoice) is read again by its preview, which keeps its place (below).
+  A picked line looks for its words among the lines of its page, then up
+  to three pages either side, nearest first; where its page has them more than once, the
+  one nearest where it was, if one is clearly nearer, and otherwise no
+  place, as a line of source has none when it cannot tell. A drawn area
+  stays on its page where it was, and has no place once its page is
+  gone: a page has no rows to follow, and what is drawn around in a PDF
+  is often a figure with no words of its own.
+- **A picture is drawn from the page itself.** `cacheDisplay` gives a
+  blank picture of a `PDFView` (measured 2026-11-27: PDFKit draws its
+  pages in layers of its own), and the page drawn anew is as sharp as it
+  is asked to be. A mark's picture is two pixels a point of the page at
+  least (`capture`), the pages under it on the colour around them. Each
+  page is drawn through the affine map `PDFView.convert` gives for three
+  of its points (`PDFPicture.Page`), so a page turned or cropped is drawn
+  as it is shown, with no rule of its own here; it is a `CGPDFPage` drawn
+  on white, which is all the picture of the whole needs off the main
+  thread.
+- **The picture of the whole is the pages with marks on them**, one under
+  the other in page order with 16 points between, in their own points:
+  what the note is about, not the hundred pages around it. It is `all`
+  in what is copied. Past twelve screens tall it is a part, as for any
+  file (`MarkupPicture.part`).
+- While it is marked up the `PDFView` takes no pointer of its own
+  (`PreviewPDFView.isMarkingUp`): PDFKit hears the pointer move through a
+  tracking area of its own and would set the text cursor under the
+  crosshair.
+
+**A page has round corners and a shadow, on a grey backdrop** (owner's
+ask, 2026-11-29): 6 points of round on screen at any zoom, a soft round
+shadow, and a light grey behind the pages in light mode
+(`Chrome.pageBackdrop`), where white paper on the preview's white had no
+edge but PDFKit's shadow. `PageEdge`, laid over each page by PDFKit's page
+overlay (macOS 14), fills each corner outside the round with the backdrop
+and lays the shadow round the page; PDFKit's own shadow is square and is
+off. The shadow is a small picture drawn once and stretched round the page
+(`PageShadow`, nine-slice), with the page's round cut out of it: a layer's
+own shadow, masked off the page, is drawn by the window server alone and
+is in no picture of the view, so it could not be looked at before it was
+shown. Nothing between a page and the scroll view clips (measured), so it
+shows past the page. The gap between pages is wider than PDFKit's (10
+points of the page above and below, 8 either side, and more when the
+pages are shown small, so it stays wider on screen than the shadow
+reaches: `PDFPreviewCoordinator.margins`, set where Wortel sets the zoom;
+a pinch keeps the last): at a narrow split's zoom PDFKit's 9.5 was 4
+points on screen, and one page's shadow lay on the next. A place can be
+in a gap (less than nothing down a page), and is put back by scrolling
+to it: a PDF opens on page 1 with the gap over it, a zoom keeps the gap,
+and a page asked for shows the gap over it. No line round the page: under the shadow a hairline read as a
+second, lighter ring (looked at enlarged). The overlay takes no click.
+None of it is in mark-up's pictures, which are of the PDF.
+
+**The preview** (`PDFPreview`) fits the pages to the width, never past
+twice their size (a wide window fitted a letter page 2.7 times over),
+times the previews' type size over its default, so ⌘+ and ⌘− zoom it with
+every other preview. A pinch zooms too, and is kept through a rebuild
+until the width changes. It reads the file whole off the main thread and
+never maps it: the next build truncates it. A read that is no PDF leaves
+the last good one on screen, or, for a first read, waits for the next
+write: pdfTeX writes the catalog last, and a truncated PDF opened at no
+cut point (measured in review, 2026-11-27). Quick Look, which can ask
+for a password, takes a PDF that is locked, a file named `.pdf` that is
+no PDF (a Git LFS pointer), and one that says it is a PDF and has not
+opened 2 seconds on (`PDFPreviewCoordinator.patience`); a new write
+tries again (`PreviewDocument.pdfUnreadable`), and there is no Mark Up
+or ⌘F over Quick Look. Rebuilt, it opens on the page and the point on
+it that were at the top of the view, and across it when zoomed wider
+than the view; a tab made again opens on the page and how far down it,
+noted in the document's `visibleLine` and `visibleOffset`, which are a
+line and a distance for every other preview. A `path.pdf:3` ⌘-clicked in
+a terminal opens on page 3, without the mode switch a diff makes for a
+line (which ended mark-up). ⌘F searches the PDF's words off the main
+thread (300 pages took half a second on the main thread, a stall at
+every key): a pause in typing first (120 ms), the file parsed once a
+version on a queue of its own, one match after another up to 2,000
+("1 of 2000+"), and a search overtaken by the next key stops where it
+is. Five keys each parsing and searching a 1,000-page PDF held 4 GB at
+once (measured in review, 2026-11-27). It marks every match on the
+pages as Preview does and steps through them (`PreviewFind.search(by:)`,
+`found`); found again after a rebuild, the matches are marked and the
+reader is not moved. A link in it goes where `PDFLink` says, never where
+PDFKit would send it: PDFKit opens any link with `NSWorkspace`, and a
+PDF's link to a `.command` ran it (found in review, 2026-11-27). A web
+address goes to the browser, as from rendered Markdown, a file is shown
+in the Finder, and another app's scheme does nothing. Over a browser
+tab, a link does what a link on the page does (below).
+
+**Over a browser tab on a PDF** (`BrowserPage.pdf`), the page is covered
+with the same preview, as Page · Source covers a page with its file.
+WebKit shows a PDF main frame with a plugin that is closed to the page's
+scripts (measured 2026-11-27, macOS 27.0.1): the whole PDF is one
+`<embed>` to them, its scroll and its zoom raise no event they can hear,
+and nothing public gives the app its bytes. Mark-up over it tied every
+mark to the `<embed>`, and the marks stayed where they were drawn while
+the PDF scrolled under them. A `file:` PDF is read where it is, and
+followed as it is rewritten. A PDF from a server is fetched once more
+by the tab's own web view, as a download nobody sees
+(`BrowserPDF.download`, `WKWebView.startDownload`): the page's cookies as
+WebKit scopes them, its redirects, and its exemption from App Transport
+Security. The first version used the app's `URLSession`, which ATS
+stopped for any plain-http host but `localhost` (`shop.test` failed
+before a request went out), which sent a cookie of `example.com` to its
+subdomains, and which carried the cookies through a redirect to another
+host (all found in review, 2026-11-27). It goes into
+`…/Caches/<bundle id>/PDF/`, each time the page loads it, only when
+what comes back is a PDF, refused at once when the server says it is
+over 256 MB and cancelled when more arrives, and moved over the file in
+one step. The note names the page's address. A PDF a POST made, or one
+that cannot be fetched, is WebKit's to show and has no Mark Up; a failed
+fetch takes an old cover away, so a newer page is not hidden behind it.
+The cover goes when the page goes elsewhere, and a fragment is not
+elsewhere: one that names a page (`#page=40`) opens the cover there.
+While covered, the web view takes no keyboard (`isCovered`, for Page ·
+Source too): keys typed to the hidden page went to WebKit, and ⌘[ was
+then Back, which took the cover and its note away (found in review). A
+link in the PDF loads in the tab, where its sign-in is, and another
+app's link is asked about, as on the page. Files are swept at launch
+and when a tab makes one, by name, skipping those tabs hold, once an
+hour old.
 
 ## Off, something changes, on again
 
@@ -1037,6 +1203,14 @@ looked at.
   measured in a harness; the third is tested with a real document but not
   with the layer drawn over it.
 
+- In the app: mark-up over a PDF under a hand (a trackpad's scroll and
+  pinch handed on through the layer, the crosshair over PDFKit's text),
+  and a browser tab on a PDF from a server. The adapter, the preview and a
+  note made through the layer and copied are tested against PDFKit's real
+  view in a window that is never shown (`MarkupPDFTests`), and the fetch
+  against a server the test answers for; WebKit's side was measured in a
+  harness on 2026-11-27.
+
 ## Known limits
 
 - A frame from another site is picked as one thing.
@@ -1055,6 +1229,18 @@ looked at.
 - A mark on a line or a block that reads the same as others, with every
   neighbour rewritten too, is not drawn.
 - Marks and notes are memory only, gone after a relaunch.
+- A drawn area on a PDF stays where it was on its page when the PDF is
+  built again, whatever moved there. A picked line follows its words, and
+  is lost when they were changed.
+- A PDF in a frame of a page, not the page itself, is WebKit's, and is
+  marked up as the page's one element.
+- A PDF with turned pages (`/Rotate 90`) keeps its page through a
+  rebuild, not its place down the page.
+- A browser tab's PDF from a server is covered once it is fetched again:
+  read in WebKit's view meanwhile, the cover opens on page 1 (or the page
+  the address names). WebKit's scroll in its PDF is not the app's to read.
+- The same PDF in two windows has one find between them, as a file has:
+  the matches are marked in the window that searched last.
 - In a file, a mark does not follow a code block or a wide table scrolled
   sideways inside a Markdown document, and a paragraph rewrapped by a
   narrower window moves under its mark.

@@ -422,6 +422,7 @@ enum MarkupPlace: String, CaseIterable {
     case diff
     case rendered
     case image
+    case pdf
 }
 
 /// Mirrors `SideTab`, without the session's own terminal: that one is never

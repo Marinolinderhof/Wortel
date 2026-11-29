@@ -100,7 +100,10 @@ final class PreviewDocument {
     /// way to the file. Rendered Markdown stays rendered and lands on the
     /// block holding the line, which is the same place, readable.
     func reveal(line: Int) {
-        if mode == .diff, availableModes.contains(.source) { mode = .source }
+        // A PDF is one view in every mode, and a mode switch ends its
+        // mark-up: `report.pdf:3` is its page 3 (found in review,
+        // 2026-11-27).
+        if mode == .diff, !isPDF, availableModes.contains(.source) { mode = .source }
         // Also the place a view built from now on opens at: the tab copies
         // its last place into the anchor when it is built.
         visibleLine = line
@@ -165,6 +168,23 @@ final class PreviewDocument {
     /// rendered preview is a rendering *of*.
     var plainText: String {
         sourceLines.map(\.text).joined(separator: "\n")
+    }
+
+    /// A PDF: drawn by `PDFPreview`, whatever mode the window was opened in.
+    var isPDF: Bool { PreviewMode.isPDF(url) }
+
+    /// A PDF that PDFKit will not open (locked, damaged, or no PDF at all),
+    /// shown by Quick Look: nothing to search or mark up there. Set by
+    /// `PDFPreview`, and cleared when the file is written again, which may
+    /// be the build that finishes it.
+    var pdfUnreadable = false
+
+    /// Whether ⌘F has something to search here: the lines of Source and
+    /// Diff, or a PDF's text. Not rendered Markdown, an image or anything
+    /// Quick Look shows.
+    var isSearchable: Bool {
+        if isPDF { return !pdfUnreadable }
+        return mode != .rendered && !isBinary
     }
 
     var availableModes: [PreviewMode] {
@@ -259,6 +279,7 @@ final class PreviewDocument {
             lastModified = modified
             isMissing = false
             isBinary = true
+            if pdfUnreadable { pdfUnreadable = false }
             sourceLines = []
             sourceHighlights = [:]
         case .text(let lines, let markdown, let modified, let truncated):
@@ -384,6 +405,8 @@ final class PreviewDocument {
         // The size cap comes *before* the read, which is the only place it can do
         // any good: checking it afterwards still pulls the whole file into memory
         // first, so a stray 2GB log allocated 2GB on its way to being rejected.
+        // A PDF is drawn from the file by its own view, whatever is in it.
+        if PreviewMode.isPDF(url) { return .binary(modified) }
         let size = (attributes[.size] as? Int) ?? 0
         guard size <= maxBytes else { return .binary(modified) }
         // Deliberately not `.mappedIfSafe`: these files are being rewritten by

@@ -260,7 +260,7 @@ export const SECTIONS: Section[] = [
     lead: 'Point at what a preview shows, say something about it, and paste it to an agent.',
     blocks: [
       {
-        p: 'Mark Up `⇧⌘M` works over a page in a browser tab, a file’s source, its diff, rendered Markdown and an image. A click picks an element of a page, and a drag draws around anything, with a box, a pen, an arrow or a highlighter. Each mark gets a colour and a number.',
+        p: 'Mark Up `⇧⌘M` works over a page in a browser tab, a file’s source, its diff, rendered Markdown, an image and a PDF. A click picks an element of a page or a line of a PDF, and a drag draws around anything, with a box, a pen, an arrow or a highlighter. Each mark gets a colour and a number.',
       },
       {
         p: 'Your note goes in a bar at the bottom of the preview, with each mark in it as a chip, so the sentence is written around them. Return copies it as plain text, with a picture of each mark and the page or file it was about. Paste it to the agent in this session or another. Nothing is typed or sent for you.',
@@ -277,7 +277,7 @@ export const SECTIONS: Section[] = [
         p: 'Changes is the working tree file by file, with syntax-highlighted diffs and somewhere to write the commit. History is the commit list with its branch graph. Files is the project as a tree: drag a row into the terminal and the escaped path lands at your prompt.',
       },
       {
-        p: 'A file you pick in Changes or Files shows in a preview tab, its title in italics, and the next file you pick takes its place. Double-click it, or its tab, to keep it. With the terminal in front a click only selects, so the agent stays in view: Space or a double-click opens the preview. A file opens as source, the diff, rendered Markdown, or Quick Look for everything that is not text.',
+        p: 'A file you pick in Changes or Files shows in a preview tab, its title in italics, and the next file you pick takes its place. Double-click it, or its tab, to keep it. With the terminal in front a click only selects, so the agent stays in view: Space or a double-click opens the preview. A file opens as source, the diff, rendered Markdown, an image, a PDF, or Quick Look for anything else that is not text.',
       },
       {
         p: '⌘P finds any file in the session’s repository or folder once you type, and `name:120` opens it at that line. ⌘-click a path in the terminal and it opens the same way, even when an agent broke it over two rows. The diff under the Changes list can be put away from View ▸ Show Diff in Changes.',
@@ -415,7 +415,7 @@ export const HOME = {
   markup: {
     title: 'Show it what you mean',
     tone: 'Point at it, say it, paste it',
-    body: 'Mark Up `⇧⌘M` works on a page, a diff, source, rendered Markdown or an image. Click an element or draw around anything, write one sentence around the marks, and Return copies it as text an agent can read. Nothing is sent for you.',
+    body: 'Mark Up `⇧⌘M` works on a page, a diff, source, rendered Markdown, an image or a PDF. Click an element or draw around anything, write one sentence around the marks, and Return copies it as text an agent can read. Nothing is sent for you.',
     link: ['Everything mark-up does', '/mark-up'],
     beta: true,
   },
@@ -526,7 +526,7 @@ export const MARKUP_PAGE: FeaturePage = {
       id: 'surfaces',
       title: 'On whatever is in front',
       tone: 'A page, a file, its diff, an image',
-      body: 'Mark Up is a button in every preview’s header. It works over a page in a browser tab, a file’s source, its diff, rendered Markdown and an image, in a tab or in a preview window. Not over a PDF, or anything else Quick Look shows.',
+      body: 'Mark Up is a button in every preview’s header. It works over a page in a browser tab, a file’s source, its diff, rendered Markdown, an image and a PDF, in a tab or in a preview window. Not over a font, or anything else Quick Look shows.',
       link: ['The browser tab', '/docs#browser'],
     },
     {
@@ -941,7 +941,7 @@ export const DOCS_SECTIONS: Section[] = [
     page: ['Mark-up, shown step by step', '/mark-up'],
     blocks: [
       {
-        p: 'Mark Up is a button in a preview’s header, View ▸ Mark Up, and `⇧⌘M`. It works over a page in a browser tab, a file’s source, its diff, rendered Markdown and an image, in a tab or a preview window. Not over a PDF or anything else Quick Look shows. A click picks an element of a page, and a drag draws around anything, with a box, a pen, an arrow or a highlighter. Each mark gets a colour and a number.',
+        p: 'Mark Up is a button in a preview’s header, View ▸ Mark Up, and `⇧⌘M`. It works over a page in a browser tab, a file’s source, its diff, rendered Markdown, an image and a PDF, in a tab or a preview window. Not over a font or anything else Quick Look shows. A click picks an element of a page or a line of a PDF, and a drag draws around anything, with a box, a pen, an arrow or a highlighter. Each mark gets a colour and a number.',
       },
       {
         p: 'A bar at the bottom of the preview holds your note, with each mark in it as a chip, so the sentence is written around them. Return copies the note as plain text and turns mark-up off: the sentence, the path of a picture of each mark, the page or file it was about, a picture of the whole with every mark on it, and a file of details. Paste it to an agent, in this session or another. Nothing is typed into a terminal and nothing is sent.',

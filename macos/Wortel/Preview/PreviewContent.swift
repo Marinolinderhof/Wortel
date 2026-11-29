@@ -1,5 +1,4 @@
 import AppKit
-import QuickLookUI
 import SwiftUI
 
 /// What a preview window draws, per mode.
@@ -7,8 +6,9 @@ import SwiftUI
 /// Source and Diff are both `DiffView` — the file is handed over as an
 /// all-context diff — so the two share a font, a gutter and a scroll feel by
 /// construction rather than by maintenance. Rendered is the same `MarkdownView`
-/// the inspector used to host, and anything that isn't text at all goes to Quick
-/// Look, which knows more formats than we ever will.
+/// the inspector used to host. A PDF is drawn by `PDFPreview`, an image by an
+/// image view, and anything else that isn't text goes to Quick Look, which
+/// knows more formats than we ever will.
 struct PreviewContent: View {
     @Bindable var document: PreviewDocument
     @Bindable var find: PreviewFind
@@ -18,13 +18,24 @@ struct PreviewContent: View {
     var onOpenFile: ((URL) -> Void)?
     /// Mark-up over this preview (`Wortel/Markup/`), beside its find.
     var markup: MarkupSession?
+    /// Where a link in a PDF goes: nil for a file's own rule (`PDFLink`).
+    /// A browser tab's PDF follows its links in the tab.
+    var onPDFLink: ((URL) -> Void)?
     @FocusState private var findFocused: Bool
     /// False for a tab kept built behind the one in front (`TabContent`).
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Group {
-            if document.isBinary {
+            if document.isPDF {
+                // Drawn by Wortel, so it can be searched, zoomed and marked
+                // up (`PDFPreview`). Before its first read too: a PDF never
+                // flashes up as an empty text file.
+                PDFPreview(document: document, zoom: settings.fontSize / PreviewSettings.defaultFontSize,
+                           find: find, markup: markup?.views,
+                           isMarkingUp: markup.map { isEnabled && $0.isShown(over: document) } ?? false,
+                           onLink: onPDFLink)
+            } else if document.isBinary {
                 // An image is shown as an image: at its own size, scaled down
                 // only when it doesn't fit. Quick Look scales *up* to fill the
                 // window, which turns a 16pt icon into a wall of blur.
@@ -62,7 +73,8 @@ struct PreviewContent: View {
         .onChange(of: document.mode) { _, _ in
             find.update(lines: searchableLines)
             // Another view of the file: the marks were on the one before.
-            markup?.end()
+            // Not for a PDF, which is the same view in every mode.
+            if !document.isPDF { markup?.end() }
         }
         .onChange(of: document.sourceLines.count) { _, _ in find.update(lines: searchableLines) }
         .onChange(of: document.diffLines.count) { _, _ in find.update(lines: searchableLines) }
@@ -312,19 +324,3 @@ private struct ImagePreview: NSViewRepresentable {
     }
 }
 
-/// Anything that isn't text we can show. Quick Look handles PDFs, fonts and
-/// archives, and it costs a view to ask.
-private struct QuickLook: NSViewRepresentable {
-    let url: URL
-
-    func makeNSView(context: Context) -> QLPreviewView {
-        let view = QLPreviewView(frame: .zero, style: .normal) ?? QLPreviewView()
-        view.previewItem = url as NSURL
-        return view
-    }
-
-    func updateNSView(_ view: QLPreviewView, context: Context) {
-        guard (view.previewItem as? NSURL) as URL? != url else { return }
-        view.previewItem = url as NSURL
-    }
-}

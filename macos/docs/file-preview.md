@@ -64,8 +64,8 @@ ordinary tab, as in VS Code. It never comes up over a terminal by itself, and th
 title is the answer to "why did this change": that tab is the one that does.
 The rules are `WorkspaceTabs.showPeek`, `keep` and `showsFile(in:)`.
 
-**Modes: Source · Diff · Rendered**, plus images and anything else Quick Look
-handles. The mode is inferred once, when the window opens — a file with changes
+**Modes: Source · Diff · Rendered**, plus images, PDFs and anything else Quick
+Look handles. The mode is inferred once, when the window opens — a file with changes
 opens on Diff, `.md` on Rendered, everything else on Source — and is sticky from
 then on. The control only appears when there is more than one to choose from: one
 mode is not a control, it's a decoration costing a row of titlebar.
@@ -88,8 +88,18 @@ menu shows no ⌘1 to give.
 
 **Images render at their own size**, scaled down only when they don't fit. Quick
 Look scales *up* to fill the window, which turns a 16pt icon into a wall of blur
-and tells you nothing about the icon. Anything that isn't an image — PDFs, fonts,
+and tells you nothing about the icon. Anything else that isn't text — fonts,
 archives — still goes to Quick Look, which knows more formats than we ever will.
+
+**A PDF is Wortel's own view** (`PDFPreview`, PDFKit), since 2026-11-27. Quick
+Look showed it well and was closed to the app: no mark-up, no ⌘F, no ⌘+, and a
+PDF an agent built again opened back on page 1. Now the pages scroll one under
+the other, fitted to the width and never past twice their size, ⌘+ and ⌘−
+zoom them with the other previews, ⌘F searches their words, and a PDF built
+again stays on the page and the point that were at the top. A PDF is a PDF
+whatever is in it: an uncompressed one is text from end to end and is never
+shown as lines. One PDFKit cannot open (locked, damaged) still goes to Quick
+Look. The details are in `docs/architecture/mark-up.md` ("A PDF").
 
 **An SVG gets both modes**, and it's the only file type where that's genuinely
 true: it is text you edit *and* a picture you look at, so ⌘1 shows the picture

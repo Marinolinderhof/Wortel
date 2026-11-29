@@ -326,7 +326,14 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
                             details.colour = mark.colour.name
                             details.name = mark.reference
                             details.picture = mark.picture.map { folder.appendingPathComponent($0).path }
-                            if let placement = whole?.placements[mark.number] {
+                            if let own = whole?.own[mark.number] {
+                                // The page it is on now, which a PDF built
+                                // again may have moved it to.
+                                details.page = own.page
+                                let box = own.bounds
+                                details.bounds = [box.minX, box.minY, box.width, box.height]
+                                    .map { (Double($0) * 10).rounded() / 10 }
+                            } else if let placement = whole?.placements[mark.number] {
                                 let box = placement.box(of: mark.shape)
                                 details.bounds = [box.minX, box.minY, box.width, box.height]
                                     .map { (Double($0) * 10).rounded() / 10 }
@@ -373,14 +380,15 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
 extension PreviewDocument {
     /// What mark-up would be over, as the file is shown now, or nil where
     /// there is nothing to mark: a Quick Look preview (which is closed to
-    /// the app), an empty file, a diff with no changes.
+    /// the app), an empty file, a diff with no changes. A PDF is marked up
+    /// in Wortel's own view of it (`PDFPreview`).
     var markupPlace: MarkupPlace? {
         guard let view = markupView else { return nil }
         switch view {
         case .source: return sourceLines.isEmpty ? nil : view
         case .diff: return diffLoaded && !diffIsBinary && !diffLines.isEmpty ? view : nil
         case .rendered: return blocks.isEmpty ? nil : view
-        case .image, .page: return view
+        case .image, .pdf, .page: return view
         }
     }
 
@@ -388,6 +396,9 @@ extension PreviewDocument {
     /// or not: a diff the agent has emptied is still the diff, and so is
     /// one being loaded again after the file was rewritten.
     var markupView: MarkupPlace? {
+        // Before its first read too: a PDF is one whatever is in it. Not
+        // one Quick Look shows (`pdfUnreadable`).
+        if isPDF { return pdfUnreadable ? nil : .pdf }
         if isBinary { return PreviewMode.isImage(url) ? .image : nil }
         switch mode {
         case .source: return .source
@@ -414,12 +425,14 @@ extension MarkupSession {
             case .source, .diff: surface = LinesMarkupSurface(views: views)
             case .rendered: surface = BlocksMarkupSurface(views: views)
             case .image: surface = ImageMarkupSurface(views: views)
+            case .pdf: surface = PDFMarkupSurface(views: views)
             case .page: return false
             }
             self.place = place
         }
         let path = document.url.path
-        let view: String? = place == .image ? nil : document.mode.title
+        // An image and a PDF are shown one way only.
+        let view: String? = place == .image || place == .pdf ? nil : document.mode.title
         subject = { .file(path: path, view: view) }
         return true
     }

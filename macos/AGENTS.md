@@ -116,8 +116,9 @@ Skills are in `../.agents/skills/` (Claude Code reads them through
   messages are exempt. See the root `CLAUDE.md`.
 - **Main-thread only** for everything Wortel owns; only libghostty callbacks
   cross threads, and they marshal to main immediately. `TelemetryClient` is the
-  one deliberate exception: it is an actor, because it is the only thing here
-  that touches the network and must never make the terminal wait. `SerialGate`
+  one deliberate exception: it is an actor, because it is the only code of the
+  app's own that talks to a server (a browser tab's web view does its own
+  fetching, a PDF's too) and must never make the terminal wait. `SerialGate`
   (`GitService.backgroundStatus`) is the other: a queue that lets background
   `git status` scans run one at a time app-wide, holding no state of Wortel's.
   `SurfaceAccessibilityWatch` is the third: the pty's output handler and
@@ -133,6 +134,10 @@ Skills are in `../.agents/skills/` (Claude Code reads them through
   waits on an encoder. A `MarkupCanvas` is filled on main and then handed to
   that queue whole; nothing touches it on main after the hand-over, and the
   result comes back to main to go on the clipboard.
+  The sixth is a PDF's ⌘F (`PDFPreviewCoordinator.search`): a queue of its
+  own holds a `PDFDocument` parsed from the file's bytes for searching and
+  nothing else, a lock guards which search is current, and the matches come
+  back to main as page numbers and ranges.
 - **Nothing about the user's work leaves the machine.** Wortel reports anonymous
   feature usage (`Wortel/Telemetry/`, opt-out, `docs/telemetry.md`) and that is
   the whole of it. No case in `TelemetryEvent` takes a `String`, which is what

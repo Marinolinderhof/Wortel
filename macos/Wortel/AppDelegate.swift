@@ -82,6 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         // Housekeeping, well off the launch path.
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5) {
             DropPasteboard.sweepOldImages()
+            // Server PDFs a browser tab showed before the app quit. None
+            // made since launch is an hour old.
+            BrowserPDF.sweep(keeping: [])
         }
         // And the pictures of mark-up notes nothing was written to for a
         // week, on the queue everything there goes through (`MarkupStore`):
@@ -1937,7 +1940,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             } else if let id = tab.browserID, let page = BrowserTabs.shared.existingPage(for: id) {
                 if let source = page.shownSource {
                     if source.markup.isOffered(over: source.document) {
-                        return (source.markup, { source.markup.prepare(for: source.document) })
+                        return (source.markup, source.prepareMarkup)
                     }
                 } else if page.canMarkUp {
                     return (page.markup, { true })
@@ -1953,13 +1956,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         BrowserTabs.shared.page(for: id).toggleInspector()
     }
 
-    /// ⌘+ / ⌘- / ⌘0 with the keyboard in a browser's page zoom the page. The
+    /// ⌘+ / ⌘- / ⌘0 with the keyboard in a browser's page zoom the page, and
+    /// with a file in front size the previews, as in a preview window. The
     /// same selectors a terminal answers for its font size: the responder
     /// chain reaches a focused terminal first, and gets here only when there
-    /// is none.
-    @objc func increaseFontSize(_ sender: Any?) { keyboardBrowserPage?.zoom(by: 1) }
-    @objc func decreaseFontSize(_ sender: Any?) { keyboardBrowserPage?.zoom(by: -1) }
-    @objc func resetFontSize(_ sender: Any?) { keyboardBrowserPage?.zoom(by: 0) }
+    /// is none. A file tab had none of it until 2026-11-27: a PDF there could
+    /// not be zoomed (owner's report), nor any file's text.
+    @objc func increaseFontSize(_ sender: Any?) { zoom(by: 1) }
+    @objc func decreaseFontSize(_ sender: Any?) { zoom(by: -1) }
+    @objc func resetFontSize(_ sender: Any?) { zoom(by: 0) }
+
+    private func zoom(by step: Int) {
+        // A page covered by its PDF or its source shows a preview: that is
+        // what is sized, not the page hidden under it (found in review).
+        if let page = keyboardBrowserPage, page.shownSource == nil { return page.zoom(by: step) }
+        guard frontPreview else { return }
+        switch step {
+        case 1: previewTabs.settings.increase()
+        case -1: previewTabs.settings.decrease()
+        default: previewTabs.settings.reset()
+        }
+    }
+
+    /// Whether a preview is in front, as find picks one: of the area
+    /// you're in, then the column, the main area and the strip. A file tab,
+    /// or a browser covered by its PDF or its source; a browser showing its
+    /// page is not.
+    private var frontPreview: Bool {
+        for tab in frontRegions.compactMap({ gitPanel.activeTab(in: $0) }) {
+            if tab.filePath != nil { return true }
+            if let id = tab.browserID {
+                return BrowserTabs.shared.existingPage(for: id)?.shownSource != nil
+            }
+        }
+        return false
+    }
 
     /// ⌘/: the shortcut list, on the site because that is the one copy that
     /// is kept.
@@ -2206,12 +2237,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     /// The first searchable tab in front: of the area you're in, then the
     /// column, the main area, the strip. A file that is text and not
-    /// rendered, or a browser that is somewhere.
+    /// rendered, or a PDF, or a browser that is somewhere.
     private func findTarget() -> FindTarget? {
         for tab in frontRegions.compactMap({ gitPanel.activeTab(in: $0) }) {
             if let path = tab.filePath {
                 let document = previewTabs.document(for: path).document
-                if document.mode != .rendered, !document.isBinary { return .file(path) }
+                if document.isSearchable { return .file(path) }
             } else if let id = tab.browserID, BrowserTabs.shared.existingPage(for: id)?.location != nil {
                 return .page(id)
             }
@@ -2597,7 +2628,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if menuItem.action == #selector(increaseFontSize(_:))
             || menuItem.action == #selector(decreaseFontSize(_:))
             || menuItem.action == #selector(resetFontSize(_:)) {
-            return keyboardBrowserPage != nil
+            return keyboardBrowserPage != nil || frontPreview
         }
         if menuItem.action == #selector(reopenClosedTab(_:)) {
             return gitPanel.canReopenClosedTab

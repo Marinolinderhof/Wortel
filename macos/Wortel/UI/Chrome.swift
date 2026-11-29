@@ -41,6 +41,10 @@ enum Chrome {
     }
     /// The pages: the terminal, and the side column's tabs.
     static let content = dynamic(light: 0xFFFFFF, dark: 0x1F1F1F)
+    /// Behind a PDF's pages: a light grey in light mode, so white paper
+    /// stands out from it (on the page's own white it did not); the page's
+    /// colour in dark, where white paper stands out already.
+    static let pageBackdrop = dynamic(light: 0xF2F2F2, dark: 0x1F1F1F)
     /// The tab in front: the page's own colour in light mode, lifted in dark,
     /// where "the same colour as the page" disappears into it.
     static let raised = dynamic(light: 0xFFFFFF, dark: 0x2E2E2E)
