@@ -573,7 +573,7 @@ export const MARKUP_PAGE: FeaturePage = {
     },
   ],
   more: [
-    { name: 'The reference', blurb: 'Every shortcut and command, and the parts worth knowing exactly.', href: '/docs' },
+    { name: 'Documentation', blurb: 'Every shortcut and command, and the parts worth knowing exactly.', href: '/docs' },
     { name: 'Everything around the terminal', blurb: 'Worktrees, the command palette, a browser, and sessions that outlive the app.', href: '/#more' },
   ],
 };
@@ -671,7 +671,7 @@ export const LAYOUTS_PAGE: FeaturePage = {
     },
   ],
   more: [
-    { name: 'The reference', blurb: 'Every shortcut and command, and the parts worth knowing exactly.', href: '/docs' },
+    { name: 'Documentation', blurb: 'Every shortcut and command, and the parts worth knowing exactly.', href: '/docs' },
     { name: 'Everything around the terminal', blurb: 'Worktrees, the command palette, a browser, and sessions that outlive the app.', href: '/#more' },
   ],
 };
@@ -911,13 +911,13 @@ export const LEARN = {
   /** Where to go after the guide: the feature pages, then the rest. */
   more: [
     ...FEATURE_PAGES.map((p) => ({ name: p.name, blurb: p.blurb, href: p.path })),
-    { name: 'The reference', blurb: 'Every shortcut and command, and the parts worth knowing exactly.', href: '/docs' },
+    { name: 'Documentation', blurb: 'Every shortcut and command, and the parts worth knowing exactly.', href: '/docs' },
     { name: 'About', blurb: 'Why Wortel exists, and the six things it will not trade away.', href: '/about' },
   ],
   closing: {
     title: 'Open it again',
     tone: 'Everything where you left it',
-    body: 'The sessions are there, with what they printed while the window was closed. The reference has every key and command, and the feature pages go deeper.',
+    body: 'The sessions are there, with what they printed while the window was closed. The documentation has every key and command, and the feature pages go deeper.',
   },
   /** The work in /learn's windows, so they are not the homepage's: an
    *  online shop, where the homepage's windows work on Wortel itself. The
