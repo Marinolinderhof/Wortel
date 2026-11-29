@@ -839,9 +839,12 @@ export const LEARN = {
       link: ['The parts underneath', '/docs#internals'],
     },
   ] satisfies LearnPart[],
-  /** The worktree diagram (components/learn/Branches.astro): one repository
-   *  at the surface, and the folders its branches grow into under it. */
+  /** The worktree diagram (components/learn/Branches.astro): one repository,
+   *  and the folders its branches grow into, drawn as a flow. */
   branches: {
+    kinds: { repo: 'repository', tree: 'worktree' },
+    terms: { path: 'path', who: 'by' },
+    command: 'git worktree add',
     repo: { path: '~/Developer/shop', branch: 'main', who: 'You' },
     trees: [
       { path: '~/.wortel/worktrees/shop/refund-webhook', branch: 'refund-webhook', who: 'Claude Code' },
@@ -876,14 +879,21 @@ export const LEARN = {
     hint: 'Hold a modifier, or press one here',
     none: 'Nothing in Wortel on these keys.',
   },
-  /** The last part's film (components/learn/Waterline.astro): the window
-   *  above the surface, and under it the process that holds every shell,
-   *  printing on whether the window is there or not. Each shell's lines are
-   *  what it prints, a chapter at a time. */
+  /** The last part's film (components/learn/Waterline.astro), drawn as a
+   *  flow: the app above the surface, and under it the process that holds
+   *  every shell, printing on whether the app is there or not. Each shell's
+   *  lines are what it prints, a chapter at a time. */
   waterline: {
     above: 'What you see',
     below: 'What keeps it running',
-    keeper: 'The process that keeps your terminals running',
+    app: {
+      kind: 'app', name: 'Wortel', on: 'running', off: 'not running',
+      window: ['window', 'open', 'closed'], sessions: 'sessions', done: 'done',
+    },
+    keeper: {
+      kind: 'process', name: 'wortel-keeper',
+      rows: [['holds', 'every terminal and what it printed'], ['outlives', 'a quit, an update, a crash']],
+    },
     gone: 'Wortel is not running. The shells are.',
     /** `name` is the canvas's row, shown as `example` names it. */
     shells: [

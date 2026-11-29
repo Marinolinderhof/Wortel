@@ -1,74 +1,106 @@
 ---
-// The last part of /learn, and the name said out loud: wortel is root. One
-// stage, cut in two by the surface. Above it, the window: a short sidebar of
-// three sessions with agents at work. Under it, where the photo goes under
-// water, the process that keeps every terminal running, and the three shells
-// it holds, each printing as it goes.
+// The last part of /learn, and the name said out loud: wortel is root. A
+// flow on the dot grid (site.css, a flow), cut in two by the surface. Above
+// it, the app. Under it, the process that holds every terminal, and the
+// three shells it holds, each printing as it goes. What travels the wires
+// is what the shells print, on its way up to the app.
 //
 // A film in four chapters (scripts/film.ts), with the steps under it
 // following along (components/learn/Steps.astro):
-//   At work        the window and the shells, at work;
-//   Quit           ⌘Q, and the window goes, and its root with it;
+//   At work        the app and the shells, at work;
+//   Quit           ⌘Q, and the app goes, and its wire with it;
 //   Still at work  the shells print on, and two agents finish;
-//   Open again     the window comes back to them, as they are now.
-// The words are LEARN.waterline in data/site.ts. The window is the canvas's
-// sidebar; what is under the surface is a picture in the site's own type.
+//   Open again     the app comes back to them, as they are now.
+// The words are LEARN.waterline in data/site.ts. Not the app's window: a
+// diagram, in the site's own type (it was a sidebar on the lake, and a
+// sidebar that small read as a squashed app).
 import Stage from '../Stage.astro';
-import Sidebar from '../../app/gen/Sidebar.astro';
 import { LEARN } from '../../data/site';
 const W = LEARN.waterline;
 const chapters = W.steps.map((s) => s.name);
 const n = W.shells.length;
-const ends = W.shells.map((_, i) => ((i + 0.5) / n) * 600);
 /** A shell's session as the sidebar names it (LEARN.example). */
 const rows: Record<string, { name: string }> = LEARN.example.rows;
 const shown = (name: string) => rows[name]?.name ?? name;
+const state = { on: W.app.on, off: W.app.off, open: W.app.window[1], closed: W.app.window[2] };
 ---
-<Stage example={LEARN.example} film="roots" chapters={chapters} photo="lake" at="50% 66%" zoom={1.2} w={234} h={232} class="wl">
-  <p class="where up">{W.above}</p>
-  <div class="win wapp wl-win" data-wlwin aria-hidden="true" data-nosnippet data-shells={JSON.stringify(W.shells.map((s) => [s.name, s.lines.length]))}>
-    <div class="absolute inset-0 bg-sidebar backdrop-blur-[50px] backdrop-saturate-[1.8]"></div>
-    <div class="relative flex w-[234px]"><Sidebar /></div>
-  </div>
-  <p class="gone" data-gone>{W.gone}</p>
-  <div class="under" data-nosnippet>
-    <p class="where down">{W.below}</p>
-    <svg class="stem" viewBox="0 0 2 48" preserveAspectRatio="none" aria-hidden="true"><path d="M1 0 V48" pathLength="1" vector-effect="non-scaling-stroke" /></svg>
-    <div class="keeper">{W.keeper}</div>
-    <svg class="lines" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true">
-      {ends.map((x) => <path d={`M300 0 C300 40 ${x} 24 ${x} 64`} pathLength="1" vector-effect="non-scaling-stroke" />)}
+<Stage film="roots" chapters={chapters} grid class="wl">
+  <div class="wlf" data-wlf data-nosnippet data-words={JSON.stringify(state)} data-shells={JSON.stringify(W.shells.map((s) => s.lines.length))}>
+    <svg class="wires" aria-hidden="true">
+      <path class="up" data-from="app" data-to="keeper" />
+      {W.shells.map((_, i) => <path data-from="keeper-out" data-to={`shell-${i}`} />)}
     </svg>
+    <div class="packets" aria-hidden="true">
+      <i class="packet app-wire" data-on="keeper" style="--d:-0.6s"></i>
+      <i class="packet app-wire" data-on="keeper" style="--d:-1.8s"></i>
+      {W.shells.map((_, i) => <i class="packet" data-on={`shell-${i}`} data-of={i} style={`--d:${-i * 0.7}s;--t:${2.2 + i * 0.3}s`}></i>)}
+    </div>
+
+    <p class="lane above">{W.above}</p>
+    <div class="node app" data-app>
+      <header>
+        <img src="/icon-128.png" width="16" height="16" alt="" />
+        <span class="title">{W.app.name}</span>
+        <span class="end kind state"><i class="led" aria-hidden="true"></i><span data-app-state>{W.app.on}</span></span>
+      </header>
+      <dl>
+        <dt>{W.app.window[0]}</dt><dd data-app-window>{W.app.window[1]}</dd>
+        <dt>{W.app.sessions}</dt><dd>{n}</dd>
+        <dt>{W.app.done}</dt><dd data-app-done>0</dd>
+      </dl>
+      <p class="gone" data-gone>{W.gone}</p>
+      <i class="port out" data-port="app" aria-hidden="true"></i>
+    </div>
+
+    <div class="surface"><span class="lane below">{W.below}</span></div>
+
+    <div class="node keeper">
+      <i class="port" data-port="keeper" aria-hidden="true"></i>
+      <header><span class="title proc">{W.keeper.name}</span><span class="end kind">{W.keeper.kind}</span></header>
+      <dl>{W.keeper.rows.map(([t, d]) => <><dt>{t}</dt><dd>{d}</dd></>)}</dl>
+      <i class="port out" data-port="keeper-out" aria-hidden="true"></i>
+    </div>
+
     <ul class="shells wapp" style={`--n:${n}`}>
       {W.shells.map((s, i) => (
-        <li class="shell" data-shell={i}>
-          <p class="top"><span class="name">{shown(s.name)}</span><span class="state" data-state><span class="wave" aria-hidden="true"><i></i><i></i><i></i></span><span class="dot bg-chart-2" aria-hidden="true"></span></span></p>
-          <p class="cmd">$ {s.agent}</p>
-          <ol class="out" data-out>{s.lines.map((l) => <li hidden>{l}</li>)}</ol>
+        <li class="node shell" data-shell={i}>
+          <i class="port" data-port={`shell-${i}`} aria-hidden="true"></i>
+          <header>
+            <span class="title">{shown(s.name)}</span>
+            <span class="end shellstate"><span class="wave" aria-hidden="true"><i></i><i></i><i></i></span><span class="dot bg-chart-2" aria-hidden="true"></span></span>
+          </header>
+          <div class="body">
+            <p class="cmd">$ {s.agent}</p>
+            <ol class="printed" data-out>{s.lines.map((l) => <li hidden>{l}</li>)}</ol>
+          </div>
         </li>
       ))}
     </ul>
+    <div class="keys glass" data-keys="quit" aria-hidden="true"><kbd>⌘</kbd><kbd>Q</kbd></div>
   </div>
-  <div class="keys glass" data-keys="quit" aria-hidden="true"><kbd>⌘</kbd><kbd>Q</kbd></div>
 </Stage>
 
 <script>
   import { gsap } from 'gsap';
-  import { Sidebar, named, pressKeys, reduced } from '../../scripts/app';
+  import { pressKeys, reduced } from '../../scripts/app';
   import { film } from '../../scripts/film';
+  import { wires } from '../../scripts/wires';
   const root = document.querySelector<HTMLElement>('[data-film="roots"]');
   if (root) {
-    const win = root.querySelector<HTMLElement>('[data-wlwin]')!;
-    // Each shell's session and how many lines it prints (data/site.ts is for
-    // the build only).
-    const SHELLS = JSON.parse(win.dataset.shells!) as [string, number][];
-    const gone = root.querySelector<HTMLElement>('[data-gone]')!;
-    const stem = root.querySelector<SVGElement>('.stem')!;
-    const quitKeys = root.querySelector<HTMLElement>('[data-keys="quit"]')!;
-    const sb = new Sidebar(named(win, 'Sidebar')!);
-    const names = SHELLS.map(([name]) => name);
-    sb.show(['Section Sessions', ...names]);
-    sb.select(names[0]);
-    const shells = Array.from(root.querySelectorAll<HTMLElement>('[data-shell]'));
+    const flow = root.querySelector<HTMLElement>('[data-wlf]')!;
+    wires(flow);
+    // The words for the app's state, and how many lines each shell prints
+    // (data/site.ts is for the build only).
+    const STATE = JSON.parse(flow.dataset.words!) as { on: string; off: string; open: string; closed: string };
+    const LINES = JSON.parse(flow.dataset.shells!) as number[];
+    const app = flow.querySelector<HTMLElement>('[data-app]')!;
+    const appState = flow.querySelector<HTMLElement>('[data-app-state]')!;
+    const appWindow = flow.querySelector<HTMLElement>('[data-app-window]')!;
+    const appDone = flow.querySelector<HTMLElement>('[data-app-done]')!;
+    const gone = flow.querySelector<HTMLElement>('[data-gone]')!;
+    const quitKeys = flow.querySelector<HTMLElement>('[data-keys="quit"]')!;
+    const shells = Array.from(flow.querySelectorAll<HTMLElement>('[data-shell]'));
+    const packets = Array.from(flow.querySelectorAll<HTMLElement>('.packet[data-of]'));
 
     // What each shell has printed by the end of each chapter: one line
     // working, two when you quit, all four by the time you come back, but
@@ -76,9 +108,7 @@ const shown = (name: string) => rows[name]?.name ?? name;
     // unless it is the one still working.
     const STILL = 2;
     const printed = [[1, 1, 1], [2, 2, 2], [4, 4, 3], [4, 4, 3]];
-    const done = (shell: number, lines: number) => shell !== STILL && lines === SHELLS[shell][1];
-    // The sidebar knows what the window saw: while it is gone, nothing.
-    let seen = [false, false, false];
+    const done = (shell: number, lines: number) => shell !== STILL && lines === LINES[shell];
 
     const show = (chapter: number, animate: boolean) => {
       const counts = printed[chapter];
@@ -89,94 +119,82 @@ const shown = (name: string) => rows[name]?.name ?? name;
           li.hidden = k >= counts[i];
           if (animate && was && !li.hidden) gsap.fromTo(li, { opacity: 0, y: 4 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out', delay: 0.3 + k * 0.05 + i * 0.4, clearProps: 'all' });
         });
-        el.toggleAttribute('data-done', done(i, counts[i]));
+        const finished = done(i, counts[i]);
+        el.toggleAttribute('data-done', finished);
+        // A shell that is done sends nothing more up the wire.
+        packets[i].hidden = finished;
       });
     };
-    const windowShown = (on: boolean, animate: boolean) => {
-      root.toggleAttribute('data-quit', !on);
+    /** The app, running or not. It knows what it saw: while it is gone, nothing. */
+    const running = (on: boolean, chapter: number, animate: boolean) => {
+      flow.toggleAttribute('data-quit', !on);
+      appState.textContent = on ? STATE.on : STATE.off;
+      appWindow.textContent = on ? STATE.open : STATE.closed;
+      if (on) appDone.textContent = String(printed[chapter].filter((c, i) => done(i, c)).length);
       const d = animate && !reduced() ? 1 : 0;
-      gsap.to(win, { autoAlpha: on ? 1 : 0, y: on ? 0 : 16, scale: on ? 1 : 0.98, duration: 0.5 * d, ease: on ? 'power3.out' : 'power2.inOut', overwrite: true });
-      gsap.to(gone, { autoAlpha: on ? 0 : 1, duration: 0.4 * d, delay: on ? 0 : 0.7 * d, overwrite: true });
-      gsap.to(stem, { opacity: on ? 1 : 0.25, duration: 0.4 * d, overwrite: true });
+      gsap.to(app, { opacity: on ? 1 : 0.55, duration: 0.5 * d, ease: on ? 'power3.out' : 'power2.inOut', overwrite: true });
+      gsap.to(gone, { autoAlpha: on ? 0 : 1, height: on ? 0 : 'auto', duration: 0.4 * d, delay: on ? 0 : 0.3 * d, overwrite: true });
     };
-    const statuses = (chapter: number) => {
-      names.forEach((name, i) => {
-        const st = done(i, printed[chapter][i]) ? 'done' : 'working';
-        if (seen[i] !== (st === 'done')) { sb.status(name, st); seen[i] = st === 'done'; }
-      });
-    };
-    // The first paint: everyone at work.
-    names.forEach((name) => sb.status(name, 'working'));
+    gsap.set(gone, { autoAlpha: 0, height: 0 });
 
     film(root, (f) => [
-      { hold: 4.5, enter(animate) { windowShown(true, animate); show(0, animate); statuses(0); } },
+      { hold: 4.5, enter(animate) { running(true, 0, animate); show(0, animate); } },
       {
         hold: 4,
         enter(animate) {
           show(1, animate);
-          if (!animate || reduced()) { windowShown(false, false); return; }
-          // The keys first, then the window goes.
+          if (!animate || reduced()) { running(false, 1, false); return; }
+          // The keys first, then the app goes.
           pressKeys(gsap.timeline(), quitKeys, 0, 1);
-          f.later(() => windowShown(false, true), 0.6);
+          f.later(() => running(false, 1, true), 0.6);
         },
       },
-      { hold: 5, enter(animate) { windowShown(false, false); show(2, animate); } },
-      { hold: 5.5, enter(animate) { windowShown(true, animate); show(3, false); statuses(3); } },
+      { hold: 5, enter(animate) { running(false, 2, false); show(2, animate); } },
+      { hold: 5.5, enter(animate) { show(3, false); running(true, 3, animate); } },
     ], 2);
   }
 </script>
 
 <style>
-  /* The stage, cut in two: the photo above, and under the surface a band of
-     the page's raised fog over it, so the lake goes under water. */
-  :global(.wl .set) { gap: 0; }
-  .where { margin: 0; font-size: 13px; line-height: 16px; color: var(--ink); text-shadow: 0 1px 8px var(--fog-0); }
-  .up { align-self: flex-start; margin-bottom: 16px; }
-  .wl-win { z-index: 1; }
-  .wl-win :global([data-name="Sidebar"]) { height: 232px; }
-  .gone {
-    position: absolute; top: 128px; left: 50%; translate: -50% 0; z-index: 2; margin: 0;
-    padding: 8px 16px; border-radius: 999px; font-size: 14px; line-height: 24px; white-space: nowrap; color: var(--ink);
-    opacity: 0; visibility: hidden;
-  }
-  .gone { background: color-mix(in srgb, var(--fog-0) 76%, transparent); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); box-shadow: 0 0 0 0.5px var(--line-2); }
-  .under { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; margin-top: 48px; padding-top: 24px; }
-  /* The water: to the stage's edges and its foot (its padding is 48, 48). */
-  .under::before {
-    content: ''; position: absolute; z-index: -1; top: 0; left: -48px; right: -48px; bottom: -48px;
-    background: color-mix(in srgb, var(--fog-1) 94%, transparent);
-    border-top: 1px solid var(--line-2);
-  }
-  .down { align-self: flex-start; color: var(--ink-2); text-shadow: none; }
-  /* The window's root: from the surface to the process. Faint while the
-     window is gone. */
-  .stem { position: absolute; top: -48px; left: 50%; width: 2px; height: 72px; translate: -1px 0; overflow: visible; }
-  .stem path, .lines path { fill: none; stroke: var(--ink-3); stroke-width: 1; }
-  [data-quit] .stem path { stroke-dasharray: 2 4; }
-  .keeper {
-    padding: 8px 24px; border-radius: 999px; background: var(--fog-0); color: var(--ink);
-    font: 500 14px/24px var(--font-sans); text-align: center;
-    box-shadow: 0 0 0 1px var(--line-2);
-  }
-  .lines { display: block; width: 100%; height: 64px; }
-  .shells { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 24px; background: none; }
-  .shell {
-    display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px; border-radius: 16px;
-    background: var(--background); color: var(--foreground); box-shadow: 0 0 0 1px var(--line);
-    font: 500 12px/16px var(--font-mono);
-  }
+  .wlf { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; padding-top: 8px; }
+  .lane.above { align-self: flex-start; margin: 0 0 16px; }
+  .app { width: min(336px, 100%); }
+  .app header img { flex: none; width: 16px; height: 16px; }
+  .state { display: inline-flex; align-items: center; gap: 8px; }
+  /* Running: the system's mint. Not running: an empty ring. */
+  .led { width: 7px; height: 7px; border-radius: 50%; background: #34c759; transition: background-color 300ms ease, box-shadow 300ms ease; }
+  [data-quit] .led { background: transparent; box-shadow: inset 0 0 0 1px var(--ink-3); }
+  [data-quit] .app { box-shadow: 0 0 0 1px var(--line-2); background: color-mix(in srgb, var(--fog-0) 50%, transparent); }
+  [data-quit] .app dd { color: var(--ink-3); }
+  .gone { margin: 0; padding: 0 16px; overflow: hidden; font-size: 13px; line-height: 16px; color: var(--ink); visibility: hidden; }
+  .gone::after { content: ''; display: block; height: 16px; }
+  /* The app's wire: gone with the app, a dashed line where it was. */
+  .wires .up { transition: opacity 300ms ease; }
+  [data-quit] .wires .up { stroke-dasharray: 2 4; opacity: 0.6; }
+  [data-quit] .packet.app-wire { display: none; }
+  .packet[hidden] { display: none; }
+
+  /* The surface: a line across the grid, the stage's edge to edge (its
+     padding is 48), and under it the lane's name. */
+  .surface { position: relative; align-self: stretch; height: 96px; }
+  .surface::before { content: ''; position: absolute; left: -48px; right: -48px; top: 32px; border-top: 1px dashed var(--line-2); }
+  .surface .lane { position: absolute; left: 0; top: 48px; }
+  .keeper { width: min(384px, 100%); }
+  .proc { font-family: var(--font-mono); font-size: 13px; }
+
+  .shells { list-style: none; margin: 64px 0 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 24px; background: none; }
+  .shell { background: var(--background); color: var(--foreground); }
+  .shell .body { display: flex; flex-direction: column; gap: 8px; padding: 16px; font: 500 12px/16px var(--font-mono); }
   .shell p { margin: 0; }
-  .shell .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 500 13px/16px var(--font-sans); color: var(--ink); }
-  .shell .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .shell .cmd { color: var(--ink-3); }
-  .out { list-style: none; margin: 0; padding: 0; min-height: 64px; display: flex; flex-direction: column; gap: 0; }
-  .out li { overflow-wrap: anywhere; }
-  .out li:not(:last-child) { color: var(--ink-3); }
+  .printed { list-style: none; margin: 0; padding: 0; min-height: 64px; display: flex; flex-direction: column; }
+  .printed li { overflow-wrap: anywhere; }
+  .printed li:not(:last-child) { color: var(--ink-3); }
   /* The state, as the sidebar draws it: three dots in a wave while working,
      a mint dot once done. */
-  .state { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 16px; flex: none; }
+  .shellstate { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 16px; }
   .wave { display: flex; gap: 2px; }
-  .wave i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.35; animation: wave 1.4s ease-in-out infinite; }
+  .wave i { width: 3px; height: 3px; border-radius: 50%; background: var(--ink-2); opacity: 0.35; animation: wave 1.4s ease-in-out infinite; }
   .wave i:nth-child(2) { animation-delay: 0.18s; }
   .wave i:nth-child(3) { animation-delay: 0.36s; }
   @keyframes wave { 50% { opacity: 1; } }
@@ -184,18 +202,16 @@ const shown = (name: string) => rows[name]?.name ?? name;
   [data-done] .wave { display: none; }
   [data-done] .dot { display: block; }
   @media (prefers-reduced-motion: reduce) { .wave i { animation: none; opacity: 0.6; } }
-  .keys { left: 50%; top: 120px; translate: -50% 0; }
+  /* Over the app, where the key is pressed. */
+  .keys { left: 50%; top: 72px; translate: -50% 0; z-index: 3; }
+  /* What travels up the wires: what the shells print, on its way to the app. */
+  .packet { animation-direction: reverse; }
 
   @media (max-width: 760px) {
-    /* The window keeps its own width: it is a sidebar, not a stage's window. */
-    :global(.wl .win.wl-win) { width: 234px; }
-    .down { margin-bottom: 16px; }
-    .under::before { left: -16px; right: -16px; bottom: -16px; }
-    .stem { top: -48px; }
-    .lines { display: none; }
-    .keeper { margin-bottom: 24px; }
-    .shells { grid-template-columns: 1fr; gap: 16px; }
-    .wl-win { align-self: center; }
-    .gone { white-space: normal; width: max-content; max-width: calc(100% - 32px); text-align: center; }
+    .app, .keeper { width: 100%; }
+    .surface::before { left: -16px; right: -16px; }
+    .keeper .port.out { left: 24px; }
+    .shells { margin-top: 48px; grid-template-columns: 1fr; gap: 16px; padding-left: 48px; }
+    .shells .port { --side: left; left: 0; top: 24px; }
   }
 </style>

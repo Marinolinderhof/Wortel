@@ -549,6 +549,60 @@ a, button, summary, select, [role="tab"] { touch-action: manipulation; }
   .js .stage[data-reveal]::before { scale: none; }
 }
 
+/* ---- a flow: how the parts underneath connect ------------------------------
+   Not the app, so not a window: a diagram in the site's own type, drawn as a
+   flow on a dot grid (/learn: the worktrees, and what keeps the shells
+   running). Nodes are cards with a kind in mono over them, ports where a
+   wire meets them, and a wire is drawn port to port by scripts/wires.ts,
+   on the grid's own 16. What a node says about itself is a row of terms
+   and values, as a config would say it. */
+.flow {
+  --dot: color-mix(in srgb, var(--ink) 16%, transparent);
+  position: relative; isolation: isolate; border-radius: 20px;
+  background: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0) 7px 7px / 16px 16px, var(--fog-1);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+/* A stage can stand on the grid instead of a photo (Stage.astro, grid). */
+.stage.grid { background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 16%, transparent) 1px, transparent 0) 7px 7px / 16px 16px, var(--fog-1); }
+.stage.grid::before { display: none; }
+:is(.flow, .stage.grid) .wires { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+:is(.flow, .stage.grid) .wires path { fill: none; stroke: var(--ink-3); stroke-width: 1; }
+:is(.flow, .stage.grid) .packets { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+/* Something on its way along a wire. */
+:is(.flow, .stage.grid) .packet {
+  position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ink); offset-rotate: 0deg; offset-distance: 0%;
+  animation: packet var(--t, 2.4s) linear var(--d, 0s) infinite; opacity: 0;
+}
+@keyframes packet { 0% { offset-distance: 0%; opacity: 0; } 12%, 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :is(.flow, .stage.grid) .packet { display: none; } }
+.node {
+  position: relative; z-index: 1; display: flex; flex-direction: column; min-width: 0;
+  border-radius: 12px; background: var(--fog-0);
+  box-shadow: 0 0 0 1px var(--line-2), 0 8px 24px rgb(0 0 0 / 0.05);
+}
+.node > header {
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.node .kind { font: 500 11px/16px var(--font-mono); color: var(--ink-3); }
+.node .title { min-width: 0; font: 500 14px/24px var(--font-sans); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node .end { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.node dl { margin: 0; padding: 8px 16px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 16px; font: 500 12px/24px var(--font-mono); }
+.node dt { color: var(--ink-3); }
+.node dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+/* A port: where a wire meets the node. --side tells scripts/wires.ts which
+   way a wire comes into it: from above (top), or from the left (left). */
+.port {
+  --side: top;
+  position: absolute; z-index: 2; left: 50%; top: 0; width: 8px; height: 8px; margin: -4px 0 0 -4px;
+  border-radius: 50%; background: var(--fog-0); box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+.port.out { top: 100%; }
+/* A label on the grid: a step's command, or a lane's name. */
+:is(.flow, .stage.grid) .tag { position: relative; z-index: 1; display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; font: 500 12px/24px var(--font-mono); color: var(--ink-2); background: var(--fog-1); box-shadow: 0 0 0 1px var(--line-2); }
+:is(.flow, .stage.grid) .lane { font: 500 11px/16px var(--font-mono); color: var(--ink-3); }
+
 /* ---- prose: Markdown and long-form copy ---------------------------------- */
 .prose { font-size: 16px; line-height: 28px; color: var(--ink-2); }
 .prose :where(p) { margin: 0; text-wrap: pretty; }

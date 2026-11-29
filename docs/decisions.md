@@ -3665,7 +3665,11 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   `data-example` and applied by `Sidebar` in `scripts/app.ts`, which renames
   only what is read, so every scene still finds rows by the canvas's names.
   A film whose window shows a session's own work (a diff, the site's page)
-  keeps that session and its folder. Not done: a sticky index (no pinned
+  keeps that session and its folder. The two pictures of what is
+  underneath (the worktrees, and the quit film) are flows on a dot grid,
+  nodes wired port to port (`.flow` in `site.css`, `scripts/wires.ts`): the
+  quit film was a 234-point sidebar on the lake, and a sidebar that small
+  read as a squashed app. Not done: a sticky index (no pinned
   anything, 2026-10-08), taking keys from the browser on the keyboard (a key
   pressed only lights its cap).
 
