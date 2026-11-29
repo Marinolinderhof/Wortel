@@ -190,18 +190,6 @@ const state = { on: W.app.on, off: W.app.off, open: W.app.window[1], closed: W.a
   .printed { list-style: none; margin: 0; padding: 0; min-height: 64px; display: flex; flex-direction: column; }
   .printed li { overflow-wrap: anywhere; }
   .printed li:not(:last-child) { color: var(--ink-3); }
-  /* The state, as the sidebar draws it: three dots in a wave while working,
-     a mint dot once done. */
-  .shellstate { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 16px; }
-  .wave { display: flex; gap: 2px; }
-  .wave i { width: 3px; height: 3px; border-radius: 50%; background: var(--ink-2); opacity: 0.35; animation: wave 1.4s ease-in-out infinite; }
-  .wave i:nth-child(2) { animation-delay: 0.18s; }
-  .wave i:nth-child(3) { animation-delay: 0.36s; }
-  @keyframes wave { 50% { opacity: 1; } }
-  .dot { display: none; width: 7px; height: 7px; border-radius: 50%; }
-  [data-done] .wave { display: none; }
-  [data-done] .dot { display: block; }
-  @media (prefers-reduced-motion: reduce) { .wave i { animation: none; opacity: 0.6; } }
   /* Over the app, where the key is pressed. */
   .keys { left: 50%; top: 72px; translate: -50% 0; z-index: 3; }
   /* What travels up the wires: what the shells print, on its way to the app. */

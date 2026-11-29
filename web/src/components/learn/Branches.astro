@@ -2,7 +2,11 @@
 // Worktrees, drawn as a flow (site.css, a flow): the repository, and the
 // folders its branches grow into, one agent in each, wired to it by the
 // command that makes them. The wires draw themselves down when the picture
-// arrives (scripts/wires.ts draws them port to port). The paths are the ones
+// arrives (scripts/wires.ts draws them port to port). Then it moves, while
+// it is on screen: each agent is at work, and now and then one commits. Its
+// count goes up and the commit travels up the wire into the repository,
+// because that is where a worktree's commits are kept: one store of objects,
+// shared by every folder. The paths are the ones
 // Wortel makes (~/.wortel/worktrees/<repo>/<branch>, macos/Wortel/Git/
 // GitWorktree.swift); the words are LEARN.branches in data/site.ts.
 import { LEARN } from '../../data/site';
@@ -12,6 +16,7 @@ const { kinds, terms, command, repo, trees, shared } = LEARN.branches;
   <svg class="wires" aria-hidden="true">
     {trees.map((t) => <path data-from="repo" data-to={t.branch} pathLength="1" />)}
   </svg>
+  <div class="packets" aria-hidden="true"></div>
   <div class="node repo">
     <header>
       <i class="glyph" aria-hidden="true"></i><span class="title">{repo.branch}</span>
@@ -23,13 +28,16 @@ const { kinds, terms, command, repo, trees, shared } = LEARN.branches;
   <div class="split"><span class="tag">{command}</span></div>
   <ul class="trees" style={`--n:${trees.length}`}>
     {trees.map((t, i) => (
-      <li class="node" style={`--d:${0.6 + i * 0.12}s`}>
+      <li class="node" style={`--d:${0.6 + i * 0.12}s`} data-tree={t.branch}>
         <i class="port" data-port={t.branch} aria-hidden="true"></i>
         <header>
           <i class="glyph" aria-hidden="true"></i><span class="title">{t.branch}</span>
-          <span class="end kind">{kinds.tree}</span>
+          <span class="end"><span class="kind">{kinds.tree}</span><span class="shellstate" aria-hidden="true"><span class="wave"><i></i><i></i><i></i></span></span></span>
         </header>
-        <dl><dt>{terms.path}</dt><dd>{t.path}</dd><dt>{terms.who}</dt><dd>{t.who}</dd></dl>
+        <dl>
+          <dt>{terms.path}</dt><dd>{t.path}</dd><dt>{terms.who}</dt><dd>{t.who}</dd>
+          <dt>{terms.commits}</dt><dd data-commits>{t.commits}</dd>
+        </dl>
       </li>
     ))}
   </ul>
@@ -38,7 +46,56 @@ const { kinds, terms, command, repo, trees, shared } = LEARN.branches;
 
 <script>
   import { wires } from '../../scripts/wires';
-  document.querySelectorAll<HTMLElement>('[data-roots]').forEach(wires);
+  import { reduced } from '../../scripts/app';
+  document.querySelectorAll<HTMLElement>('[data-roots]').forEach((root) => {
+    wires(root);
+    const packets = root.querySelector<HTMLElement>('.packets')!;
+    const repoPort = root.querySelector<HTMLElement>('[data-port="repo"]')!;
+    const trees = Array.from(root.querySelectorAll<HTMLElement>('[data-tree]'));
+    const start = trees.map((t) => t.querySelector<HTMLElement>('[data-commits]')!.textContent!);
+
+    /** One commit: the count goes up where it was made, and the commit
+     *  travels up the wire into the repository, which takes it in. */
+    const commit = (tree: HTMLElement) => {
+      const count = tree.querySelector<HTMLElement>('[data-commits]')!;
+      count.textContent = String(Number(count.textContent) + 1);
+      count.animate([{ color: 'var(--accent)' }, { color: 'var(--ink)' }], { duration: 900, easing: 'ease-out' });
+      const d = root.querySelector(`.wires path[data-to="${tree.dataset.tree}"]`)?.getAttribute('d');
+      if (!d) return;
+      const k = document.createElement('i');
+      k.className = 'packet once';
+      k.style.offsetPath = `path('${d}')`;
+      packets.append(k);
+      k.animate([
+        { offsetDistance: '100%', opacity: 0 },
+        { opacity: 1, offset: 0.12 },
+        { opacity: 1, offset: 0.88 },
+        { offsetDistance: '0%', opacity: 0 },
+      ], { duration: 1200, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' }).finished.then(() => {
+        k.remove();
+        repoPort.animate([{ scale: 1 }, { scale: 1.75 }, { scale: 1 }], { duration: 400, easing: 'ease-out' });
+      }, () => k.remove());
+    };
+
+    // Each agent commits at its own pace while the picture is on screen;
+    // off screen, nothing runs, and the counts go back to where they were.
+    const PACE = [3.4, 4.6, 5.8];
+    let timers: number[] = [];
+    const run = () => {
+      if (timers.length) return;
+      trees.forEach((t, i) => {
+        const next = (wait: number) => timers.push(window.setTimeout(() => { commit(t); next(PACE[i] * 1000); }, wait));
+        next(1600 + i * 1300);
+      });
+    };
+    const stop = () => {
+      timers.forEach(clearTimeout); timers = [];
+      packets.replaceChildren();
+      trees.forEach((t, i) => (t.querySelector<HTMLElement>('[data-commits]')!.textContent = start[i]));
+    };
+    if (reduced()) return;
+    new IntersectionObserver(([e]) => (e.isIntersecting ? run() : stop()), { threshold: 0.4 }).observe(root);
+  });
 </script>
 
 <style>
@@ -50,6 +107,8 @@ const { kinds, terms, command, repo, trees, shared } = LEARN.branches;
   .split { position: relative; width: 100%; height: 112px; }
   .split .tag { position: absolute; left: calc(50% + 16px); top: 12px; }
   .trees { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 24px; }
+  /* A commit on its way: once, not round and round as a stream is. */
+  .packets :global(.packet.once) { animation: none; opacity: 0; }
   .shared { align-self: flex-start; margin: 40px 0 0; font-size: 13px; line-height: 16px; color: var(--ink-3); }
 
   /* The wires grow down when the picture arrives, then the folders come up. */

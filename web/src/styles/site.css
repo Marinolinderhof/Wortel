@@ -30,6 +30,12 @@
    THE APP: every visual is the real app, generated from the Opmaak canvas
    (see app.css). It follows the page: light on the light page, dark at night.
 
+   THE PARTS UNDERNEATH: a picture of what is not on screen in the app (how
+   the pieces connect, what runs under the window) is never a made-up window
+   or a shrunken piece of one. It is a flow (.flow, below): nodes on a dot
+   grid, wired port to port, with what travels between them moving along
+   the wires.
+
    THE GRID: every margin, padding, gap and fixed height is a multiple of 8.
    Exempt: 1px hairlines, radii, font sizes and content-derived widths.
 
@@ -550,6 +556,8 @@ a, button, summary, select, [role="tab"] { touch-action: manipulation; }
 }
 
 /* ---- a flow: how the parts underneath connect ------------------------------
+   The style for every such picture (THE PARTS UNDERNEATH, above): reuse
+   these pieces rather than drawing another kind of diagram.
    Not the app, so not a window: a diagram in the site's own type, drawn as a
    flow on a dot grid (/learn: the worktrees, and what keeps the shells
    running). Nodes are cards with a kind in mono over them, ports where a
@@ -600,6 +608,18 @@ a, button, summary, select, [role="tab"] { touch-action: manipulation; }
 }
 .port.out { top: 100%; }
 /* A label on the grid: a step's command, or a lane's name. */
+/* A node's state, as the sidebar draws it (.shellstate): three dots in a
+   wave while working, a mint dot once done ([data-done] on the node). */
+.shellstate { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 16px; }
+.shellstate .wave { display: flex; gap: 2px; }
+.shellstate .wave i { width: 3px; height: 3px; border-radius: 50%; background: var(--ink-2); opacity: 0.35; animation: flow-wave 1.4s ease-in-out infinite; }
+.shellstate .wave i:nth-child(2) { animation-delay: 0.18s; }
+.shellstate .wave i:nth-child(3) { animation-delay: 0.36s; }
+@keyframes flow-wave { 50% { opacity: 1; } }
+.shellstate .dot { display: none; width: 7px; height: 7px; border-radius: 50%; }
+[data-done] .shellstate .wave { display: none; }
+[data-done] .shellstate .dot { display: block; }
+@media (prefers-reduced-motion: reduce) { .shellstate .wave i { animation: none; opacity: 0.6; } }
 :is(.flow, .stage.grid) .tag { position: relative; z-index: 1; display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; font: 500 12px/24px var(--font-mono); color: var(--ink-2); background: var(--fog-1); box-shadow: 0 0 0 1px var(--line-2); }
 :is(.flow, .stage.grid) .lane { font: 500 11px/16px var(--font-mono); color: var(--ink-3); }
 

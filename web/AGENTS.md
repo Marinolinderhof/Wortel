@@ -96,6 +96,14 @@ npm run build        # → dist/, with the local pixel tools stripped out
 - Change a window's state through `src/scripts/app.ts`, not by touching markup.
 - It follows the page: light on the light page, dark at night. Check both.
 - Icons are exported from `../macos/Wortel/AppIcon.icon`. Never redrawn.
+- What the app does not show (how parts connect, what runs under the
+  window, what git does) is drawn as a flow, not as a window: nodes on a dot
+  grid wired port to port (`.flow` and `.node` in `site.css`, wires by
+  `src/scripts/wires.ts`), as `/learn` draws its worktrees and the quit film.
+  It moves: what travels between nodes runs along the wires (`.packet`),
+  and stops when the thing it stands for stops. A film of one is a `Stage`
+  with `grid` instead of a photo. Never a small or cut-down app window for
+  this: it reads as the app squashed.
 
 **Search and language models**
 
