@@ -510,9 +510,14 @@ own shadow, masked off the page, is drawn by the window server alone and
 is in no picture of the view, so it could not be looked at before it was
 shown. Nothing between a page and the scroll view clips (measured), so it
 shows past the page. The gap between pages is wider than PDFKit's (10
-points of the page above and below, 8 either side): at a narrow split's
-zoom PDFKit's 9.5 was 4 points on screen, and one page's shadow lay on
-the next. No line round the page: under the shadow a hairline read as a
+points of the page above and below, 8 either side, and more when the
+pages are shown small, so it stays wider on screen than the shadow
+reaches: `PDFPreviewCoordinator.margins`, set where Wortel sets the zoom;
+a pinch keeps the last): at a narrow split's zoom PDFKit's 9.5 was 4
+points on screen, and one page's shadow lay on the next. A place can be
+in a gap (less than nothing down a page), and is put back by scrolling
+to it: a PDF opens on page 1 with the gap over it, a zoom keeps the gap,
+and a page asked for shows the gap over it. No line round the page: under the shadow a hairline read as a
 second, lighter ring (looked at enlarged). The overlay takes no click.
 None of it is in mark-up's pictures, which are of the PDF.
 

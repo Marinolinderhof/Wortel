@@ -1967,8 +1967,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     @objc func resetFontSize(_ sender: Any?) { zoom(by: 0) }
 
     private func zoom(by step: Int) {
-        if let page = keyboardBrowserPage { return page.zoom(by: step) }
-        guard frontFileTab != nil else { return }
+        // A page covered by its PDF or its source shows a preview: that is
+        // what is sized, not the page hidden under it (found in review).
+        if let page = keyboardBrowserPage, page.shownSource == nil { return page.zoom(by: step) }
+        guard frontPreview else { return }
         switch step {
         case 1: previewTabs.settings.increase()
         case -1: previewTabs.settings.decrease()
@@ -1976,15 +1978,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    /// The file tab in front, as find picks one: of the area you're in,
-    /// then the column, the main area and the strip. Nil when a browser is
-    /// in front of it there.
-    private var frontFileTab: String? {
+    /// Whether a preview is in front, as find picks one: of the area
+    /// you're in, then the column, the main area and the strip. A file tab,
+    /// or a browser covered by its PDF or its source; a browser showing its
+    /// page is not.
+    private var frontPreview: Bool {
         for tab in frontRegions.compactMap({ gitPanel.activeTab(in: $0) }) {
-            if let path = tab.filePath { return path }
-            if tab.browserID != nil { return nil }
+            if tab.filePath != nil { return true }
+            if let id = tab.browserID {
+                return BrowserTabs.shared.existingPage(for: id)?.shownSource != nil
+            }
         }
-        return nil
+        return false
     }
 
     /// ⌘/: the shortcut list, on the site because that is the one copy that
@@ -2623,7 +2628,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if menuItem.action == #selector(increaseFontSize(_:))
             || menuItem.action == #selector(decreaseFontSize(_:))
             || menuItem.action == #selector(resetFontSize(_:)) {
-            return keyboardBrowserPage != nil || frontFileTab != nil
+            return keyboardBrowserPage != nil || frontPreview
         }
         if menuItem.action == #selector(reopenClosedTab(_:)) {
             return gitPanel.canReopenClosedTab

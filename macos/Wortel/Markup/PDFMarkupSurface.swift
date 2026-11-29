@@ -75,6 +75,10 @@ final class PDFMarkupSurface: MarkupSurface {
     func activate(moved: @escaping () -> Void) {
         self.moved = moved
         views.onChange = { [weak self] in self?.changed() }
+        // Pages are known by identity, and a PDF rebuilt while mark-up was
+        // off may have its new pages where the old ones were in memory:
+        // their lines would be the old ones (found in review, 2026-11-29).
+        lines = [:]
         observe()
         // The file may have been made again while nothing was listening:
         // after a copy mark-up is off, and the agent handed the note builds
@@ -86,6 +90,7 @@ final class PDFMarkupSurface: MarkupSurface {
         moved = nil
         views.onChange = {}
         watch.stop()
+        lines = [:]
         if forgetting { ties = [:] }
     }
 
@@ -122,7 +127,7 @@ final class PDFMarkupSurface: MarkupSurface {
             guard var tie = ties[number], tie.document !== document else { continue }
             tie.document = document
             if let text = tie.text, let line = tie.line {
-                if let found = Self.find(text, near: tie.page, at: line, in: document) {
+                if let found = Self.find(text, near: tie.page, at: line, in: document, lines: lines(of:)) {
                     (tie.page, tie.line) = (found.page, found.line)
                     tie.lost = false
                 } else {
@@ -144,13 +149,19 @@ final class PDFMarkupSurface: MarkupSurface {
     /// `PDFLines` reads lines: a heading "Results" renamed must not land on
     /// "Results and discussion", nor "Total" inside "Grand Total" (found in
     /// review, 2026-11-27).
-    static func find(_ text: String, near page: Int, at line: CGRect,
-                     in document: PDFDocument) -> (page: Int, line: CGRect)? {
+    ///
+    /// `lines` reads a page's lines: the adapter's own, made once a page,
+    /// since every mark looks through up to seven pages (found in review).
+    /// Words compared with their spaces left out: a space is a gap the
+    /// lines are read with, and a rebuild that kerns a line a little
+    /// differently can add or take one (`PDFLines.same`).
+    static func find(_ text: String, near page: Int, at line: CGRect, in document: PDFDocument,
+                     lines: @MainActor (PDFPage) -> [PDFLines.Line] = PDFLines.lines(of:)) -> (page: Int, line: CGRect)? {
         var order = [page]
         for step in 1...reach { order += [page + step, page - step] }
         for index in order where index >= 0 && index < document.pageCount {
             guard let candidate = document.page(at: index) else { continue }
-            let found = PDFLines.lines(of: candidate).filter { $0.text == text }.map(\.box)
+            let found = lines(candidate).filter { PDFLines.same($0.text, text) }.map(\.box)
             guard !found.isEmpty else { continue }
             if found.count == 1 { return (index, found[0]) }
             // Several on this page: the one nearest where it was, if one is
@@ -427,6 +438,14 @@ enum PDFLines {
         var box: CGRect
     }
 
+    /// Whether two lines read the same, spaces aside: the spaces are read
+    /// from gaps (`space`), and a line kerned a little differently by the
+    /// next build can come out with one more or one less.
+    static func same(_ a: String, _ b: String) -> Bool {
+        a.unicodeScalars.filter { !$0.properties.isWhitespace }.elementsEqual(
+            b.unicodeScalars.filter { !$0.properties.isWhitespace })
+    }
+
     /// A gap wider than this part of a line's height is a space.
     static let space: CGFloat = 0.18
     /// A gap wider than this many line heights is two lines.
@@ -484,8 +503,12 @@ enum PDFLines {
     private static func measured(_ part: NSRange, of text: NSString, on page: PDFPage, usual: CGFloat) -> Line? {
         var words = ""
         var box = CGRect.null
-        for offset in 0..<part.length {
-            let one = NSRange(location: part.location + offset, length: 1)
+        var at = part.location
+        while at < NSMaxRange(part) {
+            // A whole character: an emoji is two UTF-16 units, and half of
+            // one is no character (found in review).
+            let one = text.rangeOfComposedCharacterSequence(at: at).intersection(part) ?? NSRange(location: at, length: 1)
+            at = NSMaxRange(one)
             let character = text.substring(with: one)
             let shown = page.selection(for: one)?.bounds(for: page) ?? .null
             if !shown.isNull, !shown.isEmpty, shown.height <= 1.6 * usual {

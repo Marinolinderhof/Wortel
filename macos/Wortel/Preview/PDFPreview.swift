@@ -230,6 +230,12 @@ final class PageEdge: NSView {
         refresh()
     }
 
+    /// Onto a screen of another density: the shadow's picture for it.
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        refresh()
+    }
+
     /// Drawn again for a new size, zoom or appearance.
     func refresh() {
         needsDisplay = true
@@ -237,9 +243,12 @@ final class PageEdge: NSView {
     }
 
     /// Points of this view per point on screen: one over the page's zoom.
+    /// Measured along the diagonal, which a page turned a quarter (`/Rotate
+    /// 90`) keeps; its width becomes its height (found in review).
     private var unit: CGFloat {
-        guard bounds.width > 0 else { return 1 }
-        let shown = convert(bounds, to: nil).width / bounds.width
+        guard bounds.width > 0, bounds.height > 0 else { return 1 }
+        let window = convert(bounds, to: nil)
+        let shown = hypot(window.width, window.height) / hypot(bounds.width, bounds.height)
         return shown > 0 && shown.isFinite ? 1 / shown : 1
     }
 
@@ -427,21 +436,17 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
         }
         giveUp?.cancel()
         let first = view.document == nil
-        // Opened fresh (page 1, nothing down): the top of the document, the
-        // gap over page 1 in view. Not PDFKit's own start: setting the zoom
-        // zooms about the view's middle, and page 1 opened 54 points in,
-        // its top cut off, which every zoom after kept (measured
-        // 2026-11-29).
-        let fresh = PDFPlace(page: 0, down: -view.pageBreakMargins.top)
-        let place = first ? (pending == PDFPlace(page: 0, down: 0) ? fresh : pending) : self.place()
+        // Opening, the place asked for, or page 1's top. Never PDFKit's own
+        // start: setting the zoom zooms about the view's middle, and page 1
+        // opened 54 points in, its top cut off, which every zoom after kept
+        // (measured 2026-11-29).
+        let place = first ? (pending ?? PDFPlace(page: 0, down: 0)) : self.place()
         pending = nil
         // Zoomed by hand (a pinch), as against the fit for the pages it had.
         let pinched = first ? nil : abs(view.scaleFactor - fitted) > 0.001 ? view.scaleFactor : nil
         self.data = data
         searchable = nil
         if first { setUp(view) }
-        // The margins are set up now: the fresh place's gap is theirs.
-        let opening = first && place == fresh ? PDFPlace(page: 0, down: -view.pageBreakMargins.top) : place
         view.document = pdf
         view.layoutDocumentView()
         if let pinched {
@@ -450,7 +455,14 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
             fit(keepingPlace: false)
         }
         watchScroll()
-        if let opening { go(to: opening) }
+        if var place {
+            // A page's top asked for when opening (a fresh PDF's page 1, a
+            // tab made again after `report.pdf:3`) is shown with the gap
+            // over it, as going to a page is (`go(toPage:)`). The margins
+            // are the fit's, set just above.
+            if first, place.down == 0 { place.down = -view.pageBreakMargins.top }
+            go(to: place)
+        }
         markup?.changed()
         // The matches were in the old document: found again, where they are
         // now, with the reader left where they were reading.
@@ -528,8 +540,22 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
         guard let view, view.document != nil else { return }
         let place = keepingPlace ? self.place() : nil
         fittedWidth = view.bounds.width
-        view.scaleFactor = fitted
+        let scale = fitted
+        view.pageBreakMargins = Self.margins(at: scale)
+        view.scaleFactor = scale
         if let place { go(to: place) }
+    }
+
+    /// The room round each page, in its points, for `scale`: 10 above and
+    /// below and 8 either side, and more when the pages are shown small,
+    /// so the gap on screen never narrows past a page's shadow. Fixed in
+    /// the page's points it shrank with the zoom, and at a narrow split's
+    /// fit one page's shadow lay on the next (found in review,
+    /// 2026-11-29). Set where Wortel sets the zoom; a pinch keeps them.
+    static func margins(at scale: CGFloat) -> NSEdgeInsets {
+        let least = (PageShadow.room + 2) / max(scale, 0.05)
+        return NSEdgeInsets(top: max(10, least / 2), left: max(8, least / 2),
+                            bottom: max(10, least / 2), right: max(8, least / 2))
     }
 
     /// A new width fits the pages again: a split dragged, a window resized.
@@ -553,6 +579,16 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
         let left = view.convert(CGPoint(x: view.bounds.minX, y: top.y), to: page)
         let shown = view.convert(box, from: page)
         let across = shown.width > view.bounds.width + 1 ? max(left.x, box.minX) : nil
+        // In the gap under a page: the next page, less than nothing down.
+        // As the page above, the distance was past the page's foot and
+        // clamped back (found in review).
+        if inPage.y < box.minY, let next = pdf.page(at: pdf.index(for: page) + 1) {
+            let nextBox = next.bounds(for: view.displayBox)
+            let inNext = view.convert(top, to: next)
+            let nextLeft = view.convert(CGPoint(x: view.bounds.minX, y: top.y), to: next)
+            return PDFPlace(page: pdf.index(for: next), down: nextBox.maxY - inNext.y,
+                            across: across.map { _ in max(nextLeft.x, nextBox.minX) })
+        }
         // Above the page's top (less than nothing down) where the view's
         // top is in the gap over it: kept, so the gap is. Rounded up to the
         // page's top, a zoom at the top of a PDF (which puts the view back
@@ -568,7 +604,7 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
         let box = page.bounds(for: view.displayBox)
         // Scrolled to, not gone to: PDFKit's `go(to:)` puts the page's top
         // at the view's, and never a point in the gap above it.
-        let target = CGPoint(x: place.across ?? box.minX, y: box.maxY - min(place.down, box.height))
+        let target = CGPoint(x: place.across ?? box.minX, y: box.maxY - place.down)
         guard let document = view.documentView, let scroll = document.enclosingScrollView else { return }
         let clip = scroll.contentView
         let want = document.convert(view.convert(target, from: page), from: view)

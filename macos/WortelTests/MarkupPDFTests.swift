@@ -603,6 +603,58 @@ final class MarkupPDFTests: XCTestCase {
         }
     }
 
+    /// Zoomed far out, the gap between pages stays wider on screen than a
+    /// page's shadow reaches; in the gap under a page, a zoom keeps the
+    /// view there, not at the page's foot; and a tab made again on a
+    /// page's top shows the gap over it.
+    func testTheGapsHoldWhenSmallAndAcrossAZoom() throws {
+        let url = try writePDF(pdfData(pages: 4))
+        let document = PreviewDocument(url: url)
+        let view = try preview(url, document: document, find: PreviewFind(), size: NSSize(width: 220, height: 500))
+        XCTAssertLessThan(view.scaleFactor, 0.5)
+        XCTAssertGreaterThanOrEqual(view.pageBreakMargins.bottom * view.scaleFactor * 2, PageShadow.room)
+
+        // The view's top in the gap under page 1.
+        let page = try XCTUnwrap(view.document?.page(at: 0))
+        let foot = view.convert(page.bounds(for: view.displayBox), from: page).minY
+        let documentView = try XCTUnwrap(view.documentView)
+        let scroll = try XCTUnwrap(documentView.enclosingScrollView)
+        let clip = scroll.contentView
+        // Two points of the screen under page 1's foot, to the view's top.
+        let want = documentView.convert(CGPoint(x: 0, y: foot - 2), from: view)
+        let top = documentView.convert(CGPoint(x: 0, y: view.bounds.maxY), from: view)
+        clip.scroll(to: CGPoint(x: clip.bounds.minX, y: clip.bounds.minY + want.y - top.y))
+        scroll.reflectScrolledClipView(clip)
+        settle()
+        let coordinator = try XCTUnwrap(view.delegate as? PDFPreviewCoordinator)
+        let place = try XCTUnwrap(coordinator.place())
+        XCTAssertEqual(place.page, 1)
+        XCTAssertLessThan(place.down, 0)
+        coordinator.zoom = 1.2
+        coordinator.fit(keepingPlace: true)
+        settle()
+        let after = try XCTUnwrap(coordinator.place())
+        XCTAssertEqual(after.page, 1)
+        XCTAssertEqual(after.down, place.down, accuracy: 0.5)
+        window.close()
+
+        // A tab made again on page 3's top.
+        document.anchorLine = 3
+        document.anchorOffset = 0
+        let again = try preview(url, document: document, find: PreviewFind())
+        let third = try XCTUnwrap(again.document?.page(at: 2))
+        let gap = again.bounds.maxY - again.convert(third.bounds(for: again.displayBox), from: third).maxY
+        XCTAssertEqual(gap, again.pageBreakMargins.top * again.scaleFactor, accuracy: 1)
+    }
+
+    /// Lines read with a space more or less (a rebuild kerned a little
+    /// differently) are the same line.
+    func testALineIsTheSameLineWithASpaceMoreOrLess() {
+        XCTAssertTrue(PDFLines.same("Behind the scenes", "Behindthe scenes"))
+        XCTAssertTrue(PDFLines.same("Behind the scenes", "Behind  the scenes"))
+        XCTAssertFalse(PDFLines.same("Behind the scenes", "Behind the scene"))
+    }
+
     /// The tab made again opens where it was read.
     func testAPreviewMadeAgainOpensWhereItWasRead() throws {
         let url = try writePDF(pdfData(pages: 5))
