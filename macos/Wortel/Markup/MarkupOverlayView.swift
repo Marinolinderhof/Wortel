@@ -393,7 +393,7 @@ final class MarkupOverlayView: NSView {
             if let placement = surface.placement(of: mark.number) {
                 layer.isHidden = false
                 layer.place(live?.number == mark.number ? live ?? mark : mark, at: placement, in: bounds,
-                            above: noteBar.frame.minY)
+                            under: noteBar.frame)
             } else {
                 // What it was on is gone. Its chip and its picture stay.
                 layer.isHidden = true
@@ -447,16 +447,32 @@ final class MarkupOverlayView: NSView {
     /// down one side of a page all leave by the same place on the same
     /// edge, and a pile of pins shows one number. The lowest number keeps
     /// its place and the rest line up to its right.
+    ///
+    /// A slide can take a pin on the bottom edge under the note bar, or
+    /// one standing above the bar past its end, where it hangs mid-page:
+    /// each is then moved up over the bar or back down to its edge, and
+    /// lined up again in that row (found in review, 2026-11-29). Three
+    /// goes are enough: a pin goes up once and down once at most, since a
+    /// slide only ever moves it right. And never past the view's right
+    /// edge: a long row ran off it, and those pins could not be seen or
+    /// pressed. There they pile up instead, and a press brings one in.
     private func spreadPins() {
+        let last = bounds.maxX - MarkBadge.margin
         let pinned = markLayers.compactMap { number, layer in
             layer.isHidden ? nil : layer.pin.map { (number: number, layer: layer, at: $0.minX) }
         }.sorted { ($0.at.rounded(), $0.number) < ($1.at.rounded(), $1.number) }
         var ends: [Int: CGFloat] = [:]
         for (_, layer, _) in pinned {
+            for _ in 0..<3 {
+                guard let pin = layer.pin else { break }
+                if let end = ends[Int(pin.midY.rounded())], pin.minX < end + 2 {
+                    layer.slidePin(by: max(min(end + 2, last - pin.width) - pin.minX, 0))
+                }
+                if !layer.settle() { break }
+            }
             guard let pin = layer.pin else { continue }
             let row = Int(pin.midY.rounded())
-            if let end = ends[row], pin.minX < end + 2 { layer.slidePin(by: end + 2 - pin.minX) }
-            ends[row] = layer.pin?.maxX ?? pin.maxX
+            ends[row] = max(ends[row] ?? -.infinity, pin.maxX)
         }
     }
 

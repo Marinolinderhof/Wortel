@@ -12,6 +12,13 @@ final class MarkLayer: CALayer {
     private let point = CAShapeLayer()
     /// Where the pin is in the view, while the badge is one.
     private(set) var pin: CGRect?
+    /// The mark's box the pin points at, and the note bar it was placed
+    /// under, with how high it stands on its edge and over the bar
+    /// (`MarkBadge.Spot.heights`), for `settle()` and for aiming the pin
+    /// again once it has moved.
+    private var box = CGRect.null
+    private var bar = CGRect.null
+    private var heights: MarkBadge.Spot.Heights?
 
     init(mark: Mark, colour: CGColor, scale: CGFloat) {
         super.init()
@@ -48,9 +55,9 @@ final class MarkLayer: CALayer {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     /// Draw `mark` where `placement` says it is. `view` is the view's
-    /// bounds and `floor` where the note bar begins: a pin is kept in the
-    /// one and above the other (`MarkBadge.spot`).
-    func place(_ mark: Mark, at placement: MarkPlacement, in view: CGRect, above floor: CGFloat) {
+    /// bounds and `bar` the note bar's frame: a pin is kept in the one and
+    /// out from under the other (`MarkBadge.spot`).
+    func place(_ mark: Mark, at placement: MarkPlacement, in view: CGRect, under bar: CGRect) {
         // The layer is the part of the view the mark may show in; what it
         // draws is placed in the view's own coordinates, moved back by that.
         let clip = placement.clip
@@ -77,21 +84,50 @@ final class MarkLayer: CALayer {
         // On the corner, never off the edge of what it may show in (or of
         // the view, where that has no room for it), and a pin pointing at
         // the mark once the mark has left.
-        let spot = MarkBadge.spot(for: placement.badge(of: mark.shape), of: box, in: clip, seen: view, above: floor)
+        let spot = MarkBadge.spot(for: placement.badge(of: mark.shape), of: box, in: clip, seen: view, under: bar)
         badge.position = CGPoint(x: spot.centre.x - clip.minX, y: spot.centre.y - clip.minY)
         point.path = spot.toward.map { MarkBadge.point(at: badge.position, toward: $0) }
         let half = MarkDrawing.badge / 2
         pin = spot.toward == nil ? nil : CGRect(x: spot.centre.x - half, y: spot.centre.y - half,
                                                 width: MarkDrawing.badge, height: MarkDrawing.badge)
+        self.box = box
+        self.bar = bar
+        heights = spot.heights
     }
 
     /// Move the pin along its edge, out from under another.
     func slidePin(by dx: CGFloat) {
+        movePin(dx: dx, dy: 0)
+    }
+
+    /// Put a slid pin above the note bar if the slide took it under, or
+    /// back on its edge if it took it past the bar's end. Whether it moved.
+    func settle() -> Bool {
+        guard let pin, let heights,
+              let toward = MarkBadge.angle(from: CGPoint(x: pin.midX, y: heights.onEdge), to: box)
+        else { return false }
+        let wanted = MarkBadge.pin(at: pin.midX, toward: toward, isOver: bar) ? heights.overBar : heights.onEdge
+        guard abs(wanted - pin.midY) > 0.5 else { return false }
+        movePin(dx: 0, dy: wanted - pin.midY)
+        return true
+    }
+
+    /// Move the pin, and aim it at its mark again from where it now is: a
+    /// pin slid along a row of others pointed the way it did before, at
+    /// nothing, hundreds of points from its mark (found in review,
+    /// 2026-11-29).
+    private func movePin(dx: CGFloat, dy: CGFloat) {
         guard let was = pin else { return }
-        pin = was.offsetBy(dx: dx, dy: 0)
+        let moved = was.offsetBy(dx: dx, dy: dy)
+        pin = moved
         badge.position.x += dx
-        var move = CGAffineTransform(translationX: dx, y: 0)
-        point.path = point.path?.copy(using: &move)
+        badge.position.y += dy
+        if let toward = MarkBadge.angle(from: CGPoint(x: moved.midX, y: moved.midY), to: box) {
+            point.path = MarkBadge.point(at: badge.position, toward: toward)
+        } else {
+            var move = CGAffineTransform(translationX: dx, y: dy)
+            point.path = point.path?.copy(using: &move)
+        }
     }
 
     private static func badgeImage(_ number: Int, colour: CGColor, scale: CGFloat) -> CGImage? {
