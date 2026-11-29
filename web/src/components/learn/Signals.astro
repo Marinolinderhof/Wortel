@@ -123,6 +123,11 @@ import { LEARN } from '../../data/site';
     width: 760px; max-width: none;
     -webkit-mask-image: linear-gradient(to right, #000 320px, transparent 560px); mask-image: linear-gradient(to right, #000 320px, transparent 560px);
   }
+  /* The session steps back: without its colour (Claude's mark is the
+     loudest thing in it) and under a veil of its own background, so it
+     stays solid and the sidebar's dots are the colour here. */
+  .sig :global(.sig-win [data-end]) { position: relative; filter: grayscale(1); }
+  .sig :global(.sig-win [data-end])::after { content: ''; position: absolute; inset: 0; z-index: 10; pointer-events: none; background: color-mix(in srgb, var(--background) 60%, transparent); }
   .sig :global(.sig-stage .set) { align-items: flex-start; }
   @media (max-width: 760px) { .sig :global(.sig-stage) { padding: 32px 0 32px 16px; } }
   .sig :global(.sig-win [data-name="Sidebar"]) { height: 496px; }
