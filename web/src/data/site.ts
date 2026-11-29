@@ -724,8 +724,6 @@ export const LEARN = {
   heading: 'Learn Wortel',
   tone: 'In the order you will need it',
   lead: 'From the first agent you start to the ones still working after you quit. Each part shows the real window, then the keys to try it with.',
-  /** The index under the opening: the parts, in order. */
-  indexLabel: 'The parts of this guide',
   parts: [
     {
       id: 'start',

@@ -3669,7 +3669,9 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   underneath (the worktrees, and the quit film) are flows on a dot grid,
   nodes wired port to port (`.flow` in `site.css`, `scripts/wires.ts`): the
   quit film was a 234-point sidebar on the lake, and a sidebar that small
-  read as a squashed app. Not done: a sticky index (no pinned
+  read as a squashed app. Also tried and dropped: an index of the ten
+  parts under the opening, as a row of links (the owner did not like it;
+  the page reads top to bottom). Not done: a sticky index (no pinned
   anything, 2026-10-08), taking keys from the browser on the keyboard (a key
   pressed only lights its cap).
 
