@@ -393,7 +393,7 @@ final class MarkupOverlayView: NSView {
             if let placement = surface.placement(of: mark.number) {
                 layer.isHidden = false
                 layer.place(live?.number == mark.number ? live ?? mark : mark, at: placement, in: bounds,
-                            above: noteBar.frame.minY)
+                            under: noteBar.frame)
             } else {
                 // What it was on is gone. Its chip and its picture stay.
                 layer.isHidden = true
