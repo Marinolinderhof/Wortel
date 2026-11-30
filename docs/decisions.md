@@ -3246,10 +3246,16 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   links the zip (and its steps) until a HEAD finds the DMG, so a deploy before
   the first release that uploads one can't put a 404 behind the button.
 - **2026-11-26. A beta channel, cut by hand, for changes that can't be taken
-  **Changed 2026-11-27:** a beta no longer takes the next number in the
-  week; it is named for the release it leads up to (`2026.48.4b1`); below.
-  back.** Regular releases stay fast and go to everyone; a keeper protocol
-  change or anything as risky goes to a few testers first, with
+  back.** **Changed 2026-11-27:** a beta no longer takes the next number in
+  the week; it is named for the release it leads up to (`2026.48.4b1`);
+  below. **Changed 2026-11-29:** Settings ▸ Beta updates shows on every build
+  that updates, not only on a beta or a Mac already on the channel. Waiting
+  to be handed a DMG left no way in for someone who wants new versions
+  early, and the row already existed: showing it adds no setting. Installing
+  a beta DMG still joins by itself: turning the row off on a regular build
+  forgets the choice rather than storing off, which only a beta stores (so
+  its next launch doesn't join again). Regular releases stay fast and go to
+  everyone; a keeper protocol change or anything as risky goes to a few testers first, with
   `release.sh --publish --beta`. One feed: the beta's `<item>` is tagged
   `<sparkle:channel>beta</sparkle:channel>`, which every Sparkle Wortel has
   shipped (2.9) leaves out unless the app names the channel
@@ -3258,11 +3264,10 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   unchanged. Joining is installing a beta's DMG: the build carries
   `WortelUpdateChannel = beta` and its first launch puts the Mac on the
   channel, as Ghostty's update channel follows the build that is running.
-  **Settings ▸ Beta updates** is the way out, and the one row that only shows
-  where it can matter (running a beta, or on the channel): a tester is a
-  different person from everyone else, decided once, and a channel joined by
-  installing a file needs a visible way to leave. Once there the row stays,
-  so off can be turned back on. Leaving keeps the beta installed until the
+  **Settings ▸ Beta updates** is the way out (and, since 2026-11-29, a way in
+  for anyone): a tester is a different person from everyone else, decided
+  once, and a channel joined by installing a file needs a visible way to
+  leave. Leaving keeps the beta installed until the
   next regular release passes it, since Sparkle never offers an older
   version, and a beta already downloaded still installs at the next
   restart. A beta's note says `beta: true` and is left off the changelog,

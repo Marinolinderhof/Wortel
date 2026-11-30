@@ -123,7 +123,8 @@ it. What differs:
 - The output ends `==> Published <version> (<version shown>) as a beta` and prints
   `https://updates.wortel.sh/Wortel-<version>.dmg`. That link is what the
   maintainer hands a tester. Installing it once puts their Mac on the channel;
-  Settings ▸ Beta updates takes it off.
+  Settings ▸ Beta updates takes it off. Anyone can also join with that row,
+  without a DMG: the beta then reaches them as an ordinary in-app update.
 - The maintainer's own Mac, taking the update in-app because of
   `--no-install`, is offered the beta only once it is on the channel too. The
   maintainer runs this once, in their own shell:
