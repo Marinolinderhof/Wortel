@@ -4,7 +4,7 @@
 // order or jumped between. The windows answer to the pointer as well; a click
 // in one pauses its film. Nothing is tied to scroll.
 import { gsap } from 'gsap';
-import { Sidebar, Terminal, codex, codexFresh, codexScreen, example, foldable, named, pressKeys, reduced, sessionScreen, wholeRows, type Status } from './app';
+import { Sidebar, Terminal, claudeHeader, codex, codexFresh, codexScreen, example, foldable, named, pressKeys, reduced, sessionScreen, wholeRows, type Status } from './app';
 import { film } from './film';
 
 const fadeIn = (el: Element) => gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.28, ease: 'power1.out', clearProps: 'opacity' });
@@ -315,10 +315,16 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="start"]')) {
   // On a page that shows other work (/learn), the words are that work's
   // (LEARN.example.start in data/site.ts); here, the homepage's.
   const ex = example(v);
+  type Line = [kind: 'You' | 'Claude' | 'Tool' | 'Result', text: string, tool?: string];
   const X = ex?.start as {
-    folder: string; test: string; ticks: [string, string][]; passed: string; time: string;
-    request: string; say: string; explored: string[]; edited: [string, number, number]; tasks: [string, string][];
+    agent: string; folder: string; test: string; ticks: [string, string][]; passed: string; time: string;
+    request: string; work: Line[][]; tasks: [string, string][];
   } | undefined;
+  // Claude Code's screen is the canvas's own terminal (app.ts, Terminal).
+  // The shell's lines replace it while the shell is up, so its parts are
+  // kept here to put back.
+  const term = new Terminal(root);
+  const claudeParts = Array.from(root.children) as HTMLElement[];
   foldable(v.querySelector<HTMLElement>('.win')!, v.querySelector<HTMLTemplateElement>('template[data-tpl="lead"]')?.content);
 
   // The plain shell's two kinds of line, as the canvas draws them.
@@ -347,19 +353,88 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="start"]')) {
   };
   const done = (cmd: string) => { const l = prompt(cmd); l.cursor.remove(); return l.p; };
 
-  // The agent here is Codex: the page's sections take turns, Claude Code,
-  // Codex, Pi, and this is the second. Its screens are the captured ones
-  // (app.ts): just started, which can be typed into, and at work.
-  let fresh: ReturnType<typeof codexFresh> | null = null;
-  let run: ReturnType<typeof codexScreen> | null = null;
-  const show = (nodes: HTMLElement[]) => { root.dataset.agent = 'codex'; root.style.justifyContent = 'flex-start'; root.replaceChildren(...nodes); };
+  // The agent on the homepage is Codex: its sections take turns, Claude
+  // Code, Codex, Pi, and this is the second. Its screens are the captured
+  // ones (app.ts): just started, which can be typed into, and at work. On
+  // /learn it is Claude Code, the agent the rest of that page works with.
+  // Either way the film asks the same of it: take the screen, be typed
+  // into, be sent the request, print a block, say it is working.
   const shell = (lines: HTMLElement[]) => { delete root.dataset.agent; root.style.justifyContent = 'flex-start'; root.replaceChildren(...lines); };
-  /** The agent takes the screen: Codex, just started. */
-  const agent = () => { run = null; fresh = codexFresh(ex?.path); show(fresh.nodes); };
+  interface Agent { agent(): void; ask(text: string): void; send(text: string): void; add(block: number): void; working(seconds: number): void }
+  const asCodex = (): Agent => {
+    let fresh: ReturnType<typeof codexFresh> | null = null;
+    let run: ReturnType<typeof codexScreen> | null = null;
+    const show = (nodes: HTMLElement[]) => { root.dataset.agent = 'codex'; root.style.justifyContent = 'flex-start'; root.replaceChildren(...nodes); };
+    // What Codex does with the request, a block at a time.
+    const WORK = [
+      () => [codex.say('I’ll measure the rows first. Their height lives in SidebarOutlineView.swift.')],
+      () => codex.explored(['macos/Wortel/UI/SidebarOutlineView.swift', 'macos/Wortel/UI/Chrome.swift']),
+      () => codex.edited('macos/Wortel/UI/Chrome.swift', 2, 2),
+    ];
+    return {
+      agent() { run = null; fresh = codexFresh(ex?.path); show(fresh.nodes); },
+      ask(text) { fresh?.type(text); },
+      // What was asked goes up under the header and Codex sets to work.
+      send(text) { fresh = null; run = codexScreen(text, [], ex?.path); show(run.nodes); run.working(0); },
+      add(i) { run?.add(WORK[i]()); },
+      working(s) { run?.working(s); },
+    };
+  };
+  const asClaude = (work: Line[][]): Agent => {
+    // Its input box, as the hero types into it: what is typed, the caret,
+    // and the suggestion it shows before anything is.
+    const box = term.prompt;
+    while (box.firstElementChild?.nextSibling) box.firstElementChild.nextSibling.remove();
+    box.classList.remove('h-[19px]');
+    box.classList.add('min-h-[19px]', 'whitespace-pre-wrap', 'pl-[17px]', 'pr-1', '[overflow-wrap:anywhere]');
+    const typed = document.createElement('span');
+    const caret = document.createElement('span');
+    caret.style.cssText = 'display:inline-block;width:8.5px;height:17px;vertical-align:-3px;background:var(--primary)';
+    const hint = document.createElement('span');
+    hint.className = 'text-[#666666] dark:text-[#999999]';
+    hint.textContent = 'Try "edit <filepath> to..."';
+    box.append(typed, caret, hint);
+    let seconds: number | null = null;
+    const print = (lines: Line[]) => lines.forEach(([kind, text, tool]) => {
+      // An empty row before each block: a result follows its tool straight on.
+      if (kind !== 'Result') term.gap();
+      term.print(kind, text, tool);
+    });
+    const a: Agent = {
+      // Claude Code, just started: its header, and the box pinned under it.
+      agent() {
+        seconds = null;
+        root.replaceChildren(...claudeParts);
+        delete root.dataset.agent; root.style.justifyContent = '';
+        term.idle(); term.clear();
+        root.prepend(claudeHeader(ex?.path));
+        a.ask('');
+        term.fit();
+      },
+      ask(text) { typed.textContent = text; hint.hidden = !!text; },
+      // What was asked goes up under the header and Claude sets to work.
+      send(text) {
+        a.agent(); a.ask(''); hint.hidden = true;
+        term.print('You', text);
+        a.working(0);
+      },
+      add(i) {
+        const was = seconds;
+        term.idle();
+        print(work[i]);
+        if (was !== null) a.working(was);
+      },
+      working(s) { seconds = s; term.status('Thinking…', `${s}s`); },
+    };
+    return a;
+  };
+  const who = X?.work ? asClaude(X.work) : asCodex();
+  /** The agent takes the screen, just started. */
+  const agent = () => who.agent();
   /** What is typed in its input box. */
-  const ask = (text: string) => fresh?.type(text);
-  /** Send what was asked: it goes up under the header and Codex sets to work. */
-  const send = (text: string) => { fresh = null; run = codexScreen(text, [], ex?.path); show(run.nodes); run.working(0); };
+  const ask = (text: string) => who.ask(text);
+  /** Send what was asked, and it sets to work. */
+  const send = (text: string) => who.send(text);
 
   const LOGIN = 'Last login: Fri Nov 20 09:41:12 on ttys004';
   // A test run, as a runner prints one: a tick per test, then the count. The
@@ -396,23 +471,14 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="start"]')) {
     return last;
   };
 
-  const AGENT = 'codex';
+  const AGENT = X?.agent ?? 'codex';
   const REQUEST = X?.request ?? 'Make the sidebar rows a touch taller';
-  // What Codex does with it, a block at a time.
-  const WORK = X ? [
-    () => [codex.say(X.say)],
-    () => codex.explored(X.explored),
-    () => codex.edited(...X.edited),
-  ] : [
-    () => [codex.say('I’ll measure the rows first. Their height lives in SidebarOutlineView.swift.')],
-    () => codex.explored(['macos/Wortel/UI/SidebarOutlineView.swift', 'macos/Wortel/UI/Chrome.swift']),
-    () => codex.edited('macos/Wortel/UI/Chrome.swift', 2, 2),
-  ];
+  const BLOCKS = 3;
   /** The first session after its request: the agent reading and editing. */
   const busy = () => {
     send(REQUEST);
-    WORK.forEach((block) => run!.add(block()));
-    run!.working(14);
+    for (let i = 0; i < BLOCKS; i++) who.add(i);
+    who.working(14);
     sb.status(HOME, 'working');
   };
   // The sessions ⌘N opens, one a press. Each arrives at the top of the list
@@ -508,7 +574,7 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="start"]')) {
           [...REQUEST].forEach((_, i) => f.later(() => ask(REQUEST.slice(0, i + 1)), t + i * 0.03));
           t += REQUEST.length * 0.03 + 0.3;
           f.later(() => { send(REQUEST); sb.status(HOME, 'working'); }, t);
-          WORK.forEach((block, i) => f.later(() => { run?.add(block()); run?.working(1 + i * 2); }, t + 0.8 + i * 0.8));
+          for (let i = 0; i < BLOCKS; i++) f.later(() => { who.add(i); who.working(1 + i * 2); }, t + 0.8 + i * 0.8);
         },
       },
       {

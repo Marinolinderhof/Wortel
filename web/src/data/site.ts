@@ -942,9 +942,11 @@ export const LEARN = {
       'Open Graph image refresh': { name: 'Stock sync script', you: 'Make the stock sync safe to run twice.', said: 'It checks the last sync first, so a second run changes nothing.' },
       'Sparkle appcast cleanup': { name: 'Refund webhook', branch: 'refund-webhook', you: 'Handle the payment provider’s refund webhook.', said: 'Refunds mark the order and email the customer. The tests cover a refund sent twice.' },
     },
-    /** The start film: a shell, then Codex given a task, then three new
-     *  sessions, each named for what it was asked. */
+    /** The start film: a shell, then Claude Code given a task, then three
+     *  new sessions, each named for what it was asked. (The homepage's
+     *  start film is Codex's: its sections take turns.) */
     start: {
+      agent: 'claude',
       folder: 'shop',
       test: 'npm test',
       ticks: [
@@ -958,9 +960,13 @@ export const LEARN = {
       passed: '86',
       time: '2.7s',
       request: 'Make the product grid two columns on phones',
-      say: 'I’ll find where the grid is set up first. It looks like one stylesheet, products.css.',
-      explored: ['src/styles/products.css', 'src/components/ProductCard.astro'],
-      edited: ['src/styles/products.css', 6, 2],
+      /** What Claude prints for it, a block at a time, as the agents film
+       *  prints the same session (Terminal.print in scripts/app.ts). */
+      work: [
+        [['Claude', 'I’ll find where the grid is set up first. It looks like one stylesheet, products.css.']],
+        [['Tool', '(src/styles/products.css)', 'Read'], ['Result', 'Read 140 lines'], ['Tool', '(pattern: "grid-template-columns")', 'Search'], ['Result', 'Found 3 matches in 2 files']],
+        [['Tool', '(src/styles/products.css)', 'Update'], ['Result', 'Updated with 6 additions and 2 removals']],
+      ],
       tasks: [
         ['Fix checkout on Safari', 'The pay button does nothing in Safari, fix it'],
         ['Add order emails', 'Send a plain-text copy with every order email'],
