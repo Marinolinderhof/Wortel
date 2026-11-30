@@ -365,6 +365,10 @@ A split's row has one of two looks, by where it is (`SplitLeafView`):
 The same split changes look when it changes place: a strip that is zoomed is
 along the top, and has a titlebar row while it is.
 
+**A double-click on a tab zooms its split**, in either look, and in the
+zoomed split shows the others again: the mouse's ⇧⌘↩. The italic preview
+tab is the exception: a double-click keeps it, and zooms nothing.
+
 ### Sidebar
 
 | | |

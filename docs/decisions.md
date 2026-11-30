@@ -1773,6 +1773,23 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   buttons, only the way out. The extra 8pt before the corner went too, once
   the button was unlit: the owner, "i dont want the gap, it looks awfull."
   It is spaced as every other button is.
+- **2026-11-30. A double-click on a tab zooms its split.** The owner,
+  after ⇧⌘↩: "should we have a button or an interaction for this? Like
+  double click on a tab to go into fullscreen?" A row's empty part already
+  zoomed on a double-click, but only lower down: along the top it is the
+  Mac's and zooms the window, so the splits side by side along the top, the
+  usual ones, had no way to zoom by the mouse. A tab is in every row. A
+  second double-click, on a tab of the zoomed split, shows the others
+  again. The italic preview tab keeps what a double-click did there: it is
+  kept, and nothing zooms, since that double-click means "this file
+  stays". No button: the row has no room for one (the corner is paid for
+  by the row under it). A double-click counts only when both presses are
+  on the same tab, in pairs (`SideTabView.firstPress`), not by the event's
+  `clickCount`, which counts presses near one spot on any view: the review
+  found that a click on one tab's × and the next on the tab that slid under
+  it came as a double-click and zoomed, and that a zoom and back at once
+  came as a 3 and a 4. And it starts no drag, since the zoom has just moved
+  the row under the pointer.
 
 ## Sidebar
 

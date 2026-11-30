@@ -185,9 +185,11 @@ down (View ▸ Focus Next Split, Focus Previous Split). ⌃⌥⌘ and an arrow g
 by direction instead (View ▸ Focus Split).
 
 A zoomed split is shown alone and the others are kept. Any split can be
-zoomed. A double-click on the empty part of a split's row zooms it too,
-unless the row is in the titlebar, where a double-click is the window's. A
-button at the end of the row brings the others back. A zoom is not kept
+zoomed. A double-click on a tab zooms its split, and a double-click on a
+tab of the zoomed split brings the others back; on the italic preview tab
+it keeps the file instead. A double-click on the empty part of a split's
+row zooms it too, unless the row is in the titlebar, where a double-click
+is the window's. A button at the end of the row brings the others back. A zoom is not kept
 through a relaunch.
 
 The line between two splits drags, and a double-click on it makes all of them

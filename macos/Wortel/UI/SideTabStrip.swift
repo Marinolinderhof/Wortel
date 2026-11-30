@@ -61,8 +61,9 @@ final class SideTabStrip: NSView {
             tabViews.forEach { $0.refreshState() }
         }
     }
-    /// A tab double-clicked: the preview tab, kept.
-    var onKeep: (SideTab) -> Void = { _ in }
+    /// A tab double-clicked: the preview tab is kept, any other zooms its
+    /// split (`GitPanelModel.doubleClick`).
+    var onDoubleClick: (SideTab) -> Void = { _ in }
     /// A tab is being dragged; `point` is in window coordinates. The drag is
     /// resolved by whoever knows every strip and drop zone (TabDragController).
     var onDrag: (DragPhase, SideTab, NSView, NSPoint) -> Void = { _, _, _, _ in }
@@ -208,7 +209,7 @@ final class SideTabStrip: NSView {
         view.isOnPage = { [weak self] in self?.isOnPage ?? false }
         view.isKeyRow = { [weak self] in self?.isKeyRow ?? true }
         view.tabCount = { [weak self] in self?.tabViews.count ?? 0 }
-        view.onKeep = { [weak self] in self?.onKeep(item.tab) }
+        view.onDoubleClick = { [weak self] in self?.onDoubleClick(item.tab) }
         view.onDrag = { [weak self, weak view] phase, point in
             guard let self, let view else { return }
             self.onDrag(phase, item.tab, view, point)
@@ -545,7 +546,7 @@ private final class SideTabView: NSControl, TabTitleProviding {
     var tabCount: () -> Int = { 0 }
 
     func refreshState() { applyState() }
-    var onKeep: () -> Void = {}
+    var onDoubleClick: () -> Void = {}
     var onDrag: (SideTabStrip.DragPhase, NSPoint) -> Void = { _, _ in }
     /// The row the tab is in, kept by `mouseDown` for as long as it tracks a
     /// drag. Asked, not held: the row holds its tabs.
@@ -816,9 +817,13 @@ private final class SideTabView: NSControl, TabTitleProviding {
     /// handed on as it goes; released before that, it was just the pick.
     override func mouseDown(with event: NSEvent) {
         TabHoverCard.shared.dismiss(self)
+        let isDouble = firstPress.map { event.timestamp - $0 <= NSEvent.doubleClickInterval } ?? false
+        firstPress = isDouble ? nil : event.timestamp
         onSelect()
-        // A double-click keeps the preview tab, as in Xcode and VS Code.
-        if event.clickCount == 2 { onKeep() }
+        // A double-click keeps the preview tab, as in Xcode and VS Code, and
+        // zooms the split of any other tab, or shows the others again. It
+        // starts no drag: the zoom has just moved the row under the pointer.
+        if isDouble { return onDoubleClick() }
         guard let window else { return }
         // Kept, with this tab, until the mouse-up. `nextEvent` runs the main
         // queue while it waits, so the row can go meanwhile (a pane's only
@@ -827,11 +832,21 @@ private final class SideTabView: NSControl, TabTitleProviding {
         // drag's end never reached the controller, which left the ghost and
         // the lit zone drawn over the window.
         withExtendedLifetime((self, strip())) {
-            trackDrag(from: event.locationInWindow, in: window)
+            if trackDrag(from: event.locationInWindow, in: window) { firstPress = nil }
         }
     }
 
-    private func trackDrag(from start: NSPoint, in window: NSWindow) {
+    /// When this tab was last pressed on its own, for a double-click to count
+    /// only when both presses were on this tab, and in pairs. Not the event's
+    /// `clickCount`, which counts presses near one spot on any view: a press
+    /// on one tab's × and the next on the tab that slid under the pointer
+    /// came as a double-click on that tab, and zoomed its split; and a zoom
+    /// and back at once came as a 3 and a 4.
+    private var firstPress: TimeInterval?
+
+    /// Whether the press became a drag.
+    @discardableResult
+    private func trackDrag(from start: NSPoint, in window: NSWindow) -> Bool {
         var dragging = false
         // Escape abandons a drag; the rest of it, to the mouse-up, is ignored.
         var cancelled = false
@@ -846,7 +861,7 @@ private final class SideTabView: NSControl, TabTitleProviding {
             }
             if next.type == .leftMouseUp {
                 if dragging, !cancelled { onDrag(.ended, point) }
-                return
+                return dragging
             }
             if cancelled { continue }
             if !dragging, hypot(point.x - start.x, point.y - start.y) >= 6 {
@@ -855,6 +870,7 @@ private final class SideTabView: NSControl, TabTitleProviding {
             }
             if dragging { onDrag(.moved, point) }
         }
+        return dragging
     }
 
     override func otherMouseUp(with event: NSEvent) {

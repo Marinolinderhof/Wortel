@@ -1459,6 +1459,18 @@ final class GitPanelModel {
         return pane
     }
 
+    /// A double-click on a tab. The preview tab is kept, as it always was:
+    /// that double-click is the one that says "this file stays", and a zoom
+    /// with it would be a surprise. Any other tab zooms its split, or, in
+    /// the zoomed split, shows the others again: the mouse's ⇧⌘↩, in every
+    /// row. (A double-click on a row's empty part zooms too, but only lower
+    /// down: along the top it is the Mac's, and zooms the window.) With one
+    /// split on screen there is nothing to zoom, and it does nothing.
+    func doubleClick(_ tab: SideTab, in region: TabRegion) {
+        if session?.workspace.peek == tab { return keep(tab) }
+        toggleZoom(region)
+    }
+
     /// Show one part of the main area alone, or all of them again
     /// (`WorkspaceTabs.toggleZoom`). `region` nil is the part you're in.
     /// Nothing is saved: a zoom is about now.
