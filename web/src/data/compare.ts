@@ -298,11 +298,11 @@ export const CATEGORIES: Category[] = [
     kind: 'Agent terminals',
     what: 'A terminal arranged for agents',
     examples: 'cmux, Warp',
-    useIf: 'Pick one if tab layout and notifications are the problem you actually have, and you want your own Ghostty config respected.',
+    useIf: 'Pick one if tab layout and notifications are the problem you have, and you want your own Ghostty config respected.',
   },
   {
     key: 'managers',
-    kind: 'Agent manager apps',
+    kind: 'Agent managers',
     what: 'An app that runs agents for you',
     examples: 'Conductor, Emdash, Superset',
     useIf: 'Pick one if you want a task board, a review queue and a pull request at the end, and you do not mind the terminal being a panel inside it.',
@@ -323,11 +323,11 @@ export const COMPARE = {
     `Conductor, Emdash and Superset, and with cmux, herdr and tmux, feature by feature.`,
   heading: 'Where Wortel sits',
   lead:
-    'Four kinds of tool have grown up around running coding agents, and they are not really competing for the same job. This is the map, with Wortel on it.',
+    'Four kinds of tool have grown up around running coding agents, and they are not competing for the same job. This is the map, with Wortel on it.',
 
   intro: [
     'If you run one agent at a time, a terminal is a terminal and you should use whichever you like. The moment there are four, three questions start to matter: which one is waiting on you, whether they are editing the same files, and what happens to them when you close the lid.',
-    'The manager apps answered the second one first, by giving each agent its own git worktree, and built review tools around that. The multiplexers answered the third, by owning the shells in a background server so the client can go away. The agent terminals answered the first, with rings and badges and notification panels. Wortel is the one that is a real terminal and answers all three.',
+    'The agent managers answered the second one first, by giving each agent its own git worktree, and built review tools around that. The multiplexers answered the third, by owning the shells in a background server so the client can go away. The agent terminals answered the first, with rings and badges and notification panels. Wortel is the one that is a real terminal and answers all three.',
   ],
 
   tableHeading: 'Compare, app by app',
@@ -335,5 +335,5 @@ export const COMPARE = {
     'Pick the apps to set beside Wortel. Every answer was read off that product’s own site, docs or repository.',
 
   caveat:
-    'These tools ship weekly and this page does not, so check anything that decides it for you. Where a product does not publish an answer the cell says "not published" rather than guessing: that is not a polite way of saying no. Corrections are welcome, and anything wrong here is a mistake rather than a position.',
+    'These tools ship weekly and this page does not, so check anything that decides it for you. Where a product does not publish an answer the cell says “not published” and does not guess: that is not a polite way of saying no. Corrections are welcome, and anything wrong here is a mistake, not a position.',
 } as const;

@@ -68,7 +68,7 @@ export const homeSections = (): string[] => {
 
 export const faq = (): string[] => [
   '', '## Frequently asked questions', '',
-  FAQ.map((f) => `### ${f.q}\n\n${f.a}`).join('\n\n'),
+  FAQ.map((f) => `### ${f.q}${beta(f)}\n\n${f.a}`).join('\n\n'),
 ];
 
 export const specs = (): string[] => [

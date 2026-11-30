@@ -1013,6 +1013,88 @@ export const KEYMAP: Record<string, [key: string, action: string, Beta?][]> = Ob
 );
 
 // ==========================================================================
+// /about, /download, the page for an address that leads nowhere, and the
+// close of every page. Their templates lay them out; the words are here, so
+// the Markdown copies (data/markdown.ts) print the same ones.
+// ==========================================================================
+const MACOS = 'macOS ' + SITE.minMacOS + ' ' + SITE.minMacOSName + ' or later';
+
+export const ABOUT = {
+  path: '/about',
+  title: `Roots: about ${SITE.name}`,
+  /** 150 chars. */
+  description: 'Why Wortel exists, where it comes from, and the six things it will not trade away. A native macOS terminal for coding agents, made in the Netherlands.',
+  heading: 'Wortel is Dutch for root',
+  lead: 'The root of a plant, the part below the surface that holds everything up. And the root shell, where the real work happens.',
+  why: {
+    title: 'Why it exists',
+    text: [
+      'Working with coding agents changed what a terminal is for. You no longer sit in one shell. You keep five going, in five checkouts, and the hard part stops being the typing. It becomes knowing which one is waiting on you, what each one changed, and not losing any of it when you close the lid.',
+      'The tools that grew up around this tend to be apps with a terminal tucked inside. Wortel goes the other way: it is the terminal, a real one on Ghostty’s engine, and the rest of the window is arranged around it. Native, quiet, and with next to nothing to configure.',
+    ],
+  },
+  /** The terminal's family tree. Dates are the first release of each. */
+  tree: {
+    title: 'Family tree',
+    tone: 'Sixty years of the same blinking cursor',
+    rows: [
+      { y: '1963', t: 'Teletype Model 33', d: 'Paper, ink and ten characters a second. The word tty still comes from here.' },
+      { y: '1978', t: 'DEC VT100', d: 'A screen instead of paper, and the escape codes every terminal still speaks.' },
+      { y: '1984', t: 'xterm', d: 'The terminal becomes a window among other windows.' },
+      { y: '1987', t: 'GNU Screen', d: 'Sessions that outlive the connection that started them.' },
+      { y: '2001', t: 'Terminal.app', d: 'Mac OS X ships, and a Unix shell comes with every Mac.' },
+      { y: '2007', t: 'tmux', d: 'Panes, windows, and detaching on purpose.' },
+      { y: '2024', t: 'Ghostty', d: 'Fast, native and correct, with an engine others can build on.' },
+      { y: '2026', t: 'Wortel', d: 'Ghostty’s engine in a window made for working next to agents.', us: true },
+      { y: 'Now', t: 'You', d: 'Five agents in one window, and you know which one needs you.' },
+    ] as { y: string; t: string; d: string; us?: true }[],
+  },
+  /** The six in docs/product.md, "What it believes", at a sentence or two. */
+  beliefs: {
+    title: 'What it believes',
+    tone: 'Six things it will not trade away',
+    rows: [
+      ['Native, or nothing', 'AppKit, Metal and the system’s own controls. Where macOS already has a way to do something, Wortel uses it, and it looks like it belongs.'],
+      ['Decided once', 'Fonts, colours, keys, scrollback: chosen carefully, then left alone. You get your afternoons back.'],
+      ['Calm by default', 'Nothing moves unless something happened. A dot, not a siren. A notification only for a session you are not looking at.'],
+      ['The agent is a guest', 'Nothing is installed into an agent and nothing is written into its configuration. Wortel takes an agent’s word for what it is doing.'],
+      ['Your work outlives the window', 'Quit, crash, update: the shells keep running, and come back with everything they printed.'],
+      ['Less, until it is right', 'Every feature has to earn its place in the window. Most of the work is taking things out.'],
+    ] as [string, string][],
+  },
+  who: { title: 'Who makes it', text: 'Wortel is made in the Netherlands by' },
+} as const;
+
+export const GET = {
+  path: '/download',
+  title: `Download ${SITE.name} for macOS`,
+  description: `Download ${SITE.name}, a native macOS terminal for coding agents. Free, signed and notarized, one app for Apple silicon and Intel, ${MACOS}.`,
+  heading: 'Download Wortel',
+  lead: `One app for every Mac on ${MACOS}, signed and notarized by Apple. It is free, and it keeps itself up to date.`,
+  macOS: MACOS,
+} as const;
+
+export const NOT_FOUND = {
+  heading: 'Nothing grows here',
+  lead: 'There is no page at this address. It may have moved, or the link was mistyped.',
+  links: [
+    ['/', 'What Wortel is'],
+    ['/learn', 'The tour'],
+    ['/docs', 'The docs'],
+    ['/updates', 'The changelog'],
+    ['/compare', 'How it compares'],
+  ] as [string, string][],
+} as const;
+
+/** The close of every page (components/Footer.astro). */
+export const FOOT = {
+  heading: 'Put down roots',
+  tone: `Free for ${MACOS}, and it updates itself`,
+  sig: 'Wortel is Dutch for root.',
+  letter: 'The letter',
+} as const;
+
+// ==========================================================================
 // /docs: the manual. Its pages are Markdown, in src/content/docs (one file a
 // page, content.config.ts says how); this is only what the docs say around
 // them: the index's words and the keyboard's.
@@ -1055,14 +1137,14 @@ export const DOCS = {
 // groups down here, where "how is it different from X" sitting next to the
 // other two of its kind is what stops the set drifting into three answers to
 // the same question. What the page renders is the sorted view below.
-const FAQ_AUTHORED: { q: string; a: string }[] = [
+const FAQ_AUTHORED: (Beta & { q: string; a: string })[] = [
   {
     q: 'What is Wortel?',
-    a: 'Wortel is a fully native macOS terminal emulator built on Ghostty’s engine, made for working next to coding agents. It is a real terminal first: an agent is one more command in a session, and `⌘N` can start yours for you. It keeps your work in a sidebar of named, persistent sessions, gives each coding agent its own git worktree so several can work one repository at once, keeps those shells running after you quit the app, and ships with no configuration to maintain. A git panel, a file tree and agent activity detection are built in.',
+    a: 'Wortel is a native macOS terminal for coding agents. It is a terminal first: an agent is one more command in a session, and `⌘N` can start yours for you. Sessions have names and sit in a sidebar, each agent can have its own git worktree so several work on one repository at once, and the shells keep running after you quit the app. The diff of what an agent did, the commit history and the project’s files open beside its terminal, and a dot in the sidebar says which agent needs you.',
   },
   {
     q: 'Is Wortel free?',
-    a: 'Yes. Wortel is a free download for macOS ' + SITE.minMacOS + ' or later, and updates itself through Sparkle.',
+    a: 'Yes. Wortel is free for any use, with no account and no paid tier. It is a download for macOS ' + SITE.minMacOS + ' or later, and it updates itself.',
   },
   {
     q: 'Is Wortel open source?',
@@ -1074,55 +1156,61 @@ const FAQ_AUTHORED: { q: string; a: string }[] = [
   },
   {
     q: 'How is Wortel different from Ghostty?',
-    a: 'Wortel runs Ghostty’s engine, so terminal behaviour, throughput and latency are the same. The difference is the app around it. Ghostty gives you tabs, splits and a large configuration file. Wortel has tabs and splits too, on the same keys, `⌘T`, `⌘D` and `⇧⌘D`, and adds a sidebar of named sessions that persist across restarts, a git worktree per session, shells that keep running after the app quits, a built-in git and files inspector, coding-agent activity detection, and next to nothing to configure.',
+    a: 'Wortel runs Ghostty’s engine, so the terminal behaves the same and is as fast. The difference is the app around it. Ghostty gives you tabs, splits and a configuration file of your own. Wortel has tabs and splits on the same keys, `⌘T`, `⌘D` and `⇧⌘D`, and adds a sidebar of named sessions that come back on launch, a git worktree for each agent, shells that keep running after the app quits, Changes, History and Files beside the terminal, a dot that says which agent needs you, and next to nothing to configure. It does not read your Ghostty config.',
+    beta: true,
   },
   {
     q: 'How is Wortel different from iTerm2, Warp, Kitty or Alacritty?',
-    a: 'Wortel has no themes, no plugin system and no AI chat box, and its settings are five rows. What it has instead is built around running coding agents: named shells that survive a restart and switch on a click, a git worktree per session so several agents can work one repository at once, shells that keep running after you quit the app, a git and files inspector beside the terminal, and detection of which background agent has stopped and is waiting on you.',
+    a: 'Wortel has no themes, no plugins and no AI chat box of its own, and its settings are six rows. What it has is built around running coding agents: named sessions that come back on launch and switch on a click, a git worktree for each agent so several can work on one repository at once, shells that keep running after you quit the app, Changes, History and Files beside the terminal, and a dot and a notification when an agent out of sight needs you.',
   },
   {
     q: 'How is Wortel different from Conductor, Emdash or Superset?',
-    a: 'Those are agent manager apps: a window holding worktrees, diffs and a review queue, with a terminal as a detail inside it. Wortel is the terminal, and the worktrees and diffs are in it. The practical difference is what happens when you quit. Wortel’s shells run under a separate process, so an agent mid-task keeps working whether or not the app is open, and everything you type is a real terminal on Ghostty’s engine rather than a box in a form.',
+    a: 'Those are agent managers: a window holding worktrees, diffs and a review queue, with a terminal as a detail inside it. Wortel is the terminal, and the worktrees and diffs are in it. The practical difference is what happens when you quit. Wortel’s shells run under a separate process, so an agent in the middle of a task keeps working whether or not the app is open, and what you type into is a real terminal, not a box in a form.',
   },
   {
     q: 'How is Wortel different from herdr, tmux or Zellij?',
-    a: 'Those are multiplexers: a background server plus a client that runs inside whatever terminal you already supply. Wortel is the terminal, and it holds sessions the same way, under a process outside the app, so quitting Wortel does not stop them. What it adds is the part a multiplexer has no window for: a git panel with diffs, history and a branch graph, a project file tree, preview windows, and a worktree per session, all beside the shell rather than in another tool.',
+    a: 'Those are multiplexers: a background server plus a client that runs inside whatever terminal you already supply. Wortel is the terminal, and it holds sessions the same way, under a process outside the app, so quitting Wortel does not stop them. What it adds is the part a multiplexer has no window for: the diff of what an agent did, the commit history with its branch graph, the project’s files, previews, and a worktree for each agent, all beside the terminal and not in another tool.',
   },
   {
     q: 'Does Wortel have tabs or split panes?',
-    a: 'Both. Everything beside the sidebar is made of splits, each with its own row of tabs, and a tab is a terminal, a browser, a file or one of the git panes. `⌘D` splits where you are to the right and `⇧⌘D` down, and a tab dragged to the edge of a split makes a new one there. Wortel opens two for you where they have always been, Changes and Files beside the terminal on `⌥⌘B` and a second terminal under it on `⌘J`, so there is no layout to build first. A file tab can also be dragged out of the window into a preview window of its own, and back. Switching work is still the sidebar’s job: a split holds tabs, never another session, and `⌘P` finds any session by name.',
+    a: 'Both. Everything beside the sidebar is made of splits, each with its own row of tabs, and a tab is a terminal, a browser, a file, or Changes, History or Files. `⌘D` splits where you are to the right and `⇧⌘D` down, and a tab dragged to the edge of a split makes a new one there. Wortel opens two for you where they have always been, Changes and Files beside the terminal on `⌥⌘B` and a second terminal under it on `⌘J`, so there is no layout to build first. A file tab can also be dragged out of the window into a preview window of its own, and back. Switching work is still the sidebar’s job: a split holds tabs, never another session, and `⌘P` finds any session by name.',
+    beta: true,
   },
   {
     q: 'Can I configure Wortel’s fonts, colours and keybinds?',
-    a: 'Only font size, which is adjustable per session with `⌘+` and `⌘−`. Everything else about how the terminal looks and types is fixed: its whole configuration is a read-only file inside the app bundle, and your `~/.config/ghostty` is never read. Settings `⌘,` holds five things that differ per person, such as what a new session starts with, and none of them is about the look. Next to nothing to configure is the design goal, not a missing feature.',
+    a: 'Only the text size, with `⌘+` and `⌘-`. Everything else about how the terminal looks and types is fixed: there are no themes, its whole configuration is a read-only file inside the app, and your `~/.config/ghostty` is never read. Settings `⌘,` holds six things that differ per person, such as what a new session starts with, and none of them is about the look. Next to nothing to configure is the design, not a missing feature.',
   },
   {
     q: 'How does Wortel know when a coding agent is waiting for me?',
-    a: 'The agent says so. Claude Code, Codex, Pi, opencode and others report their own state through the Program Status Protocol: working, waiting for your approval, asking a question, done or failed. Wortel shows what they report and guesses nothing from the screen. An agent that does not report yet shows no status, and one in a version too old to report is marked with the version it needs. Nothing is written into any agent’s configuration to make this work.',
+    a: 'The agent says so. Claude Code, Codex, Pi, opencode and others report their own state through the Program Status Protocol: working, waiting on you, done or failed. Wortel shows what they report and guesses nothing from the screen. An agent that does not report yet shows no status, and one in a version too old to report is marked with the version it needs. Nothing is written into any agent’s configuration to make this work.',
   },
   {
     q: 'Can I run several coding agents on one repository at once?',
-    a: 'Yes, and that is what git worktrees are for here. Opening a session on a branch checks that branch out in its own directory with its own files, sharing the repository’s history, objects and remotes, so it costs a directory rather than a clone. Each agent then edits its own files on its own branch, nothing changes the ground under a running agent, and each session’s git panel shows only that worktree’s work. A branch that already has a worktree opens the one it has, a new one forks from the repository’s default branch rather than from whichever worktree you opened it in, and the sidebar marks which rows are worktrees.',
+    a: 'Yes, with a git worktree for each. A worktree session `⌥⇧⌘N` checks a branch out in a folder of its own, sharing the repository’s history, objects and remotes, so it costs a folder, not a clone. Each agent edits its own files on its own branch, and each session’s Changes shows only that worktree’s work. A branch that already has a worktree opens the one it has, a new branch forks from the repository’s default branch and not from the worktree you opened it in, and the sidebar marks which rows are worktree sessions.',
   },
   {
     q: 'Do my sessions keep running if I quit Wortel?',
-    a: 'Yes. Shells run under a small keeper process outside the app rather than as its children, so quitting Wortel, or Wortel crashing, does not stop them. An agent that was working when you quit is still working when you launch again, and the session reattaches to the shell it already had, with the output from while you were gone. This is on by default and there is nothing to switch on.',
+    a: 'Yes. Shells run under a small process outside the app, not as its children, so quitting Wortel, or Wortel crashing, does not stop them. An agent that was working when you quit is still working when you launch again, and the session comes back to the shell it already had, with what it printed while you were gone. This is on by default and there is nothing to switch on.',
   },
   {
     q: 'Can I control Wortel from the command line or from an agent?',
-    a: 'Yes. A `wortel` command ships inside the app bundle and is on the `PATH` of every session, with no installer and no admin prompt. It speaks to the running app over a socket: `wortel open` opens a file in a tab, `wortel new --branch` opens a session in its own worktree, `wortel rename` renames the session it was run in, `wortel notify` raises attention on it, and `wortel split` opens a terminal in a split beside it, for a dev server or a log. `wortel list`, `read`, `send` and `wait` let one session drive another. That is how Wortel avoids shipping a separate integration per agent: anything that can run a command can drive it, including your own hooks and scripts.',
+    a: 'Yes. A `wortel` command is inside the app and on the `PATH` of every session, with no installer and no admin prompt. It speaks to the running app over a socket: `wortel open` opens a file in a tab, `wortel new --branch` opens a worktree session, `wortel rename` renames the session it was run in, and `wortel notify` raises attention on it. `wortel list`, `read`, `send` and `wait` let one session drive another. That is how Wortel avoids an integration per agent: anything that can run a command can drive it, your own hooks and scripts included.',
   },
   {
     q: 'Does Wortel work with Claude Code, Codex and other coding agents?',
-    a: 'Yes. Any agent runs as an ordinary shell command in any session, with no per-agent setup and no changes to its configuration files. Each can have its own worktree so several share a repository, keeps running when the app is closed, and is resumed if it was still running when you last quit. For the agents that report their own state, like Claude Code, Codex, Pi and opencode, Wortel also marks in the sidebar which are working and which are waiting, notifies you when a background agent finishes or needs you, and jumps to the next waiting session with `⌥⇧⌘↓`.',
+    a: 'Yes. Any agent runs as an ordinary command in any session, with no setup per agent and no changes to its configuration. Each can have its own worktree so several share a repository, and each keeps running when the app is closed. For the agents that report their own state, like Claude Code, Codex, Pi and opencode, the sidebar also shows which are working and which need you, a notification arrives when one out of sight is done or needs you, and `⌥⇧⌘↓` jumps to the next one waiting.',
   },
   {
     q: 'What are the system requirements?',
-    a: 'macOS ' + SITE.minMacOS + ' ' + SITE.minMacOSName + ' or later. Wortel is a signed and notarized native application. It does not come with an agent: install Claude Code, Codex, Pi or another one the way its own site says, and it runs in any session. Worktrees and the git panes need git, which comes with Apple’s command line tools. On a Mac without them Wortel says so and opens Apple’s installer for you.',
+    a: 'macOS ' + SITE.minMacOS + ' ' + SITE.minMacOSName + ' or later, on an Apple silicon or Intel Mac. Wortel is a signed and notarized native app. It does not come with an agent: install Claude Code, Codex, Pi or another one the way its own site says, and it runs in any session. Worktrees, and Changes, History and Files, need git, which comes with Apple’s command line tools. On a Mac without them Wortel says so and opens Apple’s installer for you.',
   },
   {
     q: 'Does Wortel read my existing shell configuration?',
-    a: 'Your shell configuration (`.zshrc`, `.bashrc`, fish config) is yours and runs normally. It is only Wortel’s own terminal configuration that is fixed and bundled; the user-level Ghostty config file is deliberately not loaded.',
+    a: 'Yes. Your shell configuration (`.zshrc`, `.bashrc`, fish config) is yours and runs as it always does. Only the terminal’s own configuration is fixed, in a file inside the app, and no terminal config file of yours is loaded.',
+  },
+  {
+    q: 'Does Wortel collect telemetry?',
+    a: 'It reports which of its features are used, anonymously, and one switch turns that off: Share anonymous usage data in Settings. Nothing about your work is ever sent: no session names, paths, commands, file names or repository names leave your Mac. Wortel also checks for updates. There is no account, and wortel.sh/privacy lists every event.',
   },
 ];
 
@@ -1135,21 +1223,22 @@ const FAQ_AUTHORED: { q: string; a: string }[] = [
  * the flattened text and a person reading the page should meet these in the
  * same sequence.
  *
- * Sorting is stable in every engine this builds on, so the two 15-character
- * questions keep the order they were authored in.
+ * Sorting is stable in every engine this builds on, so questions of one
+ * length keep the order they were authored in.
  */
 export const FAQ = [...FAQ_AUTHORED].sort((a, b) => a.q.length - b.q.length);
 
 // ---- specs ----------------------------------------------------------------
 export const SPECS: [string, string][] = [
-  ['Platform', 'macOS ' + SITE.minMacOS + ' ' + SITE.minMacOSName + ' or later'],
+  ['Platform', 'macOS ' + SITE.minMacOS + ' ' + SITE.minMacOSName + ' or later, on Apple silicon and Intel'],
   ['Engine', 'libghostty: Ghostty’s VT parser, Metal renderer and glyph atlas'],
-  ['Built with', 'Swift, AppKit and SwiftUI, fully native'],
-  ['Sessions', 'Held by a keeper process: they outlive the app'],
-  ['Repositories', 'A git worktree per session, on its own branch'],
-  ['Scripting', 'A bundled wortel command, no installer'],
+  ['Built with', 'Swift, AppKit and SwiftUI. Native, with no web view'],
+  ['Sessions', 'Held by a small process outside the app: they outlive it'],
+  ['Repositories', 'A git worktree for each agent, on its own branch'],
+  ['Scripting', 'A wortel command inside the app, on every session’s PATH, no installer'],
   ['Price', 'Free'],
   ['Source', 'Open, under the GPL (version 3 or later): github.com/gielcobben/wortel'],
   ['Updates', 'Sparkle, signed and notarized'],
-  ['Configuration', 'Five settings. The terminal’s own is read-only and bundled'],
+  ['Configuration', 'Six settings. The terminal’s own is read-only, inside the app'],
+  ['Privacy', 'Nothing about your work leaves the Mac. Anonymous usage data, with one switch to turn it off'],
 ];

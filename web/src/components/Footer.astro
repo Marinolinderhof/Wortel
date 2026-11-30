@@ -1,7 +1,7 @@
 ---
 // The close of every page: a photo with the icon and the download on it,
 // then the links, on the same container and grid as everything above.
-import { SITE, FEATURE_PAGES } from '../data/site';
+import { SITE, FEATURE_PAGES, FOOT } from '../data/site';
 import GitHubMark from './GitHubMark.astro';
 import { photo as crop } from '../data/photo';
 interface Props { bare?: boolean }
@@ -24,7 +24,7 @@ const closing: Record<string, [string, string, number]> = {
 const [photo, at, zoom] = closing[here] ?? closing['/' + here.split('/')[1]] ?? closing['/'];
 const cols: [string, [string, string][]][] = [
   ['Wortel', [['Download', '/download'], ['Learn', '/learn'], ...FEATURE_PAGES.map((p): [string, string] => [p.name, p.path]), ['Changelog', '/updates'], ['Docs', '/docs'], ['Compare', '/compare']]],
-  ['More', [['About', '/about'], ['GitHub', SITE.repo], ['Changelog feed', '/feed.xml'], ['Newsletter', '/letter'], ['llms.txt', '/llms.txt']]],
+  ['More', [['About', '/about'], ['GitHub', SITE.repo], ['Changelog feed', '/feed.xml'], [FOOT.letter, '/letter'], ['llms.txt', '/llms.txt']]],
   ['Legal', [['Privacy', '/privacy'], ['Terms', '/terms']]],
 ];
 ---
@@ -33,7 +33,7 @@ const cols: [string, [string, string][]][] = [
     <section class="sec page">
       <div class="stage cta" data-photo style={crop(photo, at, zoom)} data-reveal>
         <img src="/icon-256.png" width="80" height="80" alt="" loading="lazy" />
-        <h2 class="h2">Put down roots. <span class="tone">Free for macOS {SITE.minMacOS} {SITE.minMacOSName} or later, and it updates itself.</span></h2>
+        <h2 class="h2">{FOOT.heading} <span class="tone">{FOOT.tone}</span></h2>
         <div class="go">
           <a class="btn" href="/download#footer">Download for macOS</a>
           <a class="btn ghost" href={SITE.repo} target="_blank" rel="noopener"><GitHubMark />GitHub</a>
@@ -45,7 +45,7 @@ const cols: [string, [string, string][]][] = [
     <div class="grid12 links">
       <div class="sig">
         <a class="brand tap" href="/"><img src="/icon-128.png" width="24" height="24" alt="" /><span>Wortel</span></a>
-        <p class="small">Wortel is Dutch for root.</p>
+        <p class="small">{FOOT.sig}</p>
       </div>
       {cols.map(([h, items]) => (
         <div class="col">
