@@ -138,7 +138,8 @@ const state = { on: W.app.on, off: W.app.off, open: W.app.window[1], closed: W.a
     gsap.set(gone, { autoAlpha: 0, height: 0 });
 
     film(root, (f) => [
-      { hold: 4.5, enter(animate) { running(true, 0, animate); show(0, animate); } },
+      // Nothing changes in this one: long enough to read three rows, no longer.
+      { hold: 3, enter(animate) { running(true, 0, animate); show(0, animate); } },
       {
         hold: 4,
         enter(animate) {
@@ -150,7 +151,8 @@ const state = { on: W.app.on, off: W.app.off, open: W.app.window[1], closed: W.a
         },
       },
       { hold: 5, enter(animate) { running(false, 2, false); show(2, animate); } },
-      { hold: 5.5, enter(animate) { show(3, false); running(true, 3, animate); } },
+      // The app is back in half a second; three more to see that it is.
+      { hold: 3.5, enter(animate) { show(3, false); running(true, 3, animate); } },
     ], 2);
   }
 </script>

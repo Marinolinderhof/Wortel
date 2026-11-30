@@ -330,6 +330,8 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="start"]')) {
   // The plain shell's two kinds of line, as the canvas draws them.
   const strip = v.querySelector<HTMLTemplateElement>('template[data-tpl="shell"]')!.content.querySelector('[data-name="Strip terminal"]')!;
   const [plainMould, promptMould] = Array.from(strip.children) as HTMLElement[];
+  // The prompt names its folder: the example's (the shop, on /learn), not the canvas's.
+  if (X?.folder) promptMould.querySelectorAll('span').forEach((s) => { if (s.textContent?.trim() === 'wortel') s.textContent = s.textContent.replace('wortel', X.folder); });
   // A line longer than the window wraps, as a shell's does: the canvas drew
   // these one row high for a window that is always wide enough, and on a
   // phone it is not.
@@ -488,7 +490,7 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="start"]')) {
   // The agent names a session from its first prompt (Claude Code titles
   // itself), so each task is what was asked, and the name it came back with.
   const TASKS: [name: string, asked: string][] = X?.tasks ?? [
-    ['Fix the login redirect', 'The login redirect loops on Safari, fix it'],
+    ['Fix the download link', 'The download link 404s on Safari, fix it'],
     ['Add a changelog page', 'Add a changelog page to the site'],
     ['Tidy the appcast feed', 'Trim the appcast feed to the last five'],
   ];

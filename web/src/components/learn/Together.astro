@@ -45,6 +45,8 @@ const script = JSON.stringify(LEARN.together);
     // A line a script prints wraps (web/AGENTS.md): no fixed height, no pre.
     const loose = (p: HTMLElement) => { p.classList.remove('h-[19px]', 'whitespace-pre'); p.classList.add('min-h-[19px]', 'whitespace-pre-wrap', '[overflow-wrap:anywhere]'); return p; };
     loose(login); loose(first);
+    // One morning for every film's shell (scripts/scenes.ts, LOGIN): the canvas's is another day.
+    login.textContent = 'Last login: Fri Nov 20 09:41:12 on ttys004';
     // The prompt as the canvas draws it, cursor and all: every new one is a copy.
     const blank = first.cloneNode(true) as HTMLElement;
     // The space after the prompt's mark is a span of its own on the canvas,

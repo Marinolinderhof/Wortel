@@ -721,7 +721,9 @@ export const LEARN = {
     },
   ] satisfies LearnPart[],
   /** The worktree diagram (components/learn/Branches.astro): one repository,
-   *  and the folders its branches grow into, drawn as a flow. `commits` is
+   *  and the folders its branches grow into, drawn as a flow. `who` is the
+   *  agent that session has in the films too (`waterline.shells`, `example`):
+   *  Claude Code on the checkout, Pi on search. `commits` is
    *  where each branch's count starts: it goes up as its agent commits. */
   branches: {
     kinds: { repo: 'repository', tree: 'worktree' },
@@ -729,9 +731,9 @@ export const LEARN = {
     command: 'git worktree add',
     repo: { path: '~/Developer/shop', branch: 'main', who: 'You' },
     trees: [
-      { path: '~/.wortel/worktrees/shop/refund-webhook', branch: 'refund-webhook', who: 'Claude Code', commits: 2 },
-      { path: '~/.wortel/worktrees/shop/search-suggestions', branch: 'search-suggestions', who: 'Codex', commits: 4 },
-      { path: '~/.wortel/worktrees/shop/checkout-safari', branch: 'checkout-safari', who: 'Pi', commits: 1 },
+      { path: '~/.wortel/worktrees/shop/refund-webhook', branch: 'refund-webhook', who: 'Codex', commits: 2 },
+      { path: '~/.wortel/worktrees/shop/search-suggestions', branch: 'search-suggestions', who: 'Pi', commits: 4 },
+      { path: '~/.wortel/worktrees/shop/checkout-safari', branch: 'checkout-safari', who: 'Claude Code', commits: 1 },
     ],
     shared: 'Each folder shares the repository’s history, objects and remotes.',
   },
