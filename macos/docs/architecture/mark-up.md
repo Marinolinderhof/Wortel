@@ -9,8 +9,9 @@ something about it, for an agent to read. A button in the preview's header
 drag draws around anything, each mark gets a colour, a number and a picture
 of its area, and a note bar at the bottom of the preview holds one sentence
 with the marks in it as chips. Return copies plain text: the sentence, the
-paths of the pictures, and the path of a details file. Nothing is typed into
-a terminal and nothing is sent.
+paths of the pictures, and the path of a details file. ⌘Return types the
+same text into the prompt of the agent beside it, without Return (see
+"When it ends"). Nothing is ever sent.
 
 It works over every preview Wortel can see into: a page in a browser tab,
 a file's source, its diff, rendered Markdown, an image, a PDF. In a file
@@ -1250,8 +1251,8 @@ looked at.
 - A layer taken out of its window and put back by the app itself. The
   harness moved the real layer's container out and back, into the same
   window and another; no path in the app that does so was found or driven.
-- The note bar's default button's accent, its caret and the pointer over
-  it: each needs a key window or a real pointer. The bar and the marks were
+- The note bar's caret and the pointer over it: each needs a key window
+  or a real pointer. The bar and the marks were
   captured as really drawn on macOS 27 over a paragraph, light and dark, at
   260, 384 and 640pt, and its corner looked at enlarged; such a capture is
   of an inactive window.

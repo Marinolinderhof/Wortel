@@ -629,4 +629,33 @@ final class MarkupOverlayTests: XCTestCase {
         XCTAssertFalse(shown.isHidden)
         XCTAssertEqual(shown.accessibilityLabel(), "Put in Codex\u{2019}s Prompt")
     }
+
+    /// Esc while the pictures are written: the person has gone elsewhere.
+    /// The note is copied, as Return's is then, and nothing is typed.
+    func testCommandReturnThenEscTypesNothing() throws {
+        var typed: [String] = []
+        MarkupSession.agentSession = { _ in UUID() }
+        MarkupSession.agentPrompt = { _, _ in { typed.append($0) } }
+        let overlay = mount()
+        drawTwo(overlay)
+        session.pasteboard.clearContents()
+        session.copyNote(intoPrompt: true)
+        session.escape()
+        waitUntil { !session.isCopying }
+        XCTAssertTrue(typed.isEmpty, "typed after Esc: \(typed)")
+        XCTAssertTrue(session.pasteboard.string(forType: .string)?.contains("box") == true)
+    }
+
+    /// A button left from before (its agent quit, or began asking): no
+    /// session at the key, so the copy is a copy, and spins on Copy.
+    func testALeftOverAgentsButtonSpinsOnCopy() throws {
+        MarkupSession.agentName = { _ in "Claude" }
+        MarkupSession.agentSession = { _ in nil }
+        let overlay = mount()
+        drawTwo(overlay)
+        overlay.noteBar.update()
+        session.copyNote(intoPrompt: true)
+        XCTAssertFalse(session.copyIntoPrompt)
+        waitUntil { !session.isCopying }
+    }
 }

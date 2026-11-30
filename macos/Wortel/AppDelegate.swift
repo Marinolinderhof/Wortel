@@ -2389,14 +2389,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let gitPanel = controller.gitPanel
         return { [weak surface, weak window] text in
             guard let surface else { return }
-            gitPanel.selectMain(.session)
+            // Forward in whichever split holds it: the main row as a rule,
+            // but a terminal tab can be moved into another split, where
+            // `selectMain` does nothing and the keyboard stayed in the page.
+            gitPanel.bringForward(.session, in: session.workspace.region(of: .session) ?? .main)
             let bracketed = TerminalModeRecorder.shared.modes(for: session.id).bracketedPaste
             surface.sendText(PromptHistory.insertion(text, bracketed: bracketed))
             // A turn later: the terminal tab brought forward is in the
             // window by then, and mark-up turned off has let go of the
             // keyboard.
             DispatchQueue.main.async {
-                if gitPanel.activeMainTab == nil { window?.makeFirstResponder(surface) }
+                guard let window, surface.window === window, !surface.isHiddenOrHasHiddenAncestor else { return }
+                window.makeFirstResponder(surface)
             }
         }
     }

@@ -320,7 +320,13 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
     /// still not sent: Return in the terminal is the person's.
     func copyNote(intoPrompt: Bool = false) {
         guard isOn, !isCopying, !marks.isEmpty else { return }
-        copyIntoPrompt = intoPrompt
+        weak var window = overlay?.window
+        // Which agent, decided at the key: switching sessions while the
+        // pictures are written must not send the note to the other one.
+        // None (a button shown before the agent quit or began asking): the
+        // spinner goes on Copy, which is what will happen.
+        let target = intoPrompt ? Self.agentSession(window) : nil
+        copyIntoPrompt = target != nil
         isCopying = true
         copyNumber += 1
         let number = copyNumber, edits = edits
@@ -330,10 +336,6 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
         let folder = noteFolder()
         copies += 1
         let suffix = copies > 1 ? "-\(copies)" : ""
-        weak var window = overlay?.window
-        // Which agent, decided at the key: switching sessions while the
-        // pictures are written must not send the note to the other one.
-        let target = intoPrompt ? Self.agentSession(window) : nil
         let appearance = overlay?.effectiveAppearance ?? NSApp.effectiveAppearance
         let colours = marks.reduce(into: [Int: CGColor]()) {
             $0[$1.number] = MarkDrawing.resolved($1.colour, in: appearance)
@@ -402,7 +404,11 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
         editsCopied = edits
         // Asked now, not at the key: in the second the pictures took, the
         // agent may have started asking something.
-        let prompt = target.flatMap { Self.agentPrompt(window, $0) }
+        // Not after Esc or the header's button turned mark-up off while
+        // the pictures were written: the person has gone elsewhere, and the
+        // terminal would take the keyboard from under them. The note is
+        // copied, as Return's is then.
+        let prompt = isOn ? target.flatMap { Self.agentPrompt(window, $0) } : nil
         if prompt == nil {
             pasteboard.clearContents()
             pasteboard.setString(copied, forType: .string)
