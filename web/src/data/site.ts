@@ -455,7 +455,7 @@ export const MARKUP_PAGE: FeaturePage = {
       id: 'kept',
       title: 'What is kept',
       blocks: [
-        { p: 'Esc stops and keeps the note. The note is dropped when the preview goes elsewhere: another address, a reload, a file switched between Diff, Source and Rendered, a closed tab.' },
+        { p: 'Esc stops and keeps the note. A note you copied is done with, and the next one starts empty. A note is also dropped when the preview goes elsewhere: another address, a reload, a file switched between Diff, Source and Rendered, a closed tab.' },
         { p: 'The pictures stay on your Mac, in Wortel’s cache folder, and are removed after seven days.' },
       ],
     },

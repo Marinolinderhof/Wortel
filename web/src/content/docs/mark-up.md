@@ -35,6 +35,6 @@ Either way nothing is sent. Return in the terminal stays yours.
 
 ## Stopping, and what is kept
 
-Esc stops and keeps the note, and deleting a chip removes its mark. The note is dropped when you take the preview elsewhere: another address, a reload, a file switched between Diff, Source and Rendered, a closed tab.
+Esc stops and keeps the note: turn mark-up on again and it is there. A note you copied, with Return or `⌘Return`, is done with, and the next one starts empty. Deleting a chip removes its mark. A note is also dropped when you take the preview elsewhere: another address, a reload, a file switched between Diff, Source and Rendered, a closed tab.
 
-A reload the page makes by itself, like a dev server’s after an agent saves a file, waits until you copy or press Esc, and Reload in the tab’s header shows a dot while it does. The pictures stay on your Mac, in Wortel’s cache folder, and are removed after seven days.
+A reload the page makes by itself, like a dev server’s after an agent saves a file, waits until you copy or press Esc, and Reload in the tab’s header shows a dot while it does; the note’s bar says the page changed. The pictures stay on your Mac, in Wortel’s cache folder, and are removed after seven days.
