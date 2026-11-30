@@ -44,13 +44,9 @@ final class Updater: NSObject, SPUUpdaterDelegate {
     private(set) var updatesAutomatically = false
     /// Settings ▸ Beta updates: also take the versions published to the beta
     /// channel (`release.sh --publish --beta`), which everyone else is never
-    /// offered. Regular releases still come either way. See `joinBetaOnce`
-    /// for how a Mac gets here without a setting.
+    /// offered. Regular releases still come either way. Anyone can turn it
+    /// on; see `joinBetaOnce` for how a tester gets here without looking.
     private(set) var getsBetaUpdates = UserDefaults.standard.bool(forKey: Updater.betaKey)
-    /// Whether this Mac has ever been on the beta channel. Settings keeps the
-    /// row while it is, so turning betas off doesn't take away the switch
-    /// that turns them back on.
-    private(set) var hasBetaChoice = UserDefaults.standard.object(forKey: Updater.betaKey) != nil
     /// The waiting update is a beta. Its note isn't on wortel.sh/updates, so
     /// the update popover has no What's New for it.
     private(set) var readyIsBeta = false
@@ -80,8 +76,10 @@ final class Updater: NSObject, SPUUpdaterDelegate {
 
     private static let migratedKey = "WortelAutomaticUpdatesOn1"
     private static let lastRunVersionKey = "WortelLastRunVersion"
-    /// Absent until a beta build first runs here; then true, and false only
-    /// when it's turned off in Settings.
+    /// True: on the channel. False: turned off while running a beta, which
+    /// keeps `joinBetaOnce` from putting it back on. Absent: never on, or
+    /// turned off on a regular build, so a beta DMG installed later still
+    /// joins.
     private static let betaKey = "WortelBetaUpdates"
     /// The Sparkle channel a beta is published on.
     private static let betaChannel = "beta"
@@ -174,8 +172,8 @@ final class Updater: NSObject, SPUUpdaterDelegate {
     }
 
     /// Whether this build was published as a beta (Info.plist's
-    /// `WortelUpdateChannel`, stamped by release.sh). Settings shows the beta
-    /// row for it, so someone handed a beta can always find the way out.
+    /// `WortelUpdateChannel`, stamped by release.sh). Its first launch joins
+    /// the channel (`joinBetaOnce`).
     static var isBetaBuild: Bool {
         Bundle.main.object(forInfoDictionaryKey: "WortelUpdateChannel") as? String == betaChannel
     }
@@ -186,10 +184,18 @@ final class Updater: NSObject, SPUUpdaterDelegate {
     /// regular release passes it, which is days, not weeks. And a beta
     /// already downloaded and waiting still installs at the next restart,
     /// because that session is Sparkle's and is not torn down from here.
+    ///
+    /// Off on a beta build is remembered as false, so its next launch doesn't
+    /// join again. Off on a regular build forgets the key instead: anyone can
+    /// flip this row now, and a false left behind would stop a beta DMG they
+    /// are handed later from joining them.
     func setGetsBetaUpdates(_ on: Bool) {
-        UserDefaults.standard.set(on, forKey: Self.betaKey)
+        if on || Self.isBetaBuild {
+            UserDefaults.standard.set(on, forKey: Self.betaKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.betaKey)
+        }
         getsBetaUpdates = on
-        hasBetaChoice = true
         // Turned on: look now, rather than at the next check hours away.
         guard on, let updater = controller?.updater,
               updater.automaticallyChecksForUpdates, updater.canCheckForUpdates else { return }
@@ -279,14 +285,15 @@ final class Updater: NSObject, SPUUpdaterDelegate {
     /// The first launch of a beta build puts this Mac on the beta channel, so
     /// handing someone a beta DMG is the whole invitation: no setting to find.
     /// Once only: the key is set from then on, so a Mac that turned betas off
-    /// stays off through every later beta it is on, and a regular release
-    /// replacing the beta doesn't take it off the channel either.
+    /// on a beta stays off through every later beta it is on, and a regular
+    /// release replacing the beta doesn't take it off the channel either.
+    /// Turned off on a regular build, the key is gone (`setGetsBetaUpdates`),
+    /// so the next beta DMG joins again: installing one is asking for it.
     private func joinBetaOnce() {
         let defaults = UserDefaults.standard
         guard Self.isBetaBuild, defaults.object(forKey: Self.betaKey) == nil else { return }
         defaults.set(true, forKey: Self.betaKey)
         getsBetaUpdates = true
-        hasBetaChoice = true
     }
 
     /// The first launch of a new version checks again soon.
