@@ -252,18 +252,11 @@ export function initSurfaces() {
   };
   /** Where each kind of stroke starts and ends, as shares of the mark's own box. */
   const STROKE: Record<Kind, [number, number, number, number]> = { box: [0, 0, 1, 1], arrow: [0.88, 0.3, 0.04, 0.84], highlight: [0, 0.5, 0.93, 0.5] };
-  const over = () => {
-    const b = box.getBoundingClientRect(), w = win.getBoundingClientRect();
-    const p = all[front].pane.getBoundingClientRect();
-    const left = Math.max(p.left, b.left), right = Math.min(p.right, b.right, w.right);
-    Object.assign(keys.style, { left: `${(left + right) / 2 - b.left}px`, top: `${p.top - b.top + p.height * 0.42}px` });
-  };
-
   const cut = () => {
     strokes.splice(0).forEach((t) => t.kill());
     gsap.killTweensOf([hand, keys, ...all.flatMap((s) => [s.bar, ...s.marks.flatMap((m) => [m.el, ink(m), badge(m)])])]);
     gsap.set(keys, { opacity: 0 });
-    gsap.set(keys.querySelectorAll('kbd'), { y: 0 });
+    gsap.set(keys.querySelectorAll('kbd'), { y: 0, '--lift': 2 });
     pointer.hide();
   };
 
@@ -277,7 +270,7 @@ export function initSurfaces() {
       bring(i, true);
       show(s, false);
       look(s, null, false);
-      at(() => { over(); pressKeys(gsap.timeline(), keys, 0, 0.9); }, 0.3);
+      at(() => { pressKeys(gsap.timeline(), keys, 0, 0.9); }, 0.3);
       at(() => {
         lit(s, true);
         gsap.fromTo(s.bar, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: 'expo.out', clearProps: 'transform' });

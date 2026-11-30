@@ -3817,3 +3817,17 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   Dropped at the next turn on rather than at the copy, so the bar fades
   out with what was sent in it; words typed while the copy was being made
   keep the note (`macos/docs/architecture/mark-up.md`, "When it ends").
+
+- **2026-11-29. Keys a film presses show in one place: under the window.**
+  Each film had placed its own: at the window's foot, in its middle, over
+  the split that has the keyboard, in the gap above a prompt, between a
+  page's buttons and its note bar. Each place was chosen to cover nothing,
+  and together they read as keys turning up anywhere. Now every stage with
+  keys keeps a band under its window as tall as the chapters' row above it
+  (96, a phone's 72), and the keys sit in its middle (`site.css`,
+  `[data-keys]`). The placing code in `panes.ts`, `review.ts`, `markup.ts`
+  and `surfaces.ts` and the room terminals kept clear for keys
+  (`data-reserve`) went with it. The caps were redrawn as caps (a face lit
+  from above, a ring, an edge under it that a press closes), the inline
+  `kbd` the same way, and a chord goes down a cap at a time, modifiers
+  first, and comes up together (`pressKeys`).

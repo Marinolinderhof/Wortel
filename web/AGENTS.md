@@ -145,6 +145,8 @@ npm run build        # → dist/, with the local pixel tools stripped out
 - Nothing is tied to scroll except the photos' small drift. No pinned
   sections, no scroll snapping. Both were built and removed.
 - Reduced motion keeps fades and drops movement.
+- Keys a film presses show in one place, under the window, in the band a
+  stage with `[data-keys]` keeps there (`site.css`). Never placed per film.
 
 ## Checking your work
 

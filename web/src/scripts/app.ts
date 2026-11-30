@@ -960,10 +960,17 @@ export function piScreen(asked: string, log: HTMLElement[] = [], path = '~/Devel
 
 // ---- hands ------------------------------------------------------------------
 
-/** Press a cluster of keycaps: it appears, the keys dip, it leaves. */
+/** Press a cluster of keycaps: it appears, the caps go down one after the
+ *  other as fingers press a chord, the modifiers first, and come up
+ *  together; then it leaves. The last cap lands by 0.4 s, before a film's
+ *  BEAT (0.5) has the app answer. */
 export function pressKeys(tl: gsap.core.Timeline, keys: HTMLElement, at: number, hold = 0.9) {
+  const caps = keys.querySelectorAll('kbd');
+  tl.set(caps, { y: 0, '--lift': 2 }, at);
   tl.fromTo(keys, { opacity: 0, y: 8, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.25, ease: 'power2.out' }, at);
-  tl.to(keys.querySelectorAll('kbd'), { y: 2, duration: 0.08, yoyo: true, repeat: 1 }, at + 0.4);
+  const down = at + 0.2, landed = down + 0.04 * (caps.length - 1) + 0.08;
+  tl.to(caps, { y: 2, '--lift': 0, duration: 0.08, ease: 'power2.out', stagger: 0.04 }, down);
+  tl.to(caps, { y: 0, '--lift': 2, duration: 0.14, ease: 'power2.out' }, landed + 0.15);
   tl.to(keys, { opacity: 0, y: -4, duration: 0.2, ease: 'power2.out' }, at + hold);
 }
 

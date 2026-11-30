@@ -68,6 +68,13 @@
   --shadow-window: 0 32px 64px -16px rgb(40 38 28 / 0.36), 0 0 0 0.5px rgb(0 0 0 / 0.28);
   /* What lies over the lake so it sits back behind a window. */
   --lake-veil: linear-gradient(transparent, transparent);
+  /* A key cap: lit a little from above, its face a shade lighter at the
+     top, a hairline ring, and an edge under it that a press closes. */
+  --cap-top: #fff;
+  --cap-bottom: #f5f4f0;
+  --cap-shine: rgb(255 255 255 / 0.9);
+  --cap-ring: rgb(27 27 23 / 0.12);
+  --cap-edge: rgb(27 27 23 / 0.16);
 
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
@@ -104,6 +111,11 @@
     --nav: rgb(14 14 12 / 0.86);
     --shadow-window: 0 32px 64px -16px rgb(0 0 0 / 0.7), 0 0 0 0.5px rgb(0 0 0 / 0.9);
     --lake-veil: linear-gradient(rgb(10 10 9 / 0.5), rgb(10 10 9 / 0.5));
+    --cap-top: #2e2e2a;
+    --cap-bottom: #242421;
+    --cap-shine: rgb(255 255 255 / 0.08);
+    --cap-ring: rgb(236 235 230 / 0.1);
+    --cap-edge: rgb(0 0 0 / 0.6);
   }
 }
 @media (max-width: 640px) { :root { --gutter: 16px; --col-gap: 16px; } }
@@ -159,9 +171,10 @@ a { color: inherit; text-decoration: none; }
 .mono { font-family: var(--font-mono); font-size: 0.88em; }
 kbd {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 24px; height: 24px; padding: 0 6px;
+  min-width: 24px; height: 23px; margin-bottom: 1px; padding: 0 6px;
   font: 500 12px/1 var(--font-sans); color: var(--ink);
-  background: var(--fog-0); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 6px;
+  background: linear-gradient(var(--cap-top), var(--cap-bottom)); border-radius: 6px;
+  box-shadow: inset 0 0.5px 0 var(--cap-shine), 0 0 0 0.5px var(--cap-ring), 0 1px 0 var(--cap-edge);
 }
 /* "Beta": what only the beta has, while one is out (components/Beta.astro).
    The flags are `beta: true` in data/site.ts and come off when the beta
@@ -510,9 +523,27 @@ a, button, summary, select, [role="tab"] { touch-action: manipulation; }
 @media (max-width: 1000px) { .facts.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .facts, .facts.four { grid-template-columns: 1fr; gap: 24px; } }
 
-/* Keys pressed in a scene: a small cluster that appears while the app reacts. */
-.keys { position: absolute; z-index: 4; display: flex; gap: 4px; padding: 8px; border-radius: 14px; opacity: 0; pointer-events: none; }
-.keys kbd { height: 40px; min-width: 40px; padding: 0 8px; font-size: 17px; border-radius: 8px; }
+/* Keys pressed in a film: a small cluster that shows while the app reacts.
+   One place in every film, under the window, in the middle of a band the
+   stage keeps there as tall as the chapters' row above it (32 + 40 + 24),
+   so they never cover what the app does in answer. Their caps go down in
+   order, the modifiers first, and come up together (app.ts, pressKeys):
+   --lift is the edge under a cap, which a press closes. */
+.stage:has([data-keys]) { padding-bottom: 96px; }
+[data-keys] {
+  position: absolute; z-index: 4; left: 50%; top: calc(100% + 24px); translate: -50% 0;
+  display: flex; gap: 4px; padding: 4px; border-radius: 12px; opacity: 0; pointer-events: none;
+}
+[data-keys] kbd {
+  --lift: 2; height: 38px; min-width: 38px; margin-bottom: 2px; padding: 0 12px; font-size: 17px; border-radius: 8px;
+  box-shadow: inset 0 1px 0 var(--cap-shine), 0 0 0 0.5px var(--cap-ring), 0 calc(var(--lift) * 1px) 0 var(--cap-edge), 0 calc(var(--lift) * 1px + 1px) 4px rgb(0 0 0 / 0.08);
+}
+/* On a phone the band is as tall as the row above it there (16 + 40 + 16). */
+@media (max-width: 760px) {
+  .stage:has([data-keys]) { padding-bottom: 72px; }
+  [data-keys] { top: calc(100% + 16px); }
+  [data-keys] kbd { height: 30px; min-width: 30px; padding: 0 8px; font-size: 15px; border-radius: 7px; }
+}
 
 /* The pointer a film uses for what is done with the mouse (scripts/app.ts). */
 .pointer { position: absolute; left: 0; top: 0; z-index: 6; opacity: 0; pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35)); }

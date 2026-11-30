@@ -190,8 +190,6 @@ const state = { on: W.app.on, off: W.app.off, open: W.app.window[1], closed: W.a
   .printed { list-style: none; margin: 0; padding: 0; min-height: 64px; display: flex; flex-direction: column; }
   .printed li { overflow-wrap: anywhere; }
   .printed li:not(:last-child) { color: var(--ink-3); }
-  /* Over the app, where the key is pressed. */
-  .keys { left: 50%; top: 72px; translate: -50% 0; z-index: 3; }
   /* What travels up the wires: what the shells print, on its way to the app. */
   .packet { animation-direction: reverse; }
 

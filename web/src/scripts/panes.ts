@@ -18,7 +18,7 @@
 // leftmost gains the sidebar's buttons when the sidebar is gone, and with
 // three splits on screen the front tabs of the two you are not in go quiet.
 import { gsap } from 'gsap';
-import { Pointer, Sidebar, Terminal, fitTerminal, named, pressKeys, reduced, schemePictures, sessionScreen, wholeRows } from './app';
+import { Pointer, Sidebar, Terminal, named, pressKeys, reduced, schemePictures, sessionScreen, wholeRows } from './app';
 import { film, type Film } from './film';
 
 /** The agent's split, the shell under it, the browser's column at the edge. */
@@ -53,9 +53,6 @@ const ZOOMED: Layout = { ...BACK, zoom: true };
 // The film's pace: a key going down to the app reacting, the pointer's
 // travel, a character typed, and how long a finished scene is held.
 const BEAT = 0.5, TRAVEL = 0.7, KEY = 0.055, HELD = 1.5;
-// The room a terminal keeps clear under its last line for the keys shown
-// over it: five rows, which the 56 points of a key cluster sit in with air.
-const ROOM = 95;
 
 export function initPanes() {
   const root = document.querySelector<HTMLElement>('[data-film="panes"]');
@@ -101,9 +98,6 @@ export function initPanes() {
   // The canvas draws this terminal with a note pasted at its prompt, for the
   // mark-up film. Here nothing has been pasted yet.
   while (term.prompt.firstElementChild?.nextSibling) term.prompt.firstElementChild.nextSibling.remove();
-  // Keys this film presses show over the terminal, in the room under the
-  // agent's last line: the terminal keeps that much clear (app.ts, fitTerminal).
-  term.root.dataset.reserve = String(ROOM);
   const screens = new Map<string, HTMLElement[]>([[HERO, term.lines()]]);
 
   // ---- the shell beside it -----------------------------------------------------
@@ -149,8 +143,6 @@ export function initPanes() {
       served(on: boolean) { served.hidden = !on; },
       /** The server up, as the canvas draws it. */
       dev() { this.started(); this.printed(out.length); show([docs], false); },
-      /** Keep room clear under the last line, or stop: for the ⌘ shown over it. */
-      roomy(on: boolean) { if (on) screen.dataset.reserve = String(ROOM); else delete screen.dataset.reserve; fitTerminal(screen); },
     };
   })();
 
@@ -286,8 +278,6 @@ export function initPanes() {
     slot('main').toggleAttribute('data-zoomed', z);
     unzooms.forEach((u) => (u.hidden = !z));
     seatLead();
-    // The shell keeps room under its last line for the ⌘ shown over it.
-    shell.roomy(true);
     const open: Split[] = z ? ['main'] : ['main', ...(state.side ? ['side' as const] : []), ...(edge ? ['web' as const] : [])];
     for (const p of ['terminal', 'split', 'page']) pane(p).removeAttribute('data-quiet');
     if (open.length > 2) for (const k of open) if (k !== state.focus) of(k).setAttribute('data-quiet', '');
@@ -454,51 +444,16 @@ export function initPanes() {
     tabOfPage.style.opacity = '';
   };
 
-  /**
-   * The middle of the largest gap in what a split's terminal shows: under a
-   * shell's last line, between an agent's last line and its prompt box. In
-   * the stage's own points, and within the part of the split the stage shows.
-   */
-  function gap(split: Split) {
-    const host = of(split), screen = host.querySelector<HTMLElement>('[data-name="Terminal"]');
-    const b = box.getBoundingClientRect();
-    // A page has no lines to keep clear of: the middle of what the split shows of it.
-    if (!screen) {
-      const r = (named(host, 'Page') ?? host).getBoundingClientRect();
-      const left = Math.max(r.left, b.left), right = Math.min(r.right, b.right);
-      return { x: (left + right) / 2 - b.left, y: (r.top + r.bottom) / 2 - b.top };
-    }
-    const r = screen.getBoundingClientRect();
-    const cs = getComputedStyle(screen);
-    const rows = (Array.from(screen.children) as HTMLElement[])
-      .map((el) => ({ el, r: el.getBoundingClientRect() }))
-      .filter(({ el, r: q }) => q.height > 0 && getComputedStyle(el).visibility !== 'hidden' && q.bottom > r.top && q.top < r.bottom)
-      .sort((p, q) => p.r.top - q.r.top);
-    let from = r.top + parseFloat(cs.paddingTop), best = { top: from, bottom: from };
-    for (const edge of [...rows.map((p) => p.r), { top: r.bottom - parseFloat(cs.paddingBottom), bottom: r.bottom }]) {
-      if (edge.top - from > best.bottom - best.top) best = { top: from, bottom: edge.top };
-      from = Math.max(from, edge.bottom);
-    }
-    const left = Math.max(r.left, b.left), right = Math.min(r.right, b.right);
-    return { x: (left + right) / 2 - b.left, y: (best.top + best.bottom) / 2 - b.top };
-  }
-  /** Keys show over the split that has the keyboard, in that gap: never over a line of text. */
-  function over(name: string, split: Split) {
-    const at = gap(split);
-    Object.assign(keys(name).style, { left: `${at.x}px`, top: `${at.y}px` });
-  }
-
   // One chapter's scene: where it starts, its beats (what happens, and when,
   // in seconds from the start), and when the last one has landed.
   type Scene = { start: Layout; beats: [at: number, act: () => void][]; length: number };
   function scene(i: number): Scene {
     const beats: Scene['beats'] = [];
     const step = (act: () => void, at: number) => { beats.push([at, act]); };
-    /** Press keys over a split: they show and dip, the app answers a beat
-     *  later, and they are gone as it does, so they never sit on what the
-     *  answer put under them. */
-    const chord = (name: string, on: Split, at: number, act: () => void) => {
-      step(() => { over(name, on); const tl = gsap.timeline(); pressKeys(tl, keys(name), 0, 2); shown.push(tl); }, at);
+    /** Press keys: they show and dip, the app answers a beat later, and
+     *  they are gone as it does. */
+    const chord = (name: string, at: number, act: () => void) => {
+      step(() => { const tl = gsap.timeline(); pressKeys(tl, keys(name), 0, 2); shown.push(tl); }, at);
       step(() => { act(); shown.splice(0).forEach((tl) => tl.kill()); gsap.to(keys(name), { opacity: 0, duration: 0.15, ease: 'power2.out' }); }, at + BEAT);
       return at + BEAT;
     };
@@ -511,7 +466,7 @@ export function initPanes() {
     if (i === 0) {
       // ⇧⌘D: the agent's terminal is split down, and in the new shell, which
       // opens in the session's folder, the dev server is started.
-      let t = chord('split', 'main', 0.5, split);
+      let t = chord('split', 0.5, split);
       t = type((s) => shell.type(s), shell.RUN, t + 0.4);
       step(() => { shell.started(); state.shell = 'dev'; }, t + 0.15);
       // The output arrives in a run, as a dev server prints it.
@@ -525,7 +480,7 @@ export function initPanes() {
       // over the middle of the agent's split, which lights all of it, and
       // let go there it joins that split's tabs.
       step(() => pointer.click(shell.link, TRAVEL), 0.3);
-      chord('command', 'side', 0.3 + TRAVEL - BEAT, open);
+      chord('command', 0.3 + TRAVEL - BEAT, open);
       const grab = 0.3 + TRAVEL + 0.75, GRAB = 0.6, CARRY = 0.9;
       step(() => pointer.click(tabOfPage, GRAB), grab);
       const lift = grab + GRAB + 0.15;
@@ -554,13 +509,13 @@ export function initPanes() {
     }
     if (i === 3) {
       // Sidebar: ⌘B folds it away, and the leftmost row gains its buttons.
-      const t = chord('sidebar', 'main', 0.5, () => { sidebar('hidden'); last = BARE; });
+      const t = chord('sidebar', 0.5, () => { sidebar('hidden'); last = BARE; });
       return { start: BACK, beats, length: t + 0.6 };
     }
     // Zoom: the page has the keyboard where it was dropped, ⇧⌘↩ gives it
     // everything beside the sidebar, and ⇧⌘↩ again shows both splits.
-    let t = chord('zoom', 'main', 0.5, () => zoom(true));
-    t = chord('zoom', 'main', t + HELD, () => { zoom(false); last = BACK; });
+    let t = chord('zoom', 0.5, () => zoom(true));
+    t = chord('zoom', t + HELD, () => { zoom(false); last = BACK; });
     return { start: THREE, beats, length: t + 0.2 };
   }
 
