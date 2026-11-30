@@ -506,8 +506,9 @@ The views:
   `splitDownward`: `GitPanelModel.split(region, on:, with: .blank)`), not
   the one with the keyboard, and the split they make holds an empty tab.
   They show only while the row has 240pt of its own, after the clearances
-  it gives the window's controls. With all three hidden the stack is empty
-  and has no width of its own, which left the strip's end undecided: a
+  it gives the window's controls, and never while the split is zoomed:
+  then the zoom button is alone at the row's end, the one way out. With
+  all three hidden the stack is empty and has no width of its own, which left the strip's end undecided: a
   low-priority width of 0 decides it, and any visible button's own width
   wins over that (`fitSplitButtons`,
   `roomForSplitButtons`, checked when the row's size or either clearance

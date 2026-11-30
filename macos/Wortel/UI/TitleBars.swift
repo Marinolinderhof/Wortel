@@ -322,8 +322,8 @@ final class WindowControls: NSView {
     /// for the row under them to clear (`LeafBar.trailingClearance`).
     ///
     /// Their width, the 8 points to the window's edge, and 4 more between
-    /// them and the row's own "+" (or its zoom button, which is lit and
-    /// would otherwise touch the first of them).
+    /// them and the row's last button (its "+", a split button or the zoom
+    /// button): the same 4 points the corner's own buttons keep.
     ///
     /// Measured once: the two buttons have fixed sizes and are never
     /// hidden, and this is asked after every layout of the tree, every step

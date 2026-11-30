@@ -1753,6 +1753,26 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   and keeping `SF Mono` first with `system-mono` as a fallback (the owner's
   Mac would then draw the 2022 download while everyone else drew the system
   copy).
+- **2026-11-30. A zoomed split's row has only the way out.** The owner,
+  on the lit button sitting between Split Down and the session's buttons:
+  "i want to be very clear you're in focus mode and it's easy to exit out
+  of it." Measured on their screenshot: the five buttons were all 28pt on
+  one 32pt pitch, so the way out read as the third of five, and as one of
+  the session's. So a zoomed split hides its two split buttons (a split is
+  something you make among the others, and the others are what is hidden),
+  and its button stands 8pt further off the corner. ⌘D and ⇧⌘D still split
+  it and end the zoom. Then, the same day, the button lost its glyph and its
+  fill. The owner: "Not sure if i like the icon and the active state
+  constantly." A fill elsewhere means a panel is open or a switch is on, and
+  two arrows pointing in read as "exit full screen", not "bring the others
+  back". It became words and its key, "Show All Splits ⇧⌘↩", drawn as
+  mark-up's "Copy ↩" is. The owner on that: "it should be a simple button
+  like the other action in the top right of the window ... Not a label and
+  shortcut." So it is the glyph button again, unlit like the corner's, with
+  the key in its tooltip. What says the split is zoomed is its row: no split
+  buttons, only the way out. The extra 8pt before the corner went too, once
+  the button was unlit: the owner, "i dont want the gap, it looks awfull."
+  It is spaced as every other button is.
 
 ## Sidebar
 

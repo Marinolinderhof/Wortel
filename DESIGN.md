@@ -274,8 +274,11 @@ after the last one, and at the row's end Split Right and Split Down. The "+"
 opens an empty tab in that split, whose page asks what it should be (below).
 It has no menu. The two split buttons split that split, whichever one has
 the keyboard. A row with less than 240pt of its own shows neither, and the
-tabs have the row. A zoomed split has one more button after the pair, to
-show the others again. The main row is no different. The session's
+tabs have the row. A zoomed split shows neither: its row ends in one glyph
+button, two arrows pointing in, that shows the others again. It is alone,
+unlit like the corner's buttons (filled only under the pointer), and spaced
+as they are. ⌘D still splits a zoomed split, and ends the zoom. The main
+row is no different. The session's
 own terminal is a tab named after the session, pinned: it has no close
 button and no menu, and it cannot leave its row. A session with nothing but
 its terminal shows that one tab, never a bare title.
