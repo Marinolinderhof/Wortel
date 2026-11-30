@@ -58,9 +58,10 @@ const footer = (): string[] => ['', '---', '', `© ${SITE.author}. ${SITE.name} 
 export const homeSections = (): string[] => {
   const out: string[] = [];
   for (const section of SECTIONS) {
-    out.push('', `## ${section.title}${beta(section)}`, '');
+    out.push('', `## ${section.title}${section.tone ? `: ${section.tone}` : ''}${beta(section)}`, '');
     if (section.lead) out.push(section.lead, '');
     out.push(section.blocks.map(renderBlock).join('\n\n'));
+    if (section.page) out.push('', `More: [${section.page[0]}](${abs(section.page[1])})`);
   }
   return out;
 };
@@ -145,7 +146,7 @@ export const learnSections = (level: number): string[] => {
 // ---- the pages --------------------------------------------------------------
 
 export const llmsFull = async (): Promise<string> => [
-  `# ${SITE.name}: ${SITE.tagline}`,
+  `# ${SITE.title}`,
   '',
   `> ${SITE.description}`,
   '',
@@ -174,7 +175,7 @@ export const llmsFull = async (): Promise<string> => [
 ].join('\n');
 
 export const homeMd = (): string => [
-  `# ${SITE.name}: ${SITE.tagline}`,
+  `# ${SITE.title}`,
   '',
   `> ${SITE.description}`,
   '',

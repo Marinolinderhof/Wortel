@@ -1,21 +1,16 @@
 // ==========================================================================
 // The site's content, in one place.
 //
-// Three consumers render from this module and nothing else:
-//   pages/index.astro    the page a person reads
-//   pages/llms.txt.ts    the short map a model fetches first
-//   pages/llms-full.txt.ts   the same content as plain Markdown
-// plus the JSON-LD in layouts/Layout.astro, which derives its featureList and
-// FAQPage entries from FEATURES/FAQ below.
-//
-// The point of the single source is that the three can't drift: an answer a
-// model reads out of llms-full.txt is the same sentence a person reads on the
-// page, and the structured data can't advertise a feature the copy dropped.
+// Every page a person reads, the Markdown copies an agent reads
+// (data/markdown.ts), /llms.txt, /llms-full.txt, the search index
+// (data/search.ts) and the structured data (data/schema.ts) render from this
+// module, so they cannot drift: an answer a model reads out of llms-full.txt
+// is the same sentence a person reads on the page.
 // Add content HERE, not in the templates.
 //
-// The one exception is the changelog, which is per-release rather than standing
-// copy and lives in src/content/releases/ as one Markdown file per version. See
-// src/content.config.ts.
+// Two things are Markdown instead, a file each (src/content.config.ts): the
+// docs in src/content/docs, and the changelog in src/content/releases. The
+// legal pages are Markdown too, in src/content/legal.
 //
 // HOUSE RULE: no em dashes anywhere in copy. Use a colon, a full stop, a
 // semicolon or parentheses instead. This applies to every string in this file,
@@ -36,15 +31,19 @@ const DOWNLOAD = await fetch(DMG, { method: 'HEAD' }).then(
 /** Whether the download is the disk image, which the steps and llms.txt say. */
 export const DOWNLOAD_IS_DMG = DOWNLOAD === DMG;
 
+// THE ONE LINE. What Wortel is, the same words wherever it is said in a line:
+// the <title>, the heading of every Markdown copy and of llms-full.txt, the
+// share card's alt text and the search index. The hero's own heading is
+// HOME.hero. docs/decisions.md, 2026-11-30.
+const LINE = 'a native macOS terminal for coding agents';
 export const SITE = {
   name: 'Wortel',
   url: 'https://wortel.sh',
-  /** ~48 chars, inside the ~60 Google renders before truncating. */
-  title: 'Wortel: a native macOS terminal for coding agents',
-  /** ~151 chars, inside the ~155-160 shown in a result snippet. */
+  /** 49 chars, inside the ~60 Google renders before truncating. */
+  title: `Wortel: ${LINE}`,
+  /** 156 chars, inside the ~155-160 shown in a result snippet. */
   description:
-    'A native macOS terminal on Ghostty’s real engine, built for coding agents: ⌘N starts yours, each gets a worktree, and shells keep running when you quit.',
-  tagline: 'A terminal for your agents. Any of them, side by side.',
+    'A native macOS terminal for coding agents. ⌘N starts yours, a dot says which one needs you, each gets a worktree, and the shells keep running when you quit.',
   author: 'Giel Cobben',
   authorUrl: 'https://gielcobben.com',
   /** The source, under the GPL. */
@@ -106,7 +105,8 @@ export type LetterState = keyof typeof LETTER.states;
 // ---- the beta -------------------------------------------------------------
 // While a beta is out (2026.48.2, to a few testers, since 2026-11-27), what
 // only the beta has carries `beta: true` here: a homepage heading in HOME, a
-// section in SECTIONS or DOCS_SECTIONS, or a table row as its third item. The
+// section in SECTIONS, a page of the docs (its frontmatter), a question in
+// the FAQ, or a table row as its third item. The
 // pages draw a small "Beta" beside it (components/Beta.astro, `.beta` in
 // styles/site.css). Plain text (the Markdown, the llms files, the structured
 // data's feature list) says "(beta)" after it through betaNote(), and never
@@ -119,16 +119,6 @@ export const BETA = { label: 'Beta', text: '(beta)' } as const;
 export type Beta = { beta?: true };
 /** " (beta)" after what only the beta has, for plain text; nothing otherwise. */
 export const betaNote = (b?: Beta): string => (b?.beta ? ` ${BETA.text}` : '');
-
-// ---- the five-line summary in the hero's left column ----------------------
-// Short enough to sit in a 96px/1fr grid; these are the deck, not the article.
-export const FEATURES: [string, string][] = [
-  ['Sessions', 'Named, not numbered'],
-  ['Agents', 'Told apart at a glance'],
-  ['Worktrees', 'One repo, no collisions'],
-  ['Survival', 'Quit, and they keep going'],
-  ['Engine', 'Ghostty VT parser + Metal'],
-];
 
 // ---- the prose below the fold ---------------------------------------------
 // A block is one of: a paragraph, a bullet list, or a two-column table. Keeping
@@ -154,177 +144,13 @@ export type Block =
 export type Section = Beta & {
   id: string;
   title: string;
+  /** The heading's second line, where it has one. */
+  tone?: string;
   lead?: string;
-  /** The feature's own page (/layouts, /mark-up), linked under the section's
-   *  name on /docs and after its lead in the Markdown. */
+  /** Where it goes further: linked after the section in the Markdown. */
   page?: readonly [text: string, href: string];
   blocks: Block[];
 };
-
-// THE HOMEPAGE IS THE PITCH, NOT THE MANUAL. Each section makes its point once
-// and stops. Reference material (the command list, the shortcut table) and the
-// second and third pass at a mechanism live on /docs, in DOCS_SECTIONS below,
-// which is a page rather than a footnote: it is linked, indexed, and in
-// llms-full.txt like everything else. When a paragraph here starts explaining
-// HOW something works rather than what it does for you, it belongs over there.
-export const SECTIONS: Section[] = [
-  {
-    id: 'what-is-wortel',
-    title: 'A terminal you never have to arrange',
-    lead: 'A sidebar of names. Several agents, none of them in each other’s way.',
-    blocks: [
-      {
-        p: 'Most agent apps are a chat window with a small terminal inside, and an ordinary terminal runs your agents but does not keep track of them. Wortel is a real terminal first: every session is a shell on Ghostty’s engine, and an agent is one more command in it, so Claude Code, Codex, Gemini, opencode, Pi or anything else runs as it is. Once you name yours in Settings, ⌘N opens every new session with it already running.',
-      },
-      {
-        p: 'It is fully native: Swift and AppKit, no web view. Open it and the work is where you left it, every session still named and still in its own directory. No layout to build first.',
-      },
-      {
-        p: 'Point it at a repository and each agent gets its own branch and its own files, with the diff of what they did beside them. None of it stops when you quit.',
-      },
-      {
-        p: 'Free, signed and notarized, for macOS ' +
-          SITE.minMacOS +
-          ' ' +
-          SITE.minMacOSName +
-          ' or later. Wortel is Dutch for root.',
-      },
-    ],
-  },
-
-  {
-    id: 'ghostty-engine',
-    title: 'Ghostty’s engine, exactly as it ships',
-    lead: 'The terminal inside Wortel is Ghostty. Not a port of it. Not inspired by it.',
-    blocks: [
-      {
-        p: 'Wortel embeds libghostty, so the VT parser, the Metal renderer and the glyph atlas are upstream’s, unmodified. Its own code is only the shell around them.',
-      },
-      {
-        p: 'Which is why there is no plugin API and no theme gallery. Fonts, colours and keybinds live in a read-only file inside the app, and your ~/.config/ghostty is never read.',
-      },
-    ],
-  },
-
-  {
-    id: 'sessions',
-    title: 'Sessions, not tabs',
-    lead: 'A tab is a number you have to remember. A session is a name you chose.',
-    blocks: [
-      {
-        p: 'Name a session and it keeps the name. Put a slash in it and everything before the slash becomes a section, so twelve shells across four projects read as four groups. Each section sorts by recent activity, date created, name or by hand, from Sort By in its “…”. Names, directories and selection come back on launch.',
-      },
-      {
-        p: 'A click switches on the press, and the terminal is there at its full size. One you have not looked at for a minute gives its memory back and comes back exactly as it was when you select it.',
-      },
-    ],
-  },
-
-  {
-    id: 'coding-agents',
-    title: 'A coding agent in every session',
-    lead:
-      'Hand one repository to Claude Code, another to Codex, a third to Pi, and the terminal stops being the hard part. Knowing which one needs you becomes the hard part.',
-    blocks: [
-      {
-        p: 'The agent tells Wortel itself. Claude Code, Codex, Pi, opencode and others report what they are doing as they do it: working, waiting for your approval, asking a question, finished, failed. Wortel takes them at their word and guesses nothing, so a dot in the sidebar means what the agent said, not what its screen looked like.',
-      },
-      {
-        p: 'The sidebar marks what is working and what is waiting, a notification arrives when a background agent finishes or needs you, and ⌥⇧⌘↓ jumps to the next one waiting. Anything still running when you quit is picked back up on the next launch.',
-      },
-      {
-        p: 'It ships no per-agent integrations on purpose: a terminal that adapts to six agents by name is a terminal that is wrong about the seventh. A bundled wortel command sits on every session’s PATH instead, so anything that can run a command can drive the app.',
-      },
-    ],
-  },
-
-  {
-    id: 'splits',
-    title: 'Split it anywhere',
-    beta: true,
-    lead: 'Everything beside the sidebar is made of splits, and every split has its own row of tabs.',
-    blocks: [
-      {
-        p: '`⌘D` splits the split you are in to the right and `⇧⌘D` splits it down, each with a new terminal. A tab let go on the edge of a split makes a new one there, and let go on its middle moves into it. The + in a row opens a tab that asks what it should be: a terminal, a browser, Changes, History or Files.',
-      },
-      {
-        p: 'Wortel opens the first two for you, where they have always been: `⌥⌘B` opens Changes and Files beside the terminal and `⌘J` a second shell under it. So the window is useful before you arrange anything, and arranging it is never a setting. `⇧⌘↩` zooms the split you are in to the whole window and back.',
-      },
-    ],
-  },
-
-  {
-    id: 'mark-up',
-    title: 'Show it what you mean',
-    beta: true,
-    lead: 'Point at what a preview shows, say something about it, and paste it to an agent.',
-    blocks: [
-      {
-        p: 'Mark Up `⇧⌘M` works over a page in a browser tab, a file’s source, its diff, rendered Markdown, an image and a PDF. A click picks an element of a page or a line of a PDF, and a drag draws around anything, with a box, a pen, an arrow or a highlighter. Each mark gets a colour and a number.',
-      },
-      {
-        p: 'Your note goes in a bar at the bottom of the preview, with each mark in it as a chip, so the sentence is written around them. Return copies it as plain text, with a picture of each mark and the page or file it was about. Paste it to the agent in this session or another. Nothing is typed or sent for you.',
-      },
-    ],
-  },
-
-  {
-    id: 'git-and-files',
-    title: 'Your repository, in the same window',
-    lead: 'An inspector beside the terminal, with three panes: Changes, History and Files.',
-    blocks: [
-      {
-        p: 'Changes is the working tree file by file, with syntax-highlighted diffs and somewhere to write the commit. History is the commit list with its branch graph. Files is the project as a tree: drag a row into the terminal and the escaped path lands at your prompt.',
-      },
-      {
-        p: 'A file you pick in Changes or Files shows in a preview tab, its title in italics, and the next file you pick takes its place. Double-click it, or its tab, to keep it. With the terminal in front a click only selects, so the agent stays in view: Space or a double-click opens the preview. A file opens as source, the diff, rendered Markdown, an image, a PDF, or Quick Look for anything else that is not text.',
-      },
-      {
-        p: '⌘P finds any file in the session’s repository or folder once you type, and `name:120` opens it at that line. ⌘-click a path in the terminal and it opens the same way, even when an agent broke it over two rows. The diff under the Changes list can be put away from View ▸ Show Diff in Changes.',
-      },
-    ],
-  },
-
-  {
-    id: 'worktrees',
-    title: 'Several agents, one repository',
-    lead: 'Two agents in one checkout is two agents editing the same files. A worktree each, and the problem stops existing.',
-    blocks: [
-      {
-        p: 'Open a session on a branch and Wortel checks it out in its own directory, with its own files, sharing the repository’s history, objects and remotes. It costs a directory rather than a clone.',
-      },
-      {
-        p: 'So five agents work on five branches, none of them changing the ground under another mid-task, and each one’s inspector shows only its own work. The worktrees live outside the repository, where they cannot be committed by accident.',
-      },
-    ],
-  },
-
-  {
-    id: 'survival',
-    title: 'Quit the app, keep the work',
-    lead: 'Your shells are not the app’s children. They run under a small process beside it, so closing the window stops being a decision about the work.',
-    blocks: [
-      {
-        p: 'An agent that was thinking when you quit is still thinking when you come back, and the session reattaches to the shell it already had. Each terminal’s screen and scrollback are kept by the process that keeps the shells while Wortel is closed, so after a quit, an update or a crash they come back exactly as they were, with whatever the agent drew meanwhile. This is on by default and there is nothing to switch on.',
-      },
-    ],
-  },
-
-  {
-    id: 'zero-config',
-    title: 'Almost nothing to configure, on purpose',
-    lead:
-      'The terminal’s whole configuration is one read-only file inside the app. Settings has five things in it, for what differs per person. There is no dotfile.',
-    blocks: [
-      {
-        p: 'This is the feature. A terminal you can spend an afternoon tuning is a terminal you will. Wortel chooses the font, the theme, the keybinds and the scrollback once, and treats them as finished. Font size is the one thing about the look you can change.',
-      },
-      {
-        p: 'Settings `⌘,` is two short tabs: what a new session starts with, whether Source Control shows its commit box, where a local server opens, automatic updates, and anonymous usage data. A setting is only added for something you decide once and that really differs from one person to the next.',
-      },
-    ],
-  },
-];
 
 // ---- the bento: what is around the terminal ---------------------------------
 // One calm poster under "Everything around the terminal": ten tiles, each ONE
@@ -335,8 +161,8 @@ export const SECTIONS: Section[] = [
 // It is not the list of features. What has a section of its own on the
 // homepage has no tile (any agent as a command, who needs you, the diff, a
 // rendered plan, the browser), and neither do the two facts the paragraph
-// over the poster states (five settings, free). All of it is in SECTIONS
-// above, DOCS_SECTIONS and SPECS below, which the Markdown pages print.
+// over the poster states (six settings, free). The Markdown pages print the
+// tiles' sentences under the same heading (SECTIONS, below).
 export type Tile = {
   scene: 'hero' | 'worktree' | 'palette' | 'splits' | 'markup' | 'history' | 'files' | 'send' | 'looks' | 'quit';
   label: string;
@@ -345,8 +171,8 @@ export type Tile = {
 
 export const BENTO: { tiles: Tile[] } = {
   tiles: [
-    { scene: 'hero', label: 'Ghostty’s engine, in every session', body: 'Every session is a real terminal on Ghostty’s engine, unmodified. An agent is one more command in it.' },
-    { scene: 'worktree', label: 'A worktree per agent', body: 'A session on a branch gets its own directory and files, so several agents share one repository without colliding.' },
+    { scene: 'hero', label: 'A real terminal, in every session', body: 'Every session is a real terminal in a native Mac app: Swift, AppKit and Metal, with no web view.' },
+    { scene: 'worktree', label: 'A worktree per agent', body: 'A worktree session has a branch and a folder of its own, so several agents share one repository without colliding.' },
     { scene: 'palette', label: 'Every command on ⇧⌘P', body: 'A command palette on ⇧⌘P runs any command, and ⌘P goes to any session by name, or any file in its project.' },
     { scene: 'splits', label: 'Splits, each with its own tabs', body: 'Everything beside the sidebar is made of splits, and every split has its own row of tabs: a terminal, a browser, a file, your changes.' },
     { scene: 'markup', label: 'Mark up what you see', body: 'Mark Up draws on a page, a diff, source, rendered Markdown or an image, and copies your note as text an agent can read.' },
@@ -363,8 +189,8 @@ export const BENTO: { tiles: Tile[] } = {
 // (components/Section.astro). A heading is two short lines, the claim and its
 // other half, with no full stops; the body is one short paragraph. They stay
 // as they are while the section's film plays, so nothing here is written per
-// chapter. The longer version of each section is SECTIONS above, which the
-// Markdown pages render.
+// chapter. The longer version of each section is SECTIONS below, which the
+// Markdown pages render under these same headings.
 // ==========================================================================
 export type Head = Beta & {
   title: string;
@@ -378,7 +204,7 @@ export type Head = Beta & {
 export const HOME = {
   hero: {
     title: 'Meet Wortel',
-    tone: 'A terminal for your agents.',
+    tone: 'A terminal for your agents',
     body: 'Claude Code, Codex, Pi or your own: any agent runs in Wortel as it is, side by side with the rest, and a dot says which one needs you.',
   },
   terminal: {
@@ -400,13 +226,13 @@ export const HOME = {
     title: 'See what it did',
     tone: 'The diff, the commits, the files',
     body: 'When an agent says it is done, its work is one key away. `⇧⌘C` opens Changes beside the terminal, `⇧⌘H` the commits with their graph and `⇧⌘F` the project as a tree. Pick a file and it opens in a preview tab: its source, its diff or rendered Markdown.',
-    link: ['The keys for each', '/docs/shortcuts'],
+    link: ['Changes, History and Files', '/docs/review'],
     beta: true,
   },
   window: {
     title: 'Split it anywhere',
     tone: 'Every split has its own tabs',
-    body: '`⌘D` splits where you are and `⇧⌘D` splits it down. Drag a tab to the edge of any split and it makes a new one there. Every split has its own row of tabs: a terminal, a browser, a file, your changes. `⇧⌘↩` gives one the whole window.',
+    body: '`⌘D` splits where you are to the right and `⇧⌘D` splits it down. Drag a tab to the edge of any split and it makes a new one there. A tab is a terminal, a browser, a file or your changes, and `⇧⌘↩` gives one split the whole window.',
     link: ['Everything a layout does', '/layouts'],
     beta: true,
   },
@@ -422,15 +248,76 @@ export const HOME = {
   glance: {
     title: 'Everything around the terminal',
     tone: 'Native, made for a day of agents',
-    body: 'Worktrees, a command palette, previews and a browser, sessions that outlive the app, and five settings. Free, and nothing about your work leaves your Mac.',
+    body: 'Worktrees, a command palette, previews and a browser, sessions that outlive the app, and six settings. Free, and nothing about your work leaves your Mac.',
   },
   questions: {
     title: 'The short answers',
     tone: 'The exact ones are in the docs',
-    body: 'How it differs from Ghostty, iTerm2 and the agent apps, what it runs on, and what it keeps.',
+    body: 'How it differs from other terminals and from the agent managers, what it runs on, and what it keeps.',
     link: ['Read the docs', '/docs'],
   },
 } as const satisfies { hero: Required<Pick<Head, 'title' | 'tone' | 'body'>> } & Record<string, Head>;
+
+// ==========================================================================
+// The homepage at length: what /index.md, /llms-full.txt and the list in
+// /llms.txt print. Kept for agents, who read more than a visitor does
+// (docs/decisions.md, 2026-11-30).
+//
+// ONE STORY AT TWO LENGTHS. Each entry takes its heading, its second line, its
+// paragraph and its link from HOME, in the page's own order, so the long form
+// cannot carry a heading the page does not. `blocks` is only what it says
+// beyond the page's paragraph, and `id` is the section's own on the page
+// (components/home/*.astro). The questions are FAQ, below.
+//
+// What a paragraph here explains is also stated on its page of /docs, with
+// the same words for the same things (docs/glossary.md).
+// ==========================================================================
+const long = (id: string, head: Head, blocks: Block[]): Section => ({
+  id, title: head.title, tone: head.tone, lead: head.body, page: head.link, ...(head.beta ? { beta: true as const } : {}), blocks,
+});
+export const SECTIONS: Section[] = [
+  long('what-is-wortel', HOME.hero, [
+    { p: 'Most agent apps are a chat window with a small terminal inside, and an ordinary terminal runs your agents but does not keep track of them. Wortel is a terminal first, and the rest of the window is arranged around it: a sidebar of named sessions, a worktree for each agent, the diff of what each one did, and shells that keep running when you quit.' },
+    { p: 'It is a native Mac app, written in Swift and AppKit, with no web view. Open it and the work is where you left it: every session still named, still in its own folder. There is no layout to build first.' },
+    { p: 'Free and open source, signed and notarized, for macOS ' + SITE.minMacOS + ' ' + SITE.minMacOSName + ' or later on Apple silicon and Intel. Wortel is Dutch for root.' },
+  ]),
+  long('splits', HOME.window, [
+    { p: 'The + in a split’s row opens a tab that asks what it should be: a terminal, a browser, Changes, History or Files. A tab let go on the middle of a split moves into it, and a split is gone when its last tab closes.' },
+    { p: 'Wortel opens the first two splits for you, where they have always been: `⌥⌘B` opens Changes and Files beside the terminal and `⌘J` a second terminal under it. So the window is useful before you arrange anything, and arranging it is never a setting.' },
+    { p: 'Switching work stays the sidebar’s job: a split holds tabs, never another session. `⇧⌘N` opens another window with a sidebar of its own, and a session dragged from one window to another keeps running.' },
+  ]),
+  long('mark-up', HOME.markup, [
+    { p: 'A click picks an element of a page or a line of a PDF, and a drag draws around anything, with a box, a pen, an arrow or a highlighter. Each mark gets a colour and a number, and sits in your note as a chip, so the sentence is written around the marks.' },
+    { p: 'Return copies the note as plain text, with a picture of each mark and the page or file it was about, to paste to an agent in this session or another. `⌘Return` puts it in the prompt of the agent beside the preview instead. Either way, pressing Return in the terminal is left to you.' },
+  ]),
+  long('terminal-first', HOME.terminal, [
+    { p: 'Any agent runs as it is: Claude Code, Codex, Gemini, opencode, Pi, or one Wortel has never heard of. Nothing is installed into an agent and nothing is written into its configuration.' },
+    { p: 'Every session has a name and a row in the sidebar. Put a slash in the name and what is before the last slash becomes a folder, so twelve sessions across four projects read as four groups. A folder sorts by recent activity, date created, name or by hand, from Sort By in its “…”. Names, folders and the selection come back on launch.' },
+    { p: 'A click switches session on the press, with the terminal at its full size. One out of sight for a minute gives its terminal’s memory back, and comes back exactly as it was when you select it.' },
+  ]),
+  long('coding-agents', HOME.agents, [
+    { p: 'Wortel takes an agent at its word and guesses nothing, so a dot means what the agent said, not what its screen looked like. An agent that does not report shows no status, and one in a version too old to report is marked with the version it needs.' },
+    { p: 'A notification never arrives for the session in front of you, or for an answer you have already read.' },
+    { p: 'There is no integration per agent, on purpose: a terminal that knows six agents by name is wrong about the seventh. Every session has a `wortel` command on its `PATH` instead, so anything that can run a command can drive the app, and one agent can hand another a task, wait for it and read what it said.' },
+  ]),
+  long('git-and-files', HOME.review, [
+    { p: 'Changes is the working tree file by file, with syntax-highlighted diffs and a place to write the commit. History is the commit list with its branch graph. Files is the project as a tree: drag a row into the terminal and its path lands at your prompt, escaped.' },
+    { p: 'A file you pick in Changes or Files shows in a preview tab, its title in italics, and the next file you pick takes its place. Double-click it to keep it. With the terminal in front a click only selects, so the agent stays in view: Space or a double-click opens the preview. A file opens as source, its diff, rendered Markdown, an image or a PDF, and as Quick Look shows it for anything else.' },
+    { p: '`⌘P` finds any file in the session’s repository or folder once you type, and `name:120` opens it at that line. ⌘-click a path in the terminal and it opens the same way, even when an agent broke it over two rows. `⇧⌘B` opens a browser tab beside the terminal, for the site an agent is building.' },
+  ]),
+  long('more', HOME.glance, [
+    { list: BENTO.tiles.map((t) => `**${t.label}.** ${t.body}`) },
+    { h: 'A worktree for each agent' },
+    { p: 'Two agents in one checkout edit the same files. A worktree session `⌥⇧⌘N` checks a branch out in a folder of its own that shares the repository’s history, objects and remotes, so it costs a folder, not a clone. The folders are outside the repository, in `~/.wortel/worktrees`, where they cannot be committed by accident. A new branch forks from the repository’s default branch, and closing the session keeps the branch and its work.' },
+    { h: 'Quit, and it carries on' },
+    { p: 'Your shells are not the app’s children. A small process beside the app holds them, with each terminal’s screen and scrollback. Quit, update or crash: an agent that was working keeps working, and each session comes back to the shell it had, with what it printed meanwhile. It is on by default, and there is nothing to switch on.' },
+    { h: 'Next to nothing to configure' },
+    { p: 'The font, the colours, the keys and the scrollback were chosen once. The terminal’s whole configuration is a read-only file inside the app, and there are no themes, no plugins and no dotfile. Font size is the one thing about the look you can change. A terminal you can spend an afternoon tuning is a terminal you will.' },
+    { p: 'Settings `⌘,` has six rows on two tabs, for what differs per person: what a new session starts with, whether the commit box shows, whether a local server opens in your browser, automatic updates, beta updates, and anonymous usage data.' },
+    { h: 'What leaves your Mac' },
+    { p: 'Nothing about your work: no session names, paths, commands, file names or repository names. The app reports which of its features are used, anonymously, and Share anonymous usage data in Settings turns that off. It also checks for updates. wortel.sh/privacy lists every event.' },
+  ]),
+];
 
 // ==========================================================================
 // The feature pages: one feature, in depth. /mark-up and /layouts.

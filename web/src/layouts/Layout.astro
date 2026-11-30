@@ -47,8 +47,8 @@ const {
 // wrangler dev origin can never emit a canonical pointing at itself.
 const canonical = new URL(path, SITE.url).href;
 const ogImage = new URL(ogPath, SITE.url).href;
-// The homepage card shows the tagline; a page's own card shows its title.
-const ogAlt = ogPath === '/og.png' ? `${SITE.name}: ${SITE.tagline}` : title;
+// The homepage card is described by the one line; a page's own by its title.
+const ogAlt = ogPath === '/og.png' ? SITE.title : title;
 ---
 
 <!doctype html>

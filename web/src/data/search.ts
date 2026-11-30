@@ -28,7 +28,7 @@ export async function siteIndex(): Promise<Hit[]> {
   const page = (t: string, u: string, x: string) => hits.push({ t, g: 'Page', u, x: words(x) });
 
   // The pages, by the name the nav and the footer give them.
-  page('Home', '/', `${SITE.tagline} ${SITE.description}`);
+  page('Home', '/', SITE.description);
   page(LEARN.heading, LEARN.path, `${LEARN.tone}. ${LEARN.lead}`);
   page(DOCS.heading, '/docs', `${DOCS.tone}. ${DOCS.description}`);
   for (const p of FEATURE_PAGES) page(p.name, p.path, `${p.blurb} ${p.lead}`);
