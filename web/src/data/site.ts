@@ -420,13 +420,13 @@ export const MARKUP_PAGE: FeaturePage = {
       id: 'marks',
       title: 'Click it, or draw on it',
       tone: 'Each mark gets a colour and a number',
-      body: 'A click picks an element of a page. A drag draws around anything, with a box, a pen, an arrow or a highlighter. Each mark lands in your note as a chip with its number, and deleting the chip removes the mark.',
+      body: 'A click picks an element of a page, or a line of a PDF. A drag draws around anything, with a box, a pen, an arrow or a highlighter. Each mark lands in your note as a chip with its number, and deleting the chip removes the mark.',
     },
     {
       id: 'note',
       title: 'Write around the marks',
       tone: 'Return copies it as plain text',
-      body: 'A bar at the bottom of the preview holds your note, with each mark in it as a chip. Return copies it and turns mark-up off. Paste it to the agent in this session or another. Nothing is typed into a terminal and nothing is sent.',
+      body: 'A bar at the bottom of the preview holds your note, with each mark in it as a chip. Return copies it and turns mark-up off, to paste to an agent in this session or another. `⌘Return` puts it in the prompt of this session’s agent instead. Nothing is sent: Return in the terminal stays yours.',
       link: ['Exactly what is copied', '/docs/mark-up'],
       code: { label: 'On the clipboard', text: MARKUP_COPIED },
     },
@@ -443,11 +443,12 @@ export const MARKUP_PAGE: FeaturePage = {
             rows: [
               ['Mark up the page or file in front, and stop', '⇧⌘M'],
               ['Copy the note, and stop', 'Return'],
+              ['Put the note in the agent’s prompt, and stop', '⌘Return'],
               ['Stop, and keep the note', 'Esc'],
             ],
           },
         },
-        { p: 'Mark Up is also a button in a preview’s header, and View ▸ Mark Up.' },
+        { p: 'Mark Up is also a button in a preview’s header, and View ▸ Mark Up. The note’s bar ends in a button for each of the two: Copy, and one named for the agent while there is one to take the note.' },
       ],
     },
     {
@@ -476,7 +477,7 @@ export const LAYOUTS_PAGE: FeaturePage = {
     'Split a Wortel window anywhere with ⌘D or by dragging a tab. Every split has its own tabs, ⇧⌘↩ gives one the whole window, and ⇧⌘N opens another window.',
   heading: 'Arrange it as you go',
   tone: 'Splits, tabs, zoom and windows',
-  lead: 'Everything beside the sidebar is made of splits. `⌘D` splits where you are and `⇧⌘D` splits it down, a dragged tab makes a split where you let it go, and `⇧⌘↩` gives one the whole window.',
+  lead: 'Everything beside the sidebar is made of splits. `⌘D` splits where you are to the right and `⇧⌘D` splits it down, a dragged tab makes a split where you let it go, and `⇧⌘↩` gives one the whole window.',
   docs: ['Splits in the docs', '/docs/splits'],
   beta: true,
   parts: [
@@ -484,7 +485,7 @@ export const LAYOUTS_PAGE: FeaturePage = {
       id: 'tabs',
       title: 'Every split has its own tabs',
       tone: 'A terminal, a browser, a file, your changes',
-      body: 'A split holds a row of tabs, and a tab is a terminal, a browser, a file or one of the git panes: Changes, History, Files. So the diff can sit beside the agent that made it, with the plan in front of its terminal. A split is there while it holds a tab, and gone when its last one closes.',
+      body: 'A split holds a row of tabs, and a tab is a terminal, a browser, a file, or Changes, History or Files. So the diff can sit beside the agent that made it, with the plan in front of its terminal. A split is there while it holds a tab, and gone when its last one closes.',
       link: ['Splits and tabs', '/docs/splits'],
       facts: [
         ['A new tab asks', 'The + in a split’s row, or `⌥⌘T`, opens an empty tab that lists what it can become. Click one, or press its first letter.'],
@@ -496,7 +497,7 @@ export const LAYOUTS_PAGE: FeaturePage = {
       id: 'windows',
       title: 'More than one window',
       tone: 'Each with a sidebar of its own',
-      body: 'Window ▸ New Window `⇧⌘N` opens another window with its own sidebar. Drag a session onto another window’s sidebar to move it there, or out of the window to give it one of its own. It keeps running as it is, agent and all.',
+      body: 'Window ▸ New Window `⇧⌘N` opens another. Drag a session onto another window’s sidebar to move it there, or out of the window to give it one of its own. It keeps running as it is, agent and all.',
       link: ['More than one window', '/docs/windows'],
       facts: [
         ['From a session’s menu', 'Move to New Window and Move to Window do the same without a drag.'],
@@ -536,7 +537,7 @@ export const LAYOUTS_PAGE: FeaturePage = {
             ],
           },
         },
-        { p: 'The two buttons at the end of a split’s row split it the same two ways, with an empty tab that asks what goes there. The line between two splits drags.' },
+        { p: 'The two buttons at the end of a split’s row split it the same two ways, with an empty tab that asks what goes there. A double-click on a tab zooms its split, and the line between two splits drags.' },
       ],
     },
     {
