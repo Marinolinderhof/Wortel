@@ -551,6 +551,26 @@ final class MarkupPDFTests: XCTestCase {
         XCTAssertEqual(zoomed.scaleFactor, zoomed.scaleFactorForSizeToFit * PictureZoomStep.factor, accuracy: 0.02)
     }
 
+    /// One PDF in two windows: ⌘+ zooms the one on screen, not the one
+    /// whose view was made last (found in review, 2026-11-30).
+    func testTheKeysZoomThePDFOnScreenOfTwo() throws {
+        let url = try writePDF(pdfData(pages: 2))
+        let document = PreviewDocument(url: url)
+        let shown = try preview(url, document: document, find: PreviewFind(), size: NSSize(width: 500, height: 600))
+        let shownWindow = try XCTUnwrap(window)
+        let other = try preview(url, document: document, find: PreviewFind(), size: NSSize(width: 500, height: 600))
+        XCTAssertNotIdentical(shown, other)
+        // On screen, and not to be seen.
+        shownWindow.alphaValue = 0
+        shownWindow.orderFront(nil)
+        defer { shownWindow.orderOut(nil) }
+
+        PreviewSettings().zoom(by: 1, in: document)
+        settle()
+        XCTAssertEqual(shown.scaleFactor, shown.scaleFactorForSizeToFit * PictureZoomStep.factor, accuracy: 0.02)
+        XCTAssertEqual(other.scaleFactor, other.scaleFactorForSizeToFit, accuracy: 0.01)
+    }
+
     /// A pinch is the zoom: a resize keeps it, ⌘+ steps on from it, and
     /// ⌘0 fits the pages again, which it did not when the zoom was the
     /// type size and that was at its default already.

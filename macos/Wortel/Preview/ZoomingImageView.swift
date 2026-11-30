@@ -10,6 +10,7 @@ import AppKit
 /// (`CenteringClipView`). Only the picture has the backing.
 final class ZoomingImageView: NSScrollView, PictureZoom {
     let picture: NSImageView = BackedImageView()
+    var zoomView: NSView? { self }
 
     init() {
         super.init(frame: .zero)
@@ -47,8 +48,10 @@ final class ZoomingImageView: NSScrollView, PictureZoom {
         var size = room
         if let natural = picture.image?.size, natural.width > 0, natural.height > 0 {
             let factor = min(1, room.width / natural.width, room.height / natural.height)
-            size = CGSize(width: max((natural.width * factor).rounded(), 1),
-                          height: max((natural.height * factor).rounded(), 1))
+            // Down, and never past the view: a split leaves it 412.5 wide,
+            // and 413 would scroll by half a point before any zoom.
+            size = CGSize(width: max(min((natural.width * factor).rounded(.down), room.width), 1),
+                          height: max(min((natural.height * factor).rounded(.down), room.height), 1))
         }
         guard picture.frame.size != size else { return }
         picture.frame = CGRect(origin: .zero, size: size)

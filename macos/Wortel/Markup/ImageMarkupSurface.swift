@@ -93,8 +93,10 @@ final class ImageMarkupSurface: MarkupSurface {
     func pick(_ number: Int, at point: CGPoint, unless picked: [Int], reply: @escaping (MarkPick?) -> Void) { reply(nil) }
 
     func tie(_ number: Int, to box: CGRect, reply: @escaping (MarkTie?) -> Void) {
-        // Drawn wholly beside the picture: there is nothing there to mark.
-        guard let shown, shown.rect.intersects(box) else { return reply(nil) }
+        // Drawn wholly beside the picture, or over the part of a zoomed
+        // one that is scrolled out of sight: nothing there to mark.
+        guard let shown, let layer, shown.rect.intersection(clip(in: layer)).intersects(box)
+        else { return reply(nil) }
         tied.insert(number)
         guard let placement = placement(of: number) else { return reply(nil) }
         reply(MarkTie(placement: placement, name: nil, details: MarkDetails()))

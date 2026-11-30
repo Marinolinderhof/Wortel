@@ -250,7 +250,7 @@ private struct ImagePreview: NSViewRepresentable {
     let version: Int
     /// Where mark-up finds this picture (`MarkupViews`).
     var markup: MarkupViews?
-    /// Told this view is what ⌘+ ⌘− ⌘0 zoom (`PreviewDocument.picture`).
+    /// Told this view is one ⌘+ ⌘− ⌘0 zoom (`PreviewDocument.sign(picture:)`).
     var document: PreviewDocument?
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -280,7 +280,7 @@ private struct ImagePreview: NSViewRepresentable {
 
     private func register(_ view: ZoomingImageView) {
         markup?.sign(view.picture)
-        document?.picture = view
+        document?.sign(picture: view)
     }
 }
 
@@ -342,6 +342,11 @@ private struct PreviewPinch: NSViewRepresentable {
 
         private func handle(_ event: NSEvent) -> NSEvent? {
             guard let settings else { return event }
+            // Every pinch is weighed afresh where it begins: one whose end
+            // never came must not take the next one, anywhere. And one in
+            // another window was never this one's.
+            if event.phase == .began { pinching = false }
+            if pinching, event.window !== view?.window { pinching = false }
             // The rest of a pinch that began here stays here, wherever
             // the pointer has gone since.
             if !pinching {
@@ -354,7 +359,15 @@ private struct PreviewPinch: NSViewRepresentable {
                 opened = 0
             }
             opened += event.magnification
-            let size = (from * (1 + opened)).rounded()
+            let range = PreviewSettings.range
+            let wanted = (from * (1 + opened)).rounded()
+            let size = min(max(wanted, range.lowerBound), range.upperBound)
+            // Past an end, the pinch starts again from it: turning back
+            // moves the size at once, not after the overshoot is undone.
+            if size != wanted {
+                from = size
+                opened = 0
+            }
             if size != settings.fontSize { settings.fontSize = size }
             if event.phase == .ended || event.phase == .cancelled { pinching = false }
             return nil

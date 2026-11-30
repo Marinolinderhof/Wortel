@@ -58,6 +58,8 @@ final class PreviewSettings {
 /// one step in (1) or out (-1), or back to the fit (0).
 @MainActor
 protocol PictureZoom: AnyObject {
+    /// The view it zooms, to tell which of a file's pictures is in front.
+    var zoomView: NSView? { get }
     func zoom(by step: Int)
 }
 

@@ -109,15 +109,18 @@ same thing:
   point at a time. Neither text view hears a magnify event (a table and a
   SwiftUI scroll view), so `PreviewPinch` takes it before it is sent, in its
   own window and inside the text's frame, and keeps the rest of a pinch that
-  began there.
+  began there. Each pinch is weighed afresh where it begins, and one past the
+  smallest or largest size starts again from it.
 - **A picture** (a PDF, an image, an SVG's picture) zooms on its own, as in
   Preview: the pinch is the view's own (PDFKit's, or `ZoomingImageView`'s
   magnification), ⌘+ and ⌘− step a quarter from wherever it is, and ⌘0 fits
   it again. Not kept with the tab. The keys find it through
-  `PreviewDocument.picture`, which the view sets (`PreviewSettings.zoom`).
+  `PreviewDocument.shownPicture`: each view signs in, and of a file shown
+  twice the one in front is zoomed (`PreviewSettings.zoom`).
 - **An image** zooms from its fit (1) to eight times that. What scrolls is the
   picture and nothing round it, in any direction (no axis lock), and an axis
-  it does not fill keeps it centred (`CenteringClipView`). Mark-up's marks grow and scroll with it.
+  it does not fill keeps it centred (`CenteringClipView`). Mark-up's marks
+  grow and scroll with it.
 - **A PDF** keeps its zoom through a resize and a rebuild, a pinch's included.
 
 Until then a PDF zoomed with the type size, so ⌘0 after a pinch did nothing

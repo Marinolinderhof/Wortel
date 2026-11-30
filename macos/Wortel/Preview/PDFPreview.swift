@@ -74,7 +74,7 @@ private struct PDFPreviewView: NSViewRepresentable {
         coordinator.find = find
         coordinator.markup = markup
         coordinator.onLink = onLink
-        document.picture = coordinator
+        document.sign(picture: coordinator)
         view.delegate = coordinator
         // A tab made again opens where it was read: the page and how far
         // down it, which `onTopLine` has been noting all along.
@@ -95,7 +95,7 @@ private struct PDFPreviewView: NSViewRepresentable {
         markup?.sign(pdf: view)
         find.search(by: coordinator) { [weak coordinator] in coordinator?.search($0, scrolling: true) }
         if coordinator.loaded != version { coordinator.load(url, version: version) }
-        document.picture = coordinator
+        document.sign(picture: coordinator)
         coordinator.show(match: focusedMatch, of: query)
         if let reveal {
             coordinator.go(toPage: reveal.line - 1)
@@ -560,6 +560,8 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
     /// A scale that is not the one Wortel set was a pinch: taken into the
     /// zoom, against the fit it was made at, before the pages are fitted
     /// again.
+    var zoomView: NSView? { view }
+
     @discardableResult
     private func keepPinch() -> Bool {
         guard let view, view.document != nil, lastFit > 0,
