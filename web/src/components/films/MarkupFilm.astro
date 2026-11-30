@@ -14,6 +14,7 @@ import AppContent from '../AppContent.astro';
 import Sidebar from '../../app/gen/Sidebar.astro';
 import NotePasted from '../../app/gen/NotePasted.astro';
 import MarkUpPage from '../../app/gen/MarkUpPage.astro';
+import { chapters as names } from '../../data/site';
 interface Props {
   /** In the first screen: its photo comes with the page (Stage.astro). */
   eager?: boolean;
@@ -31,7 +32,9 @@ interface Props {
   example?: object;
 }
 const { eager = false, bare = false, photo = 'haze', at = '100% 40%', zoom = 1.8, example } = Astro.props;
-const chapters = ['Point', 'Say it', 'Copy', 'Paste'];
+// The chapters are named by the steps under the film on /learn (LEARN in
+// data/site.ts), so a tab and its step are one word.
+const chapters = names('mark-up');
 ---
 <Stage film="markup" chapters={chapters} photo={photo} at={at} zoom={zoom} fold eager={eager} example={example}>
     <Window data-mwin data-narrow data-bare={bare ? '' : undefined}>

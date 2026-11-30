@@ -448,7 +448,7 @@ export const MARKUP_PAGE: FeaturePage = {
             ],
           },
         },
-        { p: 'Mark Up is also a button in a preview’s header, and View ▸ Mark Up. The note’s bar ends in a button for each of the two: Copy, and one named for the agent while there is one to take the note.' },
+        { p: 'Mark Up is also a button in a preview’s header, and View ▸ Mark Up. The note’s bar ends in two buttons: Copy, and one named for the agent while there is one to take the note.' },
       ],
     },
     {
@@ -571,13 +571,14 @@ export const FEATURE_PAGES: FeaturePage[] = [LAYOUTS_PAGE, MARKUP_PAGE];
 // /learn: Wortel in the order you will need it.
 //
 // The homepage makes each point once, /docs states it exactly, and a feature
-// page shows one feature in depth. /learn is the guided walk between them:
+// page shows one feature in depth. /learn is the tour between them:
 // from the first agent to the ones still working after you quit, in parts
 // that each show the real window and say which keys to press. (It was a
 // working day, each part at a time of day; the times read as decoration and
 // went.) A part's `steps` are the film's chapters, in order
 // (components/learn/Steps.astro follows the film and the film follows them);
-// a part with no film has steps that stand on their own.
+// a part with no film has steps that stand on their own. A film's chapter
+// tabs are these steps' names (`chapters()`, below), so the two cannot differ.
 //
 // The page's thread is the name: wortel is root. The window is what is above
 // the surface; under it are the branches an agent works on (worktrees) and
@@ -606,9 +607,9 @@ export const LEARN = {
   path: '/learn',
   /** 51 chars. */
   title: 'Learn Wortel: working with agents, a part at a time',
-  /** 152 chars. */
+  /** 147 chars. */
   description:
-    'A guide to Wortel, the macOS terminal for coding agents: start an agent, give it a branch, see what it did, and quit while it keeps on working, step by step.',
+    'A tour of Wortel, a native macOS terminal for coding agents: start an agent, give it a branch, see what it did, and quit while it keeps on working.',
   heading: 'Learn Wortel',
   tone: 'In the order you will need it',
   lead: 'From the first agent you start to the ones still working after you quit. Each part shows the real window, then the keys to try it with.',
@@ -617,13 +618,13 @@ export const LEARN = {
       id: 'start',
       title: 'Start an agent',
       tone: 'It is one more command',
-      body: 'A session is a real shell on Ghostty’s engine, and an agent is whatever you type in it. Tell Settings which one is yours, and every new session opens with it running.',
+      body: 'A session is a real shell, and an agent is whatever you type in it. Tell Settings which one is yours, and every new session opens with it running.',
       link: ['How new sessions start', '/docs/agents'],
       steps: [
-        { name: 'A shell', keys: ['⌘N'], text: 'A new session is a shell, with a row of its own in the sidebar.' },
+        { name: 'A shell', keys: ['`npm test`'], text: 'A session is a shell, with a row of its own in the sidebar. What runs in a terminal runs here.' },
         { name: 'An agent', keys: ['`claude`'], text: 'Type your agent’s command, `claude`, `codex` or `pi`, and it runs right there.' },
         { name: 'Settings', keys: ['⌘,'], text: 'In Settings, “New sessions start with” takes that command, or one Wortel found on your Mac.' },
-        { name: 'Every new session', keys: ['⌘N'], text: 'Now every new session opens with your agent running. `⌃⌘N` still opens a plain shell.' },
+        { name: 'New sessions', keys: ['⌘N'], text: 'Now every new session opens with your agent running. `⌃⌘N` still opens a terminal without it.' },
       ],
     },
     {
@@ -642,19 +643,20 @@ export const LEARN = {
       id: 'signals',
       title: 'Read the sidebar',
       tone: 'Colour only when something happened',
-      body: 'Every session is a row, named for its work. The only colour in the sidebar is what an agent reported about itself: working, needs you, done. Point at a signal to see where it shows up.',
-      link: ['How the agents report', '/docs/attention'],
+      body: 'Every session is a row, named for its work. The only colour in the sidebar is what an agent reported about itself: working, needs you, done or failed. Point at a signal to see where it shows up.',
+      link: ['What the marks mean', '/docs/sidebar'],
     },
     {
       id: 'needs-you',
       title: 'Go where you are needed',
       tone: 'One key to the next one waiting',
-      body: 'While you work in one session the others carry on. One that stops for you out of sight sends a notification with the start of its question, and one key takes you there.',
+      body: 'While you work in one session the others carry on. One that needs you out of sight sends a notification with the start of its question, and one key takes you there.',
+      link: ['How the agents report', '/docs/attention'],
       steps: [
         { name: 'At work', text: 'You work in one session. The others carry on, each with its status in the sidebar.' },
         { name: 'Needs you', text: 'One stops for your permission: an orange dot, and a notification, because it is out of sight.' },
-        { name: 'Go to it', keys: ['⌥⇧⌘↓'], text: 'Takes you to the next session waiting. A click on the notification or the row does the same.' },
-        { name: 'Answered', keys: ['Return'], text: 'Answer, and it gets back to work. The dot is gone once you have seen it.' },
+        { name: 'Go to it', keys: ['⌥⇧⌘↓'], text: 'Takes you to the next session waiting, and its dot goes once you have seen it. A click on the notification or the row does the same.' },
+        { name: 'Answered', keys: ['Return'], text: 'Answer, and it gets back to work.' },
       ],
     },
     {
@@ -662,7 +664,7 @@ export const LEARN = {
       title: 'See what it did',
       tone: 'The diff, the commits, the files',
       body: 'When the dot says done, the work is one key away, in a split beside the terminal: the diff, the commits with their graph, and the project as a tree.',
-      link: ['The keys for each', '/docs/shortcuts'],
+      link: ['Changes, History and Files', '/docs/review'],
       beta: true,
       steps: [
         { name: 'Changes', keys: ['⇧⌘C'], text: 'The working tree file by file, each with its diff, and a place to write the commit.' },
@@ -681,8 +683,8 @@ export const LEARN = {
       steps: [
         { name: 'Point', keys: ['⇧⌘M'], text: 'Mark Up, over the page. Click an element, or drag around anything.' },
         { name: 'Say it', text: 'Write one sentence around the marks. Each sits in it as a chip with its number.' },
-        { name: 'Copy', keys: ['Return'], text: 'Copies the note, with a picture of each mark, and turns mark-up off.' },
-        { name: 'Paste', keys: ['⌘V'], text: 'Paste it to the agent. Nothing was typed or sent for you.' },
+        { name: 'Copy', keys: ['Return'], text: 'Copies the note, with a picture of each mark, and turns mark-up off. `⌘Return` puts it in the agent’s prompt instead.' },
+        { name: 'Paste', keys: ['⌘V', 'Return'], text: 'Paste it to the agent, and press Return yourself. Nothing was sent for you.' },
       ],
     },
     {
@@ -693,8 +695,8 @@ export const LEARN = {
       link: ['Everything a layout does', '/layouts'],
       beta: true,
       steps: [
-        { name: 'Split', keys: ['⇧⌘D'], text: 'Splits the terminal down, with a new shell for the dev server. `⌘D` splits to the right.' },
-        { name: 'Drag a tab', text: 'Drag a tab to the edge of a split to make a new one there, or onto its middle to join it.' },
+        { name: 'Split', keys: ['⇧⌘D'], text: 'Splits the terminal down, with a new terminal for the dev server. `⌘D` splits to the right.' },
+        { name: 'Drag a tab', text: 'A ⌘-click on the address opens the page beside the terminal. Drag its tab onto the middle of a split to join it, or to an edge to make a new one.' },
         { name: 'Zoom', keys: ['⇧⌘↩'], text: 'Gives the split you are in the whole window. Press it again for the rest.' },
       ],
     },
@@ -785,9 +787,9 @@ export const LEARN = {
       { name: 'Open again', text: 'Each session comes back to the shell it had, with everything it printed meanwhile.' },
     ] satisfies Step[],
   },
-  /** Where to go after the guide: the feature pages, then the rest. */
+  /** Where to go after the tour: the feature pages, then the rest. */
   more: [
-    { name: 'Documentation', blurb: 'Each part of this tour on a page of its own, worth knowing exactly.', href: '/docs' },
+    { name: 'Documentation', blurb: 'Each part of this tour on a page of its own, stated exactly.', href: '/docs' },
     { name: 'Keyboard shortcuts', blurb: 'Every one, by what it is for, on a keyboard that lights them as you hold a modifier.', href: '/docs/shortcuts' },
     ...FEATURE_PAGES.map((p) => ({ name: p.name, blurb: p.blurb, href: p.path })),
     { name: 'About', blurb: 'Why Wortel exists, and the six things it will not trade away.', href: '/about' },
@@ -881,6 +883,11 @@ export const LEARN = {
     },
   },
 } as const;
+
+/** A film's chapter tabs: the names of the steps under it on /learn, so a
+ *  tab and its step are one word (components/films/*.astro). */
+export const chapters = (part: (typeof LEARN.parts)[number]['id']): string[] =>
+  (LEARN.parts.find((p) => p.id === part) as LearnPart).steps?.map((st) => st.name) ?? [];
 
 // ---- the keys ---------------------------------------------------------------
 // Every shortcut, once. /docs/shortcuts lists them by what they are for, the

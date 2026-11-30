@@ -11,6 +11,7 @@ import Stage from '../Stage.astro';
 import Window from '../Window.astro';
 import Sidebar from '../../app/gen/Sidebar.astro';
 import Terminal from '../../app/gen/Terminal.astro';
+import { chapters as names } from '../../data/site';
 interface Props {
   /** Which photo, and which part of it (Stage.astro). */
   photo?: string;
@@ -20,7 +21,9 @@ interface Props {
   example?: object;
 }
 const { photo = 'haze', at = '50% 60%', zoom = 1, example } = Astro.props;
-const chapters = ['At work', 'Needs you', 'Go to it', 'Answered'];
+// The chapters are named by the steps under the film on /learn (LEARN in
+// data/site.ts), so a tab and its step are one word.
+const chapters = names('needs-you');
 ---
 <Stage film="agents" chapters={chapters} photo={photo} at={at} zoom={zoom} example={example}>
   <Window live>

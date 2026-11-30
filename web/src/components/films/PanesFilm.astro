@@ -36,6 +36,7 @@ import ZoomedSplit from '../../app/gen/ZoomedSplit.astro';
 import MarkUpPage from '../../app/gen/MarkUpPage.astro';
 import Lead from '../Lead.astro';
 import Lights from '../Lights.astro';
+import { chapters as names } from '../../data/site';
 
 interface Props {
   /** A fourth chapter, for the page about layouts: ⌘B hides the sidebar. */
@@ -50,7 +51,9 @@ interface Props {
   example?: object;
 }
 const { sidebar = false, eager = false, photo = 'skye', at = '50% 50%', zoom = 1, example } = Astro.props;
-const chapters = ['⇧⌘D', 'Drag a tab', 'Zoom', ...(sidebar ? ['Sidebar'] : [])];
+// The chapters are named by the steps under the film on /learn (LEARN in
+// data/site.ts), so a tab and its step are one word.
+const chapters = [...names('arrange'), ...(sidebar ? ['Sidebar'] : [])];
 ---
 <Stage film="panes" chapters={chapters} photo={photo} at={at} zoom={zoom} eager={eager} example={example}>
       <Window live data-pwin>

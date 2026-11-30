@@ -23,6 +23,7 @@ import FileMain from '../../app/gen/FileMain.astro';
 import Changes from '../../app/gen/Changes.astro';
 import History from '../../app/gen/History.astro';
 import Files from '../../app/gen/Files.astro';
+import { chapters as names } from '../../data/site';
 interface Props {
   /** Which photo, and which part of it (Stage.astro). */
   photo?: string;
@@ -32,7 +33,9 @@ interface Props {
   example?: object;
 }
 const { photo = 'lake', at = '20% 30%', zoom = 1.5, example } = Astro.props;
-const chapters = ['Changes', 'History', 'Files', 'Preview'];
+// The chapters are named by the steps under the film on /learn (LEARN in
+// data/site.ts), so a tab and its step are one word.
+const chapters = names('review');
 ---
 <Stage film="review" chapters={chapters} photo={photo} at={at} zoom={zoom} example={example} fold>
   <Window data-rwin data-narrow>

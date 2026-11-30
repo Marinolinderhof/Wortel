@@ -19,6 +19,7 @@ import Sidebar from '../../app/gen/Sidebar.astro';
 import Terminal from '../../app/gen/Terminal.astro';
 import BottomStrip from '../../app/gen/BottomStrip.astro';
 import Settings from '../../app/gen/Settings.astro';
+import { chapters as names } from '../../data/site';
 interface Props {
   /** Which photo, and which part of it (Stage.astro). */
   photo?: string;
@@ -28,7 +29,9 @@ interface Props {
   example?: object;
 }
 const { photo = 'hills', at = '0% 12%', zoom = 2, example } = Astro.props;
-const chapters = ['A shell', 'An agent', 'Settings', '⌘N'];
+// The chapters are named by the steps under the film on /learn (LEARN in
+// data/site.ts), so a tab and its step are one word.
+const chapters = names('start');
 ---
 <Stage film="start" chapters={chapters} photo={photo} at={at} zoom={zoom} example={example} fold>
   <Window data-narrow>
