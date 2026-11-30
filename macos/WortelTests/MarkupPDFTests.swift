@@ -506,12 +506,12 @@ final class MarkupPDFTests: XCTestCase {
     }
 
     /// `PDFPreview` in a window, as a file tab shows it.
-    private func preview(_ url: URL, zoom: CGFloat = 1, document: PreviewDocument, find: PreviewFind,
+    private func preview(_ url: URL, document: PreviewDocument, find: PreviewFind,
                          size: NSSize = NSSize(width: 800, height: 600)) throws -> PreviewPDFView {
         window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
                           backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        let host = NSHostingView(rootView: PDFPreview(document: document, zoom: zoom, find: find, markup: views))
+        let host = NSHostingView(rootView: PDFPreview(document: document, find: find, markup: views))
         host.frame = NSRect(origin: .zero, size: size)
         window.contentView = host
         settle()
@@ -542,9 +542,62 @@ final class MarkupPDFTests: XCTestCase {
         XCTAssertEqual(wide.scaleFactor, PDFPreviewCoordinator.largest, accuracy: 0.001)
         window.close()
 
-        let zoomed = try preview(url, zoom: 1.25, document: document, find: PreviewFind(),
+        // ⌘+ is a step past the fit, through the document, as the menu
+        // reaches it.
+        let zoomed = try preview(url, document: document, find: PreviewFind(),
                                  size: NSSize(width: 500, height: 600))
-        XCTAssertEqual(zoomed.scaleFactor, zoomed.scaleFactorForSizeToFit * 1.25, accuracy: 0.02)
+        PreviewSettings().zoom(by: 1, in: document)
+        settle()
+        XCTAssertEqual(zoomed.scaleFactor, zoomed.scaleFactorForSizeToFit * PictureZoomStep.factor, accuracy: 0.02)
+    }
+
+    /// One PDF in two windows: ⌘+ zooms the one on screen, not the one
+    /// whose view was made last (found in review, 2026-11-30).
+    func testTheKeysZoomThePDFOnScreenOfTwo() throws {
+        let url = try writePDF(pdfData(pages: 2))
+        let document = PreviewDocument(url: url)
+        let shown = try preview(url, document: document, find: PreviewFind(), size: NSSize(width: 500, height: 600))
+        let shownWindow = try XCTUnwrap(window)
+        let other = try preview(url, document: document, find: PreviewFind(), size: NSSize(width: 500, height: 600))
+        XCTAssertNotIdentical(shown, other)
+        // On screen, and not to be seen.
+        shownWindow.alphaValue = 0
+        shownWindow.orderFront(nil)
+        defer { shownWindow.orderOut(nil) }
+
+        PreviewSettings().zoom(by: 1, in: document)
+        settle()
+        XCTAssertEqual(shown.scaleFactor, shown.scaleFactorForSizeToFit * PictureZoomStep.factor, accuracy: 0.02)
+        XCTAssertEqual(other.scaleFactor, other.scaleFactorForSizeToFit, accuracy: 0.01)
+    }
+
+    /// A pinch is the zoom: a resize keeps it, ⌘+ steps on from it, and
+    /// ⌘0 fits the pages again, which it did not when the zoom was the
+    /// type size and that was at its default already.
+    func testAPinchIsKeptAndTheKeysStepFromIt() throws {
+        let url = try writePDF(pdfData(pages: 3))
+        let document = PreviewDocument(url: url)
+        let view = try preview(url, document: document, find: PreviewFind(), size: NSSize(width: 500, height: 600))
+        let settings = PreviewSettings()
+        let size = settings.fontSize
+        let fit = view.scaleFactorForSizeToFit
+        // What PDFKit does under a pinch.
+        view.scaleFactor = fit * 2
+        settle()
+
+        window.setContentSize(NSSize(width: 600, height: 600))
+        settle()
+        XCTAssertEqual(view.scaleFactor, view.scaleFactorForSizeToFit * 2, accuracy: 0.02, "the pinch kept across a resize")
+
+        let before = view.scaleFactor
+        settings.zoom(by: 1, in: document)
+        settle()
+        XCTAssertEqual(view.scaleFactor, before * PictureZoomStep.factor, accuracy: 0.02)
+
+        settings.zoom(by: 0, in: document)
+        settle()
+        XCTAssertEqual(view.scaleFactor, view.scaleFactorForSizeToFit, accuracy: 0.01)
+        XCTAssertEqual(settings.fontSize, size, "the type size is not what moved")
     }
 
     /// A PDF built again while it is read: the same page and the same
@@ -620,8 +673,13 @@ final class MarkupPDFTests: XCTestCase {
         let documentView = try XCTUnwrap(view.documentView)
         let scroll = try XCTUnwrap(documentView.enclosingScrollView)
         let clip = scroll.contentView
-        // Two points of the screen under page 1's foot, to the view's top.
-        let want = documentView.convert(CGPoint(x: 0, y: foot - 2), from: view)
+        // Halfway down the gap under page 1's foot, to the view's top. Not
+        // two points under it, as this was: zooming in narrows the gap in
+        // the page's points (`margins(at:)`), and a place that near its
+        // edge is past it once zoomed, which only an open that was off its
+        // fit had hidden (found 2026-11-30).
+        let between = (view.pageBreakMargins.top + view.pageBreakMargins.bottom) * view.scaleFactor
+        let want = documentView.convert(CGPoint(x: 0, y: foot - between / 2), from: view)
         let top = documentView.convert(CGPoint(x: 0, y: view.bounds.maxY), from: view)
         clip.scroll(to: CGPoint(x: clip.bounds.minX, y: clip.bounds.minY + want.y - top.y))
         scroll.reflectScrolledClipView(clip)
@@ -795,7 +853,7 @@ final class MarkupPDFTests: XCTestCase {
         let url = try writePDF(whole.prefix(whole.count / 2))
         let document = PreviewDocument(url: url)
         try wait("the first read") { document.contentVersion > 0 }
-        let host = NSHostingView(rootView: PDFPreview(document: document, zoom: 1, find: PreviewFind(), markup: views))
+        let host = NSHostingView(rootView: PDFPreview(document: document, find: PreviewFind(), markup: views))
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 500), styleMask: [.borderless],
                           backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -816,7 +874,7 @@ final class MarkupPDFTests: XCTestCase {
         let url = try writePDF(Data("version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 12\n".utf8))
         let document = PreviewDocument(url: url)
         let find = PreviewFind()
-        let host = NSHostingView(rootView: PDFPreview(document: document, zoom: 1, find: find, markup: views))
+        let host = NSHostingView(rootView: PDFPreview(document: document, find: find, markup: views))
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 500), styleMask: [.borderless],
                           backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

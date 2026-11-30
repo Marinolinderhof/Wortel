@@ -617,6 +617,87 @@ final class MarkupFileTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(surface.placement(of: 1)).scale, 0.25)
     }
 
+    func testAMarkOnAZoomedImageGrowsAndScrollsWithIt() throws {
+        // A 400 by 200 picture fitted at half in a 300 point scroll view,
+        // which is how `ZoomingImageView` holds it, then pinched to twice.
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 300, height: 300))
+        scroll.allowsMagnification = true
+        scroll.maxMagnification = 8
+        let page = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 300))
+        let imageView = NSImageView(frame: NSRect(x: 50, y: 100, width: 200, height: 100))
+        imageView.imageScaling = .scaleProportionallyDown
+        imageView.image = try picture(400, 200)
+        page.addSubview(imageView)
+        scroll.documentView = page
+        mount(scroll, size: NSSize(width: 300, height: 300))
+        views.sign(imageView)
+
+        let surface: any MarkupSurface = ImageMarkupSurface(views: views)
+        surface.attach(to: layer)
+        var moves = 0
+        surface.activate(moved: { moves += 1 })
+        XCTAssertNotNil(tie(surface, 1, to: CGRect(x: 140, y: 110, width: 20, height: 20)))
+        XCTAssertEqual(try XCTUnwrap(surface.placement(of: 1)).scale, 0.5)
+
+        scroll.setMagnification(2, centeredAt: NSPoint(x: 150, y: 150))
+        let zoomed = try XCTUnwrap(surface.placement(of: 1))
+        XCTAssertEqual(zoomed.scale, 1, accuracy: 0.001)
+        XCTAssertEqual(zoomed.size.width, 400, accuracy: 0.5)
+        // The picture is shown only inside the scroll view.
+        XCTAssertEqual(zoomed.clip, layer.convert(scroll.contentView.bounds, from: scroll.contentView))
+        XCTAssertGreaterThan(moves, 0)
+
+        // Scrolled 30 points right on screen: the mark goes 30 points left.
+        let before = zoomed.origin
+        let heard = moves
+        var bounds = scroll.contentView.bounds
+        bounds.origin.x += 15
+        scroll.contentView.scroll(to: bounds.origin)
+        XCTAssertEqual(try XCTUnwrap(surface.placement(of: 1)).origin.x, before.x - 30, accuracy: 0.5)
+        XCTAssertGreaterThan(moves, heard)
+    }
+
+    func testAZoomedImageScrollsOverThePictureAndNothingElse() throws {
+        let zoomer = ZoomingImageView()
+        zoomer.frame = NSRect(x: 0, y: 0, width: 300, height: 300)
+        zoomer.picture.image = try picture(400, 200)
+        mount(zoomer, size: NSSize(width: 300, height: 300))
+        zoomer.tile()
+        // Fitted to the width, never past its size, and centred.
+        XCTAssertEqual(zoomer.picture.frame.size, CGSize(width: 300, height: 150))
+        func shown() -> CGRect { zoomer.convert(zoomer.picture.bounds, from: zoomer.picture) }
+        XCTAssertEqual(shown().midY, 150, accuracy: 0.5)
+
+        // ⌘+ a step in, ⌘− never past the fit, ⌘0 the fit.
+        zoomer.zoom(by: 1)
+        XCTAssertEqual(zoomer.magnification, PictureZoomStep.factor, accuracy: 0.001)
+        zoomer.zoom(by: -1)
+        zoomer.zoom(by: -1)
+        XCTAssertEqual(zoomer.magnification, 1, accuracy: 0.001)
+        zoomer.zoom(by: 1)
+        zoomer.zoom(by: 1)
+        zoomer.zoom(by: 0)
+        XCTAssertEqual(zoomer.magnification, 1, accuracy: 0.001)
+
+        // Zoomed four times: 1200 by 600 on a 300 point view. Scrolled as
+        // far right and up as it goes, the picture's edge is the view's.
+        zoomer.magnification = 4
+        let clip = zoomer.contentView
+        clip.scroll(to: clip.constrainBoundsRect(NSRect(origin: CGPoint(x: 10_000, y: 10_000),
+                                                         size: clip.bounds.size)).origin)
+        XCTAssertEqual(shown().maxX, clip.frame.maxX, accuracy: 0.5)
+        XCTAssertEqual(shown().minX, clip.frame.maxX - 1200, accuracy: 0.5)
+        clip.scroll(to: clip.constrainBoundsRect(NSRect(origin: CGPoint(x: -10_000, y: -10_000),
+                                                         size: clip.bounds.size)).origin)
+        XCTAssertEqual(shown().minX, clip.frame.minX, accuracy: 0.5)
+
+        // Zoomed less than it takes to fill the height: centred up and down.
+        zoomer.magnification = 1.5
+        clip.scroll(to: clip.constrainBoundsRect(clip.bounds).origin)
+        XCTAssertEqual(shown().height, 225, accuracy: 0.5)
+        XCTAssertEqual(shown().midY, clip.frame.midY, accuracy: 0.5)
+    }
+
     func testAPictureThatDeclaresAnEnormousSizeIsNotDrawnAtIt() throws {
         // What an SVG can say of itself: 100,000 points a side. Drawn at
         // twice that it would be a bitmap of 160 GB.

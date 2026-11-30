@@ -2,10 +2,12 @@ import AppKit
 
 /// Mark-up over an image, or the picture an SVG makes.
 ///
-/// Every mark is tied to the picture itself, in the picture's own points:
-/// it does not scroll, and the only thing that moves it is the view being
-/// resized, which scales the picture down to fit. So a mark's unit is how
-/// large one point of the picture is shown.
+/// Every mark is tied to the picture itself, in the picture's own points.
+/// What moves it is the view being resized, which scales the picture down
+/// to fit, and a pinch, which magnifies the scroll view the picture is in
+/// (`ZoomingImageView`) and lets it scroll. So a mark's unit is how large
+/// one point of the picture is shown, and it is shown only where the
+/// scroll view shows the picture.
 ///
 /// A mark's picture is not a snapshot of the screen. It is cut from the
 /// file's own pixels, which for a screenshot shown at half its size is four
@@ -16,6 +18,9 @@ final class ImageMarkupSurface: MarkupSurface {
     private weak var layer: NSView?
     private var moved: (() -> Void)?
     private let watch = ViewWatch()
+    /// The clip view of the scroll view the picture is in: a pinch and a
+    /// scroll move its bounds and not the picture's frame.
+    private let zoomWatch = ViewWatch()
     private var tied: Set<Int> = []
 
     init(views: MarkupViews) {
@@ -46,6 +51,7 @@ final class ImageMarkupSurface: MarkupSurface {
         moved = nil
         views.onChange = {}
         watch.stop()
+        zoomWatch.stop()
         if forgetting { tied = [] }
     }
 
@@ -53,6 +59,9 @@ final class ImageMarkupSurface: MarkupSurface {
     /// tab.
     private func observe() {
         watch.watch(views.image) { [weak self] in self?.moved?() }
+        zoomWatch.watch(views.image?.enclosingScrollView?.contentView, scrolling: true) { [weak self] in
+            self?.moved?()
+        }
     }
 
     /// The image view is another one, or shows another picture.
@@ -64,12 +73,16 @@ final class ImageMarkupSurface: MarkupSurface {
     // MARK: - Marks
 
     /// Where the picture is drawn in the layer, and how large one of its
-    /// points is. The view scales it down to fit and never up, centred.
+    /// points is. The view scales it down to fit and never up, centred, in
+    /// its own points; a pinch then magnifies those points.
     private var shown: (rect: CGRect, scale: CGFloat)? {
         guard let view = views.image, let layer, let image = view.image,
-              image.size.width > 0, image.size.height > 0 else { return nil }
-        let frame = layer.convert(view.bounds, from: view)
-        let scale = min(1, frame.width / image.size.width, frame.height / image.size.height)
+              image.size.width > 0, image.size.height > 0,
+              view.bounds.width > 0, view.bounds.height > 0 else { return nil }
+        let bounds = view.bounds
+        let frame = layer.convert(bounds, from: view)
+        let fit = min(1, bounds.width / image.size.width, bounds.height / image.size.height)
+        let scale = fit * frame.width / bounds.width
         guard scale > 0 else { return nil }
         let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
         return (CGRect(x: frame.midX - size.width / 2, y: frame.midY - size.height / 2,
@@ -80,8 +93,10 @@ final class ImageMarkupSurface: MarkupSurface {
     func pick(_ number: Int, at point: CGPoint, unless picked: [Int], reply: @escaping (MarkPick?) -> Void) { reply(nil) }
 
     func tie(_ number: Int, to box: CGRect, reply: @escaping (MarkTie?) -> Void) {
-        // Drawn wholly beside the picture: there is nothing there to mark.
-        guard let shown, shown.rect.intersects(box) else { return reply(nil) }
+        // Drawn wholly beside the picture, or over the part of a zoomed
+        // one that is scrolled out of sight: nothing there to mark.
+        guard let shown, let layer, shown.rect.intersection(clip(in: layer)).intersects(box)
+        else { return reply(nil) }
         tied.insert(number)
         guard let placement = placement(of: number) else { return reply(nil) }
         reply(MarkTie(placement: placement, name: nil, details: MarkDetails()))
@@ -90,17 +105,31 @@ final class ImageMarkupSurface: MarkupSurface {
     func placement(of number: Int) -> MarkPlacement? {
         guard tied.contains(number), let shown, let layer else { return nil }
         return MarkPlacement(origin: shown.rect.origin, size: shown.rect.size, scale: shown.scale,
-                             clip: layer.bounds)
+                             clip: clip(in: layer))
     }
 
     func forget(_ number: Int) { tied.remove(number) }
 
     // MARK: - Scrolling
 
-    /// A picture is fitted to its view: all of it is always in view.
-    func reveal(_ mark: Mark, coveredBelow covered: CGFloat) {}
+    /// The part of the layer the picture can show in: the scroll view's,
+    /// where it is in one, so a zoomed picture's mark ends at its edge.
+    private func clip(in layer: NSView) -> CGRect {
+        guard let scroll = views.image?.enclosingScrollView else { return layer.bounds }
+        let clip = scroll.clip(in: layer).intersection(layer.bounds)
+        return clip.isNull ? .zero : clip
+    }
 
-    /// Nothing scrolls here, so nothing is ever owed.
+    /// Unzoomed, all of the picture is in view and this does nothing. Zoomed,
+    /// the picture is scrolled to the mark, as a file's rows are.
+    func reveal(_ mark: Mark, coveredBelow covered: CGFloat) {
+        guard let layer, let scroll = views.image?.enclosingScrollView,
+              let placement = placement(of: mark.number) else { return }
+        scroll.reveal(placement.box(of: mark.shape), within: placement.clip, of: layer, coveredBelow: covered)
+    }
+
+    /// A scroll moves the clip view, which is heard in the same call, so
+    /// nothing is ever owed.
     func expectsMove(deltaX: CGFloat, deltaY: CGFloat) -> Bool { false }
 
     // MARK: - Pictures

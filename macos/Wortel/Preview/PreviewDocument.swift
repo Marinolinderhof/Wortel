@@ -173,6 +173,56 @@ final class PreviewDocument {
     /// A PDF: drawn by `PDFPreview`, whatever mode the window was opened in.
     var isPDF: Bool { PreviewMode.isPDF(url) }
 
+    /// The views showing this file as a picture (a PDF, an image, an SVG's
+    /// picture), each of which zooms on its own: a pinch and ⌘+ ⌘− ⌘0 move
+    /// that view's zoom, not the type size (`PreviewSettings.zoom`). One
+    /// file can be shown in two windows or two splits, so the views sign
+    /// in (`sign(picture:)`), weakly, and the keys go to the one in front.
+    @ObservationIgnored private var pictures: [WeakPicture] = []
+
+    private struct WeakPicture {
+        weak var zoom: (any PictureZoom)?
+    }
+
+    func sign(picture: any PictureZoom) {
+        pictures.removeAll { $0.zoom == nil }
+        guard !pictures.contains(where: { $0.zoom === picture }) else { return }
+        pictures.append(WeakPicture(zoom: picture))
+    }
+
+    /// The picture view the keys zoom, while the file is shown as one (a
+    /// view left over from Rendered mode of an SVG is not, once Source is
+    /// chosen). Of several: those in the key window, else in one on
+    /// screen; of those, the one holding its first responder, else the one
+    /// under the pointer, else the last made.
+    var shownPicture: (any PictureZoom)? {
+        let shown: Bool
+        if isPDF { shown = !pdfUnreadable }
+        else if isBinary { shown = PreviewMode.isImage(url) }
+        else { shown = mode == .rendered && PreviewMode.isSVG(url) }
+        guard shown else { return nil }
+        let live = pictures.compactMap(\.zoom).filter {
+            guard let view = $0.zoomView else { return false }
+            return view.window != nil && !view.isHiddenOrHasHiddenAncestor
+        }
+        guard live.count > 1 else { return live.first }
+        let inKey = live.filter { $0.zoomView?.window?.isKeyWindow == true }
+        let visible = live.filter { $0.zoomView?.window?.isVisible == true }
+        let candidates = !inKey.isEmpty ? inKey : !visible.isEmpty ? visible : live
+        if let focused = candidates.first(where: { picture in
+            guard let view = picture.zoomView, let responder = view.window?.firstResponder as? NSView else { return false }
+            return responder.isDescendant(of: view)
+        }) { return focused }
+        if let under = candidates.first(where: { picture in
+            // A window not on screen has no pointer over it, though it
+            // still says where the pointer is.
+            guard let view = picture.zoomView, let window = view.window, window.isVisible else { return false }
+            let point = view.convert(window.mouseLocationOutsideOfEventStream, from: nil)
+            return view.bounds.contains(point)
+        }) { return under }
+        return candidates.last
+    }
+
     /// A PDF that PDFKit will not open (locked, damaged, or no PDF at all),
     /// shown by Quick Look: nothing to search or mark up there. Set by
     /// `PDFPreview`, and cleared when the file is written again, which may
