@@ -3725,3 +3725,6 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   buttons with their keys in them, "Copy ↩" and "↑ Claude ⌘↩", the
   second only while an agent is there to take it. The owner's choice over
   a round arrow beside Copy (the commit box's) and over a grey Copy alone.
+  Only an agent that reports what it is doing (OSC 7501) gets the note
+  typed in: another's question cannot be seen with its session in front,
+  and the note could answer it. The rest get a copy and no button.

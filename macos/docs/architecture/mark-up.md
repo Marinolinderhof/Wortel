@@ -719,9 +719,15 @@ prompt: a paste, bracketed when the program asked for that, and **never
 Return**. That terminal comes to the front of the main row and gets the
 keyboard. Where typing in would do the wrong thing the note is copied as
 Return copies it: a preview window (no session), no agent running (a shell
-would hold the note as a command line), an agent asleep, or one asking
-something (`SessionManager.isAsking`: it said `blocked`, or a "needs
-input" stands), where the text could answer it. A working agent is typed
+would hold the note as a command line), an agent asleep, an agent that
+does not say what it is doing (`SessionManager.reports`: no OSC 7501 in
+this run), or one asking something (`SessionManager.isAsking`: it said
+`blocked`, or a "needs input" stands), where the text could answer it.
+Only a reporting agent's question can be seen with its session in front:
+any other "needs input" is cleared by looking at the session, which the
+person is, so a note could land in Gemini CLI's or aider's permission
+prompt and answer it. So those agents, and an older Claude Code or Codex,
+get a copy and no button. A working agent is typed
 into: the note waits in its input. Which it will be is asked when the
 pictures are done, not at the key, since the agent may have started asking
 in that second. The note's text view takes ⌘Return as a key equivalent,
@@ -753,11 +759,20 @@ same pixel. The edge is one pixel of the screen it is on (`1 /
 backingScaleFactor`), black or white at 16%. The shadow is set through the
 view's `shadow`: AppKit owns a view's layer and puts a shadow set on the
 layer back to none, which is why the first bar had no shadow at all. At
-the row's end are Copy and, while an agent is running awake in the session
-the window shows, a button named after it ("↑ Claude"):
+the row's end are Copy and, while a reporting agent is running awake in
+the session the window shows, a button named after it ("↑ Claude",
+"↑ Codex", "↑ opencode": `AppDelegate.agentName`):
 `NoteActionButton`, grey (`Chrome.selectedFill`, a step up under the
 pointer and again pressed), 28pt high with 8pt corners, each with its key
-in it as a menu row has its shortcut (12pt, tertiary). In a narrow column
+in it as a menu row has its shortcut (12pt, tertiary). Its words, glyphs
+and keys are `Chrome.textOnGlass` and its three siblings, not the
+system's label colours: the bar is inside the window's glass, where a
+view's appearance is the vibrant one, and there the tertiary label colour
+is an opaque 25% grey made to be blended with the glass. Drawn plainly on
+the button's fill (about 33% grey in dark), the keys came out darker than
+the button and could not be read; a test window with no glass, plain dark,
+drew them right, which is how three renders passed while the app was
+wrong (2026-11-29). In a narrow column
 the keys go first, then the words, leaving each its 14pt glyph. Neither is
 pressed by a key: Return and ⌘Return are the note's. Copy was the system's
 default button until 2026-11-29, which drew it blue, the only blue button

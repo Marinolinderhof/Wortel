@@ -81,6 +81,26 @@ enum Chrome {
         isDark(appearance) ? .white.withAlphaComponent(0.11) : .black.withAlphaComponent(0.07)
     }
 
+    // Text and glyphs on a fill over the glass, at DESIGN.md's strengths
+    // (`foreground`, `sidebar-accent-foreground`, `sidebar-primary-foreground`,
+    // `sidebar-ring`). Not the system's label colours: inside the window's
+    // glass a view's appearance is the vibrant one, where the secondary and
+    // tertiary label colours are opaque greys made to be blended with the
+    // glass (vibrant dark: 49% and 25% grey, measured 2026-11-29). Drawn
+    // plainly on a fill, the tertiary came out darker than the fill under it
+    // and could not be read: the keys in mark-up's note bar. A test window
+    // with no glass draws them right, so a render there does not show it.
+    static let textOnGlass = tone(dark: 0.90, light: 0.70)
+    static let glyphOnGlass = tone(dark: 0.66, light: 0.55)
+    static let faintOnGlass = tone(dark: 0.35, light: 0.275)
+    static let disabledOnGlass = tone(dark: 0.18, light: 0.14)
+
+    private static func tone(dark: CGFloat, light: CGFloat) -> NSColor {
+        NSColor(name: nil) { appearance in
+            isDark(appearance) ? .white.withAlphaComponent(dark) : .black.withAlphaComponent(light)
+        }
+    }
+
     private static func isDark(_ appearance: NSAppearance) -> Bool {
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
     }

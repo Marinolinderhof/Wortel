@@ -201,6 +201,14 @@ selection) 6%, all of the label colour.
 
 Glyphs are SF Symbols tinted with a token, so they follow the appearance.
 
+On a fill over the glass (a button in the note bar), draw text and glyphs
+in `Chrome.textOnGlass`, `glyphOnGlass`, `faintOnGlass` and
+`disabledOnGlass`, the four values above, and not in the system's label
+colours. Inside the glass a view's appearance is the vibrant one, where the
+secondary and tertiary label colours are opaque greys meant to be blended
+with it: drawn plainly on a fill, the tertiary is darker than the fill and
+cannot be read. A test window with no glass draws it right.
+
 ### Colour that means something
 
 | Token | macOS | Light | Dark | Means |

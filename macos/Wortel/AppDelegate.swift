@@ -256,7 +256,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         BrowserTabs.shared.previews = previewTabs
         MarkupSession.agentPrompt = { [weak self] window in self?.agentPrompt(for: window) }
         MarkupSession.agentName = { [weak self] window in
-            self?.agentBeside(window).flatMap { $0.session.runningAgent }.map(ChatFolder.sessionName(for:))
+            self?.agentBeside(window).flatMap { $0.session.runningAgent }.map(Self.agentName)
         }
         // A tab becoming a window: the window opens and the tab goes.
         previewTabs.onOpenInWindow = { [weak self] url, diff, hasChanges, mode, topLeft in
@@ -2370,9 +2370,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// is the person's. Nil, and the note is copied, where typing in would
     /// do the wrong thing: a preview window (no session), no agent running
     /// (a shell would hold the note as a command line), an agent asleep
-    /// (the bare shell again), or one asking something (the text could
-    /// answer it, which is why mark-up only copied at first:
-    /// `docs/decisions.md`, 2026-11-25 and 2026-11-29).
+    /// (the bare shell again), one that does not report what it is doing
+    /// (`agentBeside`), or one asking something (the text could answer it,
+    /// which is why mark-up only copied at first: `docs/decisions.md`,
+    /// 2026-11-25 and 2026-11-29).
     private func agentPrompt(for window: NSWindow?) -> ((String) -> Void)? {
         guard let (session, controller) = agentBeside(window), !manager.isAsking(session),
               let surface = manager.warmSurface(of: session), !surface.shellHasExited else { return nil }
@@ -2392,13 +2393,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    /// The session a main window shows, while an agent is running in it
-    /// and awake: what a mark-up note in that window can be put into.
+    /// The session a main window shows, while an agent is running in it,
+    /// awake, and saying what it is doing (OSC 7501, `SessionManager
+    /// .reports`): what a mark-up note in that window can be put into. Only
+    /// one that reports, because only its questions can be seen with its
+    /// session in front: another's "needs input" is cleared by looking, and
+    /// a note typed into its permission prompt could answer it. Gemini CLI,
+    /// aider, goose, cline and an older Claude Code or Codex get a copy.
     private func agentBeside(_ window: NSWindow?) -> (session: Session, controller: MainWindowController)? {
         guard let window, let controller = controllers.first(where: { $0.window === window }),
               let session = controller.home.selected,
-              session.runningAgent != nil, session.sleep.agent == nil else { return nil }
+              session.runningAgent != nil, session.sleep.agent == nil, manager.reports(session) else { return nil }
         return (session, controller)
+    }
+
+    /// What the note bar's button calls an agent: "Claude", the name a
+    /// reporting agent goes by ("Codex", "opencode"), else its command's.
+    static func agentName(_ command: String) -> String {
+        if command == "claude" { return "Claude" }
+        return ReportedStatus.knownReporters[command]?.name ?? ChatFolder.sessionName(for: command)
     }
 
     /// ⇧⌘P: the palette with only the menus' commands.
