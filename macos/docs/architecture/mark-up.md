@@ -700,9 +700,13 @@ for a mark the session would never add, which the page's script kept
 A copy still being made when mark-up ends lands nowhere, even once a
 newer copy has started: each copy takes a number and `end` moves it on.
 
-While a copy is being made the button it was made from is a spinner
-(`isCopying`, which tells every layer's bar when it changes, and
-`copyIntoPrompt` for which of the two). On a page that is most of a
+While a copy is being made a small spinner stands in for the key of the
+button it was made from, "Copy" or "Claude" staying beside it, and the
+other button dims (`isCopying`, which tells every layer's bar when it
+changes, `copyIntoPrompt` for which of the two, and
+`NoteActionButton.busySlot`). With no key shown it takes the button's
+middle. It was the system's small spinner over the whole blue button at
+first, which the owner found too big for it. On a page that is most of a
 second: WebKit renders the whole page as a PDF, and the picture of the
 whole is drawn and encoded from it. Until 2026-11-29 nothing told the bar
 the copy had started, so the spinner was built and never shown.

@@ -212,7 +212,8 @@ final class MarkupNoteBar: NSView, NSTextViewDelegate {
         content.addSubview(clear)
 
         spinner.style = .spinning
-        spinner.controlSize = .small
+        // The smallest: it stands where a 12pt key was.
+        spinner.controlSize = .mini
         spinner.isDisplayedWhenStopped = false
         content.addSubview(spinner)
 
@@ -419,8 +420,9 @@ final class MarkupNoteBar: NSView, NSTextViewDelegate {
                              width: Self.toolRow, height: Self.toolRow)
         spinner.sizeToFit()
         let busy = agentButton.isBusy ? agentButton : copyButton
-        spinner.frame.origin = NSPoint(x: (busy.frame.midX - spinner.frame.width / 2).rounded(),
-                                       y: (busy.frame.midY - spinner.frame.height / 2).rounded())
+        let slot = busy.convert(busy.busySlot, to: content)
+        spinner.frame.origin = NSPoint(x: (slot.midX - spinner.frame.width / 2).rounded(),
+                                       y: (slot.midY - spinner.frame.height / 2).rounded())
         // There while there is something to clear and room to stand apart
         // from the tools: in the narrowest column the tools and Copy have
         // the row to themselves, and ⌘A then ⌫ clears.
@@ -504,8 +506,8 @@ private final class NoteActionButton: NSButton {
     /// The glyph before the word too, and not only in place of it.
     let symbolWithLabel: Bool
     var style = Style.full { didSet { if style != oldValue { needsDisplay = true } } }
-    /// Its copy is being made: the bar's spinner is over it, so it draws
-    /// its ground alone.
+    /// Its copy is being made: the bar's spinner stands in for its key, or
+    /// for all of it where it shows no key (`busySlot`).
     var isBusy = false { didSet { if isBusy != oldValue { needsDisplay = true } } }
     private var hovering = false { didSet { if hovering != oldValue { needsDisplay = true } } }
     private var trackingArea: NSTrackingArea?
@@ -530,6 +532,15 @@ private final class NoteActionButton: NSButton {
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool { false }
     override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsetsZero }
+
+    /// Where the spinner goes while busy: the key's place, so the word
+    /// stays; the middle when there is no key to stand in for.
+    var busySlot: NSRect {
+        guard style == .full else { return bounds }
+        var x = Self.side + Self.width(of: label, Self.titleFont) + 8
+        if symbolWithLabel { x += Self.glyphSlot + 5 }
+        return NSRect(x: x, y: 0, width: Self.width(of: key, Self.keyFont), height: bounds.height)
+    }
 
     func width(for style: Style) -> CGFloat {
         if style == .glyph { return Chrome.controlSize }
@@ -566,9 +577,11 @@ private final class NoteActionButton: NSButton {
             (isHighlighted ? Chrome.selectedFill : Chrome.hoverFill).setFill()
             shape.fill()
         }
-        guard !isBusy else { return }
-        let ink: NSColor = isEnabled ? .labelColor : .tertiaryLabelColor
-        let glyphInk: NSColor = isEnabled ? .secondaryLabelColor : .tertiaryLabelColor
+        guard !isBusy || style == .full else { return }
+        // Busy is disabled too, and keeps its colours: it is the one at work.
+        let lit = isEnabled || isBusy
+        let ink: NSColor = lit ? .labelColor : .tertiaryLabelColor
+        let glyphInk: NSColor = lit ? .secondaryLabelColor : .tertiaryLabelColor
         var x = Self.side
         if style == .glyph || symbolWithLabel {
             let slot = style == .glyph ? bounds.width : Self.glyphSlot
@@ -600,7 +613,7 @@ private final class NoteActionButton: NSButton {
         let title = NSAttributedString(string: label, attributes: [.font: Self.titleFont, .foregroundColor: ink])
         let titleSize = title.size()
         title.draw(at: NSPoint(x: x, y: ((bounds.height - titleSize.height) / 2).rounded()))
-        guard style == .full else { return }
+        guard style == .full, !isBusy else { return }
         x += ceil(titleSize.width) + 8
         let keys = NSAttributedString(string: key,
                                       attributes: [.font: Self.keyFont, .foregroundColor: NSColor.tertiaryLabelColor])
