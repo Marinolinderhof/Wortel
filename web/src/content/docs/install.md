@@ -15,7 +15,7 @@ Wortel updates itself through Sparkle, from a signed and notarized build. That i
 
 ## Removing it
 
-Close your sessions, quit Wortel and move it to the Trash. A session left open keeps its shell running, as it does after any quit.
+Close your sessions, quit Wortel and move it to the Trash.
 
 What Wortel kept stays until you remove that too: your sessions in `~/Library/Application Support/Wortel`, worktrees in `~/.wortel/worktrees`, the folders it made for agents in `~/Wortel`, and the skill it gave Claude Code in `~/.claude/skills/wortel`. To uninstall it completely, remove those four.
 
