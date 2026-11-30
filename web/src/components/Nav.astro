@@ -46,7 +46,7 @@ const links = [
     -webkit-backdrop-filter: saturate(1.8) blur(20px);
   }
   .bar { height: 64px; display: flex; align-items: center; gap: 32px; }
-  .brand { display: inline-flex; align-items: center; gap: 8px; font: 600 17px/24px var(--font-display); letter-spacing: -0.02em; color: var(--ink); }
+  .brand { flex: none; display: inline-flex; align-items: center; gap: 8px; font: 600 17px/24px var(--font-display); letter-spacing: -0.02em; color: var(--ink); }
   .links { display: flex; gap: 24px; margin-left: auto; }
   .acts { display: flex; gap: 8px; }
   /* ⌘K: search the whole site, from any page (components/Search.astro). */
@@ -81,7 +81,9 @@ const links = [
   @starting-style { .menu[open] .sheet { opacity: 0; transform: scale(0.96); } }
   .sheet a { height: 40px; display: flex; align-items: center; padding: 0 16px; border-radius: 8px; font-size: 15px; color: var(--ink); }
   .sheet a[aria-current] { background: var(--btn-2); }
-  @media (max-width: 700px) {
+  /* Five links, the search and two buttons need 819px: under that the links
+     fold into the menu, or Download is cut at a half-screen Mac window. */
+  @media (max-width: 840px) {
     .links { display: none; }
     .acts { margin-left: auto; }
     /* On a phone the source is its mark alone, the size of the menu button. */

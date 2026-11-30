@@ -71,7 +71,7 @@ const state = { on: W.app.on, off: W.app.off, open: W.app.window[1], closed: W.a
           </header>
           <div class="body">
             <p class="cmd">$ {s.agent}</p>
-            <ol class="printed" data-out>{s.lines.map((l) => <li hidden>{l}</li>)}</ol>
+            <ol class="printed" data-out>{s.lines.map((l) => <li data-off>{l}</li>)}</ol>
           </div>
         </li>
       ))}
@@ -115,9 +115,11 @@ const state = { on: W.app.on, off: W.app.off, open: W.app.window[1], closed: W.a
       shells.forEach((el, i) => {
         const items = Array.from(el.querySelectorAll<HTMLElement>('[data-out] li'));
         items.forEach((li, k) => {
-          const was = li.hidden;
-          li.hidden = k >= counts[i];
-          if (animate && was && !li.hidden) gsap.fromTo(li, { opacity: 0, y: 4 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out', delay: 0.3 + k * 0.05 + i * 0.4, clearProps: 'all' });
+          // Off lines keep their room, so the film never changes height.
+          const was = li.hasAttribute('data-off');
+          const off = k >= counts[i];
+          li.toggleAttribute('data-off', off);
+          if (animate && was && !off) gsap.fromTo(li, { opacity: 0, y: 4 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out', delay: 0.3 + k * 0.05 + i * 0.4, clearProps: 'all' });
         });
         const finished = done(i, counts[i]);
         el.toggleAttribute('data-done', finished);
@@ -133,9 +135,10 @@ const state = { on: W.app.on, off: W.app.off, open: W.app.window[1], closed: W.a
       if (on) appDone.textContent = String(printed[chapter].filter((c, i) => done(i, c)).length);
       const d = animate && !reduced() ? 1 : 0;
       gsap.to(app, { opacity: on ? 1 : 0.55, duration: 0.5 * d, ease: on ? 'power3.out' : 'power2.inOut', overwrite: true });
-      gsap.to(gone, { autoAlpha: on ? 0 : 1, height: on ? 0 : 'auto', duration: 0.4 * d, delay: on ? 0 : 0.3 * d, overwrite: true });
+      gsap.to(gone, { autoAlpha: on ? 0 : 1, duration: 0.4 * d, delay: on ? 0 : 0.3 * d, overwrite: true });
     };
-    gsap.set(gone, { autoAlpha: 0, height: 0 });
+    // The note's room is kept while it is away, so nothing under the film moves.
+    gsap.set(gone, { autoAlpha: 0 });
 
     film(root, (f) => [
       // Nothing changes in this one: long enough to read three rows, no longer.
@@ -189,7 +192,8 @@ const state = { on: W.app.on, off: W.app.off, open: W.app.window[1], closed: W.a
   .shell .body { display: flex; flex-direction: column; gap: 8px; padding: 16px; font: 500 12px/16px var(--font-mono); }
   .shell p { margin: 0; }
   .shell .cmd { color: var(--ink-3); }
-  .printed { list-style: none; margin: 0; padding: 0; min-height: 64px; display: flex; flex-direction: column; }
+  .printed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .printed li[data-off] { visibility: hidden; }
   .printed li { overflow-wrap: anywhere; }
   .printed li:not(:last-child) { color: var(--ink-3); }
   /* What travels up the wires: what the shells print, on its way to the app. */

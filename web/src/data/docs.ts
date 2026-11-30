@@ -26,7 +26,10 @@ export const plain = (md: string) =>
     .replace(/^\s*\|?\s*-{3,}.*$/gm, ' ')
     // A mark that wraps a word leaves no space behind (`claude`, was "claude ,").
     .replace(/[`*]/g, '')
-    .replace(/[>#|]/g, ' ')
+    // A quote's or a heading's mark at the start of a line; a > inside text
+    // (`<text>`) stays.
+    .replace(/^\s*[>#]+/gm, ' ')
+    .replace(/[|]/g, ' ')
     .replace(/\s*\(beta\)/g, '')
     .replace(/\s+/g, ' ')
     .trim();

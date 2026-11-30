@@ -29,13 +29,16 @@ import { SEARCH } from '../data/site';
     let index: Hit[] | null = null;
     let shown: Hit[] = [];
     let at = 0;
-    const load = async () => { index ??= await fetch('/search.json').then((r) => r.json()); return index!; };
+    const load = async () => { index ??= await fetch('/search.json').then((r) => (r.ok ? r.json() : [])).catch(() => []); return index!; };
     const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     /** The words of the query marked where they are found. */
+    // In one pass over the text, never over HTML already marked: a second
+    // word could otherwise match inside the first one's <mark> ("copy mark").
     const mark = (s: string, words: string[]) => {
-      let out = esc(s);
-      for (const w of words) if (w.length > 1) out = out.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'), '<mark>$1</mark>');
-      return out;
+      const long = words.filter((w) => w.length > 1).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      if (!long.length) return esc(s);
+      const find = new RegExp(`(${long.sort((a, b) => b.length - a.length).join('|')})`, 'gi');
+      return s.split(find).map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part))).join('');
     };
     /** A bit of the text around the first word found. */
     const around = (x: string, words: string[]) => {
@@ -117,8 +120,10 @@ import { SEARCH } from '../data/site';
     document.querySelectorAll('[data-search-open]').forEach((b) => b.addEventListener('click', open));
     addEventListener('keydown', (e) => {
       const typing = (e.target as HTMLElement).closest('input, textarea, [contenteditable]');
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); }
-      else if (e.key === '/' && !typing && !dlg.open) { e.preventDefault(); open(); }
+      // ⌘K, and ⌃K outside a text field, where it is the line's kill key.
+      if ((e.metaKey || (e.ctrlKey && !typing)) && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); }
+      // `/` alone: ⌘/ is Safari's status bar, and the app's shortcut list.
+      else if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && !dlg.open) { e.preventDefault(); open(); }
     });
   }
 </script>

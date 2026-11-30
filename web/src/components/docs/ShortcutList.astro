@@ -25,7 +25,7 @@ const terms = (s: (typeof SHORTCUTS)[number]) =>
       <h2 id={topicId(t)}>{t}</h2>
       <ul class="sc-rows">
         {SHORTCUTS.filter((s) => s.topic === t).map((s) => (
-          <li data-terms={terms(s)}>
+          <li data-terms={terms(s)} data-key={chord(s.keys).key.toLowerCase()}>
             <span class="sc-what">{s.does}{s.where && <span class="sc-where">{s.where}</span>}{s.beta && <Beta />}</span>
             <span class="chord">{caps(s.keys).map((g) => <kbd class:list={{ word: g.length > 1 }}>{g}</kbd>)}</span>
           </li>
@@ -46,7 +46,16 @@ const terms = (s: (typeof SHORTCUTS)[number]) =>
     // Typed keys count as themselves: "⇧⌘" finds every row with both held.
     field.addEventListener('input', () => {
       const words = field.value.toLowerCase().split(/\s+/).filter(Boolean);
-      rows.forEach((r) => (r.hidden = !words.every((w) => r.dataset.terms!.includes(w))));
+      // A word is a word of the row, or the start of one; one letter or digit
+      // is the key itself, so "cmd d" is ⌘D and not every row with a d in it.
+      rows.forEach((r) => {
+        const terms = r.dataset.terms!.split(/\s+/);
+        const key = r.dataset.key!;
+        const one = (w: string) => /^[a-z0-9]$/.test(w)
+          ? key === w || (/\d/.test(w) && key === '1…9')
+          : terms.some((t) => t.startsWith(w));
+        r.hidden = !words.every(one);
+      });
       topics.forEach((t) => (t.hidden = !t.querySelector('li:not([hidden])')));
       none.hidden = topics.some((t) => !t.hidden);
     });

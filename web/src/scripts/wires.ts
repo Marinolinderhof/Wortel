@@ -53,5 +53,8 @@ export function wires(root: HTMLElement) {
     }
   };
   new ResizeObserver(draw).observe(root);
+  // A node that arrives by moving (a reveal's translate) is measured where it
+  // ends up, not where it started.
+  root.addEventListener('transitionend', (e) => { if (e.propertyName === 'translate' || e.propertyName === 'transform') draw(); });
   draw();
 }

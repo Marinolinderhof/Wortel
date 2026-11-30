@@ -112,11 +112,18 @@ const schema = [{
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-copy-md]')) {
     const label = b.querySelector<HTMLElement>('[data-copy-label]')!;
     const was = label.textContent;
+    const say = (text: string) => { label.textContent = text; setTimeout(() => (label.textContent = was), 1600); };
     b.addEventListener('click', async () => {
-      const md = await fetch(b.dataset.copyMd!).then((r) => r.text());
-      await navigator.clipboard.writeText(md);
-      label.textContent = 'Copied';
-      setTimeout(() => (label.textContent = was), 1600);
+      // Safari lets a page write the clipboard only while the click is being
+      // handled, so the write starts here and waits on the text itself.
+      const text = fetch(b.dataset.copyMd!).then((r) => (r.ok ? r.text() : Promise.reject(r.status)));
+      try {
+        if ('ClipboardItem' in window) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then((t) => new Blob([t], { type: 'text/plain' })) })]);
+        else await navigator.clipboard.writeText(await text);
+        say('Copied');
+      } catch {
+        say('Could not copy');
+      }
     });
   }
 </script>
