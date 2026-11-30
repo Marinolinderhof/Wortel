@@ -532,12 +532,30 @@ private final class NoteActionButton: NSButton {
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool { false }
     override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsetsZero }
-    /// Drawn in its own colours, not blended with the window's glass under
-    /// it: the key, in a system label colour, drew dark grey on the dark
-    /// button in the app (measured 79 to 88 on a fill of 85 in a screenshot)
-    /// and right in a window with no glass, beside a glyph that did not
-    /// blend. `TruncationAwareField` went dark on dark the same way.
+    /// Not blended with the window's glass under it, as
+    /// `TruncationAwareField` is not.
     override var allowsVibrancy: Bool { false }
+
+    /// The text and glyph colours, DESIGN.md's, black or white at a set
+    /// strength and not the system's label colours. Over the glass, in
+    /// dark, `tertiaryLabelColor` came out darker than the button under it
+    /// (measured in the owner's screenshots: 79 to 86 on a fill of 84, with
+    /// vibrancy off too) while it was right in a test window with no glass,
+    /// so the key and a disabled button's word could not be read.
+    private static func tone(dark: CGFloat, light: CGFloat) -> NSColor {
+        NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                ? .white.withAlphaComponent(dark) : .black.withAlphaComponent(light)
+        }
+    }
+    /// `foreground`.
+    private static let word = tone(dark: 0.9, light: 0.8)
+    /// `sidebar-accent-foreground`: a glyph on the glass.
+    private static let glyphTone = tone(dark: 0.66, light: 0.55)
+    /// `sidebar-primary-foreground`: the key, and a disabled word or glyph.
+    private static let faint = tone(dark: 0.35, light: 0.275)
+    /// `sidebar-ring`: a disabled button's key.
+    private static let fainter = tone(dark: 0.18, light: 0.14)
 
     /// Where the spinner goes while busy: the key's place, so the word
     /// stays; the middle when there is no key to stand in for.
@@ -586,8 +604,8 @@ private final class NoteActionButton: NSButton {
         guard !isBusy || style == .full else { return }
         // Busy is disabled too, and keeps its colours: it is the one at work.
         let lit = isEnabled || isBusy
-        let ink: NSColor = lit ? .labelColor : .tertiaryLabelColor
-        let glyphInk: NSColor = lit ? .secondaryLabelColor : .tertiaryLabelColor
+        let ink = lit ? Self.word : Self.faint
+        let glyphInk = lit ? Self.glyphTone : Self.faint
         var x = Self.side
         if style == .glyph || symbolWithLabel {
             let slot = style == .glyph ? bounds.width : Self.glyphSlot
@@ -622,7 +640,7 @@ private final class NoteActionButton: NSButton {
         guard style == .full, !isBusy else { return }
         x += ceil(titleSize.width) + 8
         let keys = NSAttributedString(string: key,
-                                      attributes: [.font: Self.keyFont, .foregroundColor: NSColor.tertiaryLabelColor])
+                                      attributes: [.font: Self.keyFont, .foregroundColor: lit ? Self.faint : Self.fainter])
         let keySize = keys.size()
         keys.draw(at: NSPoint(x: x, y: ((bounds.height - keySize.height) / 2).rounded()))
     }
