@@ -7,13 +7,13 @@ cover: branches
 tour: branches
 ---
 
-New Worktree Session `⌥⇧⌘N` asks for a branch and opens a session in a git worktree of its own, so several agents can work on one repository without stepping on each other.
+A worktree session gives an agent a branch and a folder of its own, so several agents can work on one repository without editing the same files. New Worktree Session `⌥⇧⌘N` asks for the branch.
 
 From a terminal it is `wortel new --branch <name>`, so an agent can start one too. Add `--from <ref>` to fork the branch from something else.
 
 ## What a worktree session does
 
-The session takes the branch’s name, and a branch that already has a worktree opens the one it has instead of failing.
+The session takes the branch’s name, and a branch that already has a worktree opens the one it has instead of failing. The worktree is a folder outside the repository, in `~/.wortel/worktrees`, where it cannot be committed by accident. It shares the repository’s history, objects and remotes, so it costs a folder, not a clone.
 
 Its row carries a small branch mark, because the name alone cannot tell you: a session named for its branch otherwise reads as an ordinary shell that happens to be called the same thing, and which one you are looking at decided where your last commit went.
 
@@ -23,4 +23,6 @@ A new branch forks from the repository’s default branch, not from wherever you
 
 ## Closing one
 
-Closing it `⇧⌘W` keeps the branch and its work, and `⌘P` brings the session back. An agent that is done can close its own session, and its worktree with it, with `wortel close`.
+Closing it `⇧⌘W` keeps the worktree, the branch and the agent’s conversation, and `⌘P` brings the session back. A worktree with nothing in it worth keeping, clean and with its commits already somewhere else, goes to the Trash instead.
+
+An agent that is done can close its own session, and its worktree with it, with `wortel close`.

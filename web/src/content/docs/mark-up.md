@@ -9,6 +9,8 @@ tour: mark-up
 page: [Everything mark-up does, /mark-up]
 ---
 
+Mark-up is for what is hard to type: point at what a preview shows, write one sentence around the marks, and give it to an agent as text.
+
 Mark Up is a button in a preview’s header, View ▸ Mark Up, and `⇧⌘M`. It works over a page in a browser tab, a file’s source, its diff, rendered Markdown, an image and a PDF, in a tab or a preview window. Not over a font or anything else Quick Look shows.
 
 ## Marking
@@ -25,7 +27,11 @@ A bar at the bottom of the preview holds your note, with each mark in it as a ch
 - a picture of the whole with every mark on it,
 - and a file of details.
 
-Paste it to an agent, in this session or another. Nothing is typed into a terminal and nothing is sent.
+Paste it to an agent, in this session or another.
+
+`⌘Return` puts the note in the prompt of this session’s agent instead, and moves the keyboard there. It copies when there is no agent to take it: none running, one asleep, one that is asking you something, or one that does not report what it is doing. The note’s bar ends in a button for each: Copy, and one named for the agent.
+
+Either way nothing is sent. Return in the terminal stays yours.
 
 ## Stopping, and what is kept
 

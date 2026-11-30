@@ -9,6 +9,8 @@ tour: arrange
 page: [Everything a layout does, /layouts]
 ---
 
+Everything beside the sidebar is made of splits, each with its own row of tabs: a diff, a browser or a second terminal sits beside the agent it belongs to. Nothing has to be arranged first.
+
 A session starts with one split, its terminal, and Wortel opens two more where they have always been: `⌥⌘B` opens Changes and Files in a split at the right edge and closes them again, and `⌘J` takes you to a terminal under the main one, making it if there is none. So there is no layout to build before the window is useful.
 
 ## Making a split
@@ -27,7 +29,7 @@ The + in a split’s row, or `⌥⌘T`, opens an empty tab that lists what it ca
 
 ## Zoom, and starting over
 
-Nothing is hidden with its tabs kept. To have the whole window for one split, zoom it with `⇧⌘↩`, and press that again for the rest. When the splits have got away from you, View ▸ Reset Layout puts every tab back where a session starts with it, and closes nothing.
+Nothing is hidden with its tabs kept. To have the whole window for one split, zoom it with `⇧⌘↩` or a double-click on one of its tabs, and do it again for the rest. When the splits have got away from you, View ▸ Reset Layout puts every tab back where a session starts with it, and closes nothing.
 
 ## From a command
 

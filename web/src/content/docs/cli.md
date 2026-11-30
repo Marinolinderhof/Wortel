@@ -7,7 +7,9 @@ cover: together
 tour: together
 ---
 
-Bundled inside the app and on every session’s `PATH`, with no installer and no admin prompt. It speaks to the running app over a socket.
+Anything that can run a command can drive Wortel: an agent, a hook, a script. The `wortel` command is on every session’s `PATH`, with nothing to install.
+
+It is inside the app, asks for no admin prompt, speaks to the running app over a socket, and works only inside a session.
 
 | Command | What it does |
 | --- | --- |
@@ -31,11 +33,17 @@ This is how Wortel avoids shipping an integration per agent. An agent that just 
 
 ## Agents working together
 
-One agent can hand another a task, wait for it and read what it said:
+One agent can hand another a task, wait for it and read what it said. A session is named by its name or the start of it, as `wortel list` prints them, and an exact name wins.
+
+```
+wortel send Gift "Keep each paragraph to two sentences." --enter
+wortel wait Gift --timeout 5m
+wortel read Gift --lines 2
+```
 
 - `wortel send` types into another session as a paste. `--enter` presses Return after it.
-- `wortel wait` waits until that session is idle, or until some text appears on its screen.
-- `wortel read` prints what is on its screen, for the agent that asked.
+- `wortel wait` waits until that session is idle, or until some text appears on its screen. `--timeout` says how long.
+- `wortel read` prints what is on its screen, for the agent that asked. `--lines` says how many.
 
 ## Where a new session goes
 

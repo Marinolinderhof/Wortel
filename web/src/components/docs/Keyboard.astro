@@ -33,12 +33,14 @@ const bottom: Cap[] = [
 const arrows = { left: { id: '←', code: 'ArrowLeft' }, up: { id: '↑', code: 'ArrowUp' }, down: { id: '↓', code: 'ArrowDown' }, right: { id: '→', code: 'ArrowRight' } };
 const MODS: Record<string, string> = { '⌃': 'control', '⌥': 'option', '⇧': 'shift', '⌘': 'command' };
 const sets = Object.keys(KEYMAP);
+/** A key the list names by its menu glyph, and the cap it is on. */
+const CAP: Record<string, string> = { '+': '=' };
 /** How a key reads after its modifiers, in a list. */
 const shown = (k: string) => (k === 'Return' ? '↩' : k === 'Tab' ? '⇥' : k);
 /** The caps a row of the list stands for: `1…9` is nine. */
 const expand = (k: string) => (/^\d…\d$/.test(k) ? Array.from({ length: +k[2] - +k[0] + 1 }, (_, i) => String(+k[0] + i)) : [k]);
 ---
-<div class="kb" data-keyboard data-set="⌘" data-nosnippet data-map={JSON.stringify(Object.fromEntries(sets.map((s) => [s, KEYMAP[s].flatMap(([k, what]) => expand(k).map((one) => [one, what]))])))}>
+<div class="kb" data-keyboard data-set="⌘" data-nosnippet data-map={JSON.stringify(Object.fromEntries(sets.map((s) => [s, KEYMAP[s].flatMap(([k, what]) => expand(k).map((one) => [CAP[one] ?? one, what]))])))}>
   <p class="now" aria-live="polite"><span class="held" data-held>⌘</span><span class="says" data-says>{DOCS.keyboard.hint}</span></p>
   <div class="board" role="group" aria-label="Keyboard">
     {rows.map((row) => (

@@ -897,7 +897,8 @@ export const chapters = (part: (typeof LEARN.parts)[number]['id']): string[] =>
 //
 // `keys` is the chord as macOS writes it, ⌃⌥⇧⌘ and then the key, named as its
 // cap says (components/docs/Keyboard.astro): a letter, a digit, a sign, or
-// Return, Tab, Esc and the four arrows. `1…9` is the nine digits. `where` is a
+// Return, Tab, Esc and the four arrows. The one exception is ⌘+, written as
+// the menu shows it: the keyboard knows it is the = cap. `1…9` is the nine digits. `where` is a
 // shortcut that only means this somewhere (a browser tab, while marking up):
 // the keyboard leaves those out, since the same keys do something else
 // everywhere else.
@@ -962,7 +963,7 @@ export const SHORTCUTS: Shortcut[] = [
     ['⇧⌘C', 'Show Changes', B],
     ['⇧⌘H', 'Show History', B],
     ['⇧⌘F', 'Show Files', B],
-    ['⌃⇧G', 'Show source control'],
+    ['⌃⇧G', 'Changes, History or Files, whichever you used last'],
     ['⌥⌘L', 'Focus the list in Changes, History or Files'],
   ]),
   ...S('Browser and mark-up', [
@@ -977,6 +978,7 @@ export const SHORTCUTS: Shortcut[] = [
     ['⇧⌘G', 'Previous match'],
     ['⇧⌘M', 'Mark up the page or file in front, and stop', B],
     ['Return', 'Copy the note, and stop', { where: 'While marking up', beta: true }],
+    ['⌘Return', 'Put the note in the agent’s prompt, and stop', { where: 'While marking up', beta: true }],
     ['Esc', 'Stop, and keep the note', { where: 'While marking up', beta: true }],
   ]),
   ...S('The terminal', [
@@ -985,9 +987,9 @@ export const SHORTCUTS: Shortcut[] = [
     ['⌘K', 'Clear the terminal'],
     ['⌘A', 'Clear the input line'],
     ['⇧⌘A', 'Select all'],
-    ['⌘=', 'Larger font'],
-    ['⌘-', 'Smaller font'],
-    ['⌘0', 'Reset font size'],
+    ['⌘+', 'Larger text, in a terminal or a preview'],
+    ['⌘-', 'Smaller text'],
+    ['⌘0', 'Text at its own size again'],
   ]),
   ...S('The app', [
     ['⇧⌘N', 'New window'],
@@ -1029,7 +1031,7 @@ export const DOCS = {
   /** ~52 chars. */
   title: 'Wortel docs: sessions, worktrees, shortcuts and commands',
   description:
-    'How to use Wortel, a page at a time: agents and sessions, worktrees, splits, mark-up, every keyboard shortcut and the wortel command. For the native macOS terminal.',
+    'How to use Wortel, a page a subject: starting an agent, the sidebar, worktrees, splits, mark-up, every keyboard shortcut and the wortel command.',
   heading: 'Documentation',
   tone: 'Everything Wortel does',
   /** For someone who came here first: the guided tour, with films. */

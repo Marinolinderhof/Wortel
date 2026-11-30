@@ -7,7 +7,7 @@ cover: sidebar
 tour: signals
 ---
 
-Every session is a row, named for its work. The only colour in the sidebar is what an agent reported about itself.
+The sidebar is where you switch work: every session is a row with a name, and the only colour in it is what an agent reported about itself. A glance says which ones are working and which one needs you.
 
 ## What the marks mean
 
@@ -22,16 +22,22 @@ Every session is a row, named for its work. The only colour in the sidebar is wh
 
 A dot means what the agent said, not what its screen looked like. [How the agents report](/docs/attention).
 
+## Names and folders
+
+A session is named for its work: it takes the title its agent gives the conversation, and a name you type with `⌥⌘R` stays.
+
+Put a slash in a name and what is before the last slash becomes a folder: `shop/checkout` is the session checkout in the folder shop. A folder sorts by recent activity, date created, name or by hand, from Sort By in its “…”. Names, folders and the selection come back on launch.
+
 ## Getting to a session
 
-- `⌘P` goes to a session or a file, and brings back one you closed.
+- `⌘P` goes to a session or a file, and brings back a worktree session you closed.
 - `⌘1` to `⌘9` jump to a session by its place in the list, and `⌥⌘↑` and `⌥⌘↓` walk it.
 - `⌥⇧⌘↓` jumps to the next session waiting for you.
 - `⌃⌘[` and `⌃⌘]` go back and forward through the sessions and tabs you were on.
 
 ## Keeping it in order
 
-- `⌥⌘R` renames a session, and `⌥⌘P` pins it.
+- `⌥⌘P` pins a session.
 - `⇧⌘U` marks it unread, as if you had not seen it yet.
 - `wortel mark <colour>` colours it, and `wortel rename <name>` names it from a script or a hook. [The wortel command](/docs/cli).
 - `⌘B` shows or hides the sidebar.

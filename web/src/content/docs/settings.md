@@ -1,0 +1,29 @@
+---
+title: Settings
+description: Six rows, and none of them about the look
+group: Reference
+order: 4
+---
+
+Settings `⌘,` holds what differs from one person to the next, and it is short on purpose: six rows on two tabs. Everything else was decided once.
+
+| Row | What it does |
+| --- | --- |
+| New sessions start with | A command every new session runs, like `claude`. Empty is a terminal. [Start an agent](/docs/agents) |
+| Commit box | Shows or hides the message field in Changes |
+| Open servers in your browser | A local server’s address opens in your browser, not in a tab beside the terminal |
+| Update automatically | New versions install when you quit |
+| Beta updates | New versions a few days before everyone else (beta) |
+| Share anonymous usage data | Which features are used, never your work |
+
+## What is not a setting
+
+The font, the colours, the keys and the scrollback. The terminal’s whole configuration is a read-only file inside the app, and there are no themes, no plugins and no dotfile. Text size is the one thing about the look you change, with `⌘+`, `⌘-` and `⌘0`, and light and dark follow the system.
+
+Your shell’s own configuration (`.zshrc`, `.bashrc`, fish) is yours and runs as it always does.
+
+## What Wortel sends
+
+Nothing about your work: no session names, paths, commands, file names or repository names leave your Mac.
+
+The app reports which of its features are used, anonymously, until you turn Share anonymous usage data off, here or from the ⓘ at the bottom of the sidebar. Setting `DO_NOT_TRACK` does the same. It also checks for updates, which that switch does not cover. [Privacy](/privacy) lists every event.

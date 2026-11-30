@@ -7,13 +7,13 @@ cover: settings
 tour: start
 ---
 
-A new session `⌘N` is a shell, with a row of its own in the sidebar. Type your agent’s command, `claude`, `codex` or `pi`, and it runs right there. Any agent runs in Wortel as it is: there is no integration to install per agent.
+Any agent runs in Wortel as it is: to Wortel it is one more command in a shell. A new session `⌘N` is that shell: type `claude`, `codex` or `pi` and it runs. There is nothing to install per agent, and nothing is written into an agent’s configuration.
 
 ## In every new session
 
 In Settings `⌘,`, “New sessions start with” takes any command. Type one, like `claude` or `codex`, or pick one of the agents Wortel finds on your Mac from the menu beside it, and every new session starts with it: `⌘N`, `⌥⌘N`, `⌥⇧⌘N`, `⌘O`, a folder’s + and a folder dropped on the sidebar.
 
-Session ▸ New Terminal `⌃⌘N` opens one without it, and only exists while the field is filled. Left empty, a new session is a plain terminal. `wortel new` and the sessions brought back at launch never use it.
+Session ▸ New Terminal `⌃⌘N` opens one without it, and only exists while the field is filled. Left empty, a new session is a terminal and nothing more. `wortel new` and the sessions brought back at launch never use it.
 
 ## A folder of its own
 
@@ -31,4 +31,4 @@ One waiting on your answer, with something still running under it, with a prompt
 
 ## Knowing what it is doing
 
-Claude Code, Codex, Pi, opencode and others tell Wortel when they are working, waiting on you, done or failed, and the sidebar shows it. [How that works](/docs/attention).
+Claude Code, Codex, Pi, opencode and others tell Wortel when they are working, waiting on you, done or failed, and the sidebar shows it. [How the agents report](/docs/attention).

@@ -24,16 +24,25 @@ export const plain = (md: string) =>
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/^\s*\|?\s*-{3,}.*$/gm, ' ')
-    .replace(/[`*>#|]/g, ' ')
+    // A mark that wraps a word leaves no space behind (`claude`, was "claude ,").
+    .replace(/[`*]/g, '')
+    .replace(/[>#|]/g, ' ')
     .replace(/\s*\(beta\)/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 
-/** The page's first paragraph, cut to about 155 characters at a word. */
+/** The page's first paragraph as a description: its whole sentences while
+ *  they fit in about 158 characters, so it never stops mid-sentence. Only a
+ *  first sentence longer than that is cut, at a word. */
 export function summary(d: Doc): string {
   const first = plain((d.body ?? '').trim().split(/\n\s*\n/)[0] ?? d.data.description);
   if (first.length <= 158) return first;
-  return first.slice(0, 155).replace(/\s+\S*$/, '') + '…';
+  let out = '';
+  for (const sentence of first.split(/(?<=[.?])\s+/)) {
+    if ((out + ' ' + sentence).trim().length > 158) break;
+    out = (out + ' ' + sentence).trim();
+  }
+  return out || first.slice(0, 155).replace(/\s+\S*$/, '') + '…';
 }
 
 /** A topic of shortcuts as an id on the page. */

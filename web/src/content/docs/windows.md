@@ -6,7 +6,9 @@ order: 2
 cover: windows
 ---
 
-Window ▸ New Window `⇧⌘N` opens another window with a sidebar of its own. Drag a session onto another window’s sidebar to move it there, or out of the window to give it one of its own. It keeps running as it is, agent and all.
+A session moves between windows while it keeps running, agent and all. Window ▸ New Window `⇧⌘N` opens another window with a sidebar of its own.
+
+Drag a session onto another window’s sidebar to move it there, or out of the window to give it one of its own.
 
 A session’s menu has Move to New Window and Move to Window, and Window ▸ Merge All Windows puts everything back in one.
 

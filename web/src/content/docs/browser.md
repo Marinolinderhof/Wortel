@@ -7,7 +7,7 @@ cover: browser
 beta: true
 ---
 
-`⇧⌘B` opens a browser tab in the split beside your work, for the site an agent is building. `⌘L`, `⌘R` and `⌘F` reach the browser in front from anywhere, the terminal included: change something, `⌘R`, look.
+`⇧⌘B` opens a browser tab in the split beside your work, for the site an agent is building. Change something, press `⌘R`, look. `⌘L`, `⌘R` and `⌘F` reach the browser in front from anywhere, the terminal included.
 
 ## Pages from files
 
