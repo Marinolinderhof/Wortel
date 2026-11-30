@@ -1158,8 +1158,7 @@ const FAQ_AUTHORED: (Beta & { q: string; a: string })[] = [
   },
   {
     q: 'How is Wortel different from Ghostty?',
-    a: 'Wortel runs Ghostty’s engine, so the terminal behaves the same and is as fast. The difference is the app around it. Ghostty gives you tabs, splits and a configuration file of your own. Wortel has tabs and splits on the same keys, `⌘T`, `⌘D` and `⇧⌘D`, and adds a sidebar of named sessions that come back on launch, a git worktree for each agent, shells that keep running after the app quits, Changes, History and Files beside the terminal, a dot that says which agent needs you, and next to nothing to configure. It does not read your Ghostty config.',
-    beta: true,
+    a: 'Wortel runs Ghostty’s engine, so the terminal behaves the same and is as fast. The difference is the app around it. Ghostty gives you tabs, splits and a configuration file of your own. Wortel arranges the window around agents: a sidebar of named sessions that come back on launch, a git worktree for each agent, shells that keep running after the app quits, Changes, History and Files beside the terminal, a dot that says which agent needs you, and next to nothing to configure. It does not read your Ghostty config.',
   },
   {
     q: 'How is Wortel different from iTerm2, Warp, Kitty or Alacritty?',

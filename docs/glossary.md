@@ -213,3 +213,31 @@ Each chapter puts the window in a state.
 are generated from it and never edited by hand.
 
 **1:1.** The app shown at its real size. Never scaled.
+
+**The tour.** `/learn`: Wortel a part at a time, each a film with the steps
+under it. Not "the guide".
+
+**The letter.** The email when something big ships. Not "newsletter".
+
+### On the site: one word for one thing
+
+Agreed 2026-11-30. The left column is what the site says; the right is what
+it said in places and no longer does.
+
+| Say | Not |
+| --- | --- |
+| folder, for a group in the sidebar and for a directory on disk | section, directory |
+| worktree session | a session on a branch |
+| Changes, History and Files, by name | inspector, git panel, the git panes |
+| preview, in a preview tab | preview windows, as the name of the feature |
+| needs you (the mark), waiting on you (in a sentence) | blocked on you, stops for you, waiting for you |
+| done | finished |
+| agent managers | agent apps, manager apps, agent manager apps |
+| a small process | the keeper (see `voice.md`) |
+| a terminal, for what you see and for a tab; a shell, for what runs in it | the two used as one |
+| next to nothing to configure | zero-config, almost nothing, no configuration |
+| Apple silicon | Apple Silicon |
+
+"Folder" means two things, as it does in the app (Open Folder, and a folder
+of sessions). Where a sentence could be read either way, it says "a folder in
+the sidebar" or names the path.

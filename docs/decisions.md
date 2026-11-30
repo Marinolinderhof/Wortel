@@ -3685,6 +3685,64 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   page, docs section and shortcut (`/search.json`). Each docs page is also
   Markdown at its address plus `.md`, in the sitemap and in the `llms`
   files. A cover drops the sidebar where the subject is not the sidebar.
+- **2026-11-30. One line for what Wortel is: "a native macOS terminal for
+  coding agents".** The `<title>` said that, the Markdown an agent reads
+  opened with "A terminal for your agents. Any of them, side by side.", and
+  five descriptions each put it another way. The owner chose the line that
+  says what it is, for the title, the Markdown copies, the share card and
+  search. The hero keeps "Meet Wortel / A terminal for your agents". Weighed
+  and not chosen: the hero's line everywhere (the title would lose "native"
+  and "macOS"), and `product.md`'s "for working next to coding agents" (cut
+  off in a search result).
+- **2026-11-30. The long homepage text is kept for agents, under the page's
+  headings.** `SECTIONS` in `site.ts` was an older homepage of ten sections
+  that only `index.md`, `llms.txt` and `llms-full.txt` printed, one of them
+  "Sessions, not tabs". Retiring it was recommended; the owner chose to keep
+  a longer text for assistants. So each entry takes its heading, second
+  line, paragraph and link from `HOME`, in the page's order, and adds only
+  what it says beyond that: the two cannot carry different headings again.
+- **2026-11-30. The site does not say Ghostty's engine is "unmodified", and
+  names Ghostty less.** Ghostty is built from source with two additive
+  patches (`macos/GhosttyKit/Patches`), so "unmodified" and "exactly as it
+  ships" were not literally true. The claim is dropped and Under the hood
+  states the two additions once. The owner, the same day: Ghostty was being
+  made more important than it is, on every page through the footer's "Built
+  on Ghostty" and twelve times on the homepage. It is named where it
+  explains something (`voice.md`), and the footer line is gone. The licence
+  notices are where they were, in the Terms and `THIRD-PARTY-NOTICES.md`.
+- **2026-11-30. The films keep their pace.** Every film was timed at real
+  speed against a yardstick of 1 s plus 0.3 s a new word after a chapter's
+  last change. Nearly every chapter is short by it, because it counts every
+  word an agent prints. Offered: count only what a chapter is about and
+  lengthen about ten holds; apply it strictly; or only shorten the holds
+  that sit still. The owner chose the last. The quit film's "At work" went
+  from 4.5 s to 3 and "Open again" from 5.5 to 3.5. Nothing was lengthened.
+- **2026-11-30. Every page of the site has a Markdown copy, and `llms.txt`
+  is a map of them.** `/about`, `/download`, `/letter`, `/privacy` and
+  `/terms` had none. `llms.txt` lists every page once, grouped as the site
+  groups them, each linking its `.md` with a line that says what it answers.
+  Tested by giving a fresh agent only `curl`, `llms.txt` and what it links,
+  and ten newcomer's questions. A docs page, Settings, was added because
+  nothing a person could read said what the Settings rows are or what the
+  app sends.
+- **2026-11-30. `/compare` was read against every product again, and 25
+  cells changed.** The owner asked for it during the final pass. Three
+  helpers read each product's own site, docs and repository, and every
+  change was opened at its source before it was written
+  (`web/src/data/compare.ts`, the header lists the pages). What had moved:
+  Superset is Paradev, and its terminals now live under a background daemon;
+  Emdash's desktop app is Emdash Classic, on Electron, and adds hooks to each
+  agent's config; Conductor is on Electron and says its local sessions end
+  with the app; iTerm2 has Session Status and keeps jobs through a crash or
+  an upgrade; Warp has a Code Review panel; cmux has a diff viewer; Ghostty
+  has AppleScript; herdr has a native app beside the terminal program the
+  column describes, now "Herdr TUI". Seven "not published" cells have
+  published answers. So the page no longer says Wortel is "the one" that
+  answers all three questions, and the FAQ no longer says the difference from
+  the agent managers is what happens when you quit: Paradev keeps its
+  terminals too. What is still Wortel's alone in the grid is doing it in a
+  native terminal with nothing installed into an agent. The page has no date
+  on it; the header's is the one to move at the next read.
 
 ## Contributing
 

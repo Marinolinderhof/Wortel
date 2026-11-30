@@ -7,18 +7,21 @@
 // Each card is a small HTML page screenshotted by the Chrome already on the
 // Mac (headless, 1x), so this needs no dependency and no build step. The output
 // is committed: the site never runs this, and a card only changes when its copy
-// does. The homepage keeps public/og.png, which has the app window in it.
+// does. The homepage's card is public/og.png, which has the app window in it:
+// `home` below draws its two lines over the window that card already holds
+// (everything under its first 200px), so only the words are remade.
 //
 // The look is the homepage card's: fog background, the icon top left, a
 // headline whose second line is grey, and one of the site's lake photos below
 // with something from the page on glass. Copy here is user-facing, so no
-// em-dashes (the repo's rule; check.sh greps dist/ for them).
+// em-dashes (the repo's rule; check.sh greps dist/ for them), and a headline
+// is a heading: two short lines and no full stop (docs/voice.md).
 //
 // Nothing here is read from src/data on purpose: a card is a picture of the
 // page, cached by every social network for days, so it should say things that
 // stay true (no version numbers, no release counts).
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, existsSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, mkdtempSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,43 +33,50 @@ const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/M
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** @type {Record<string, { title: string, sub: string, photo: string, at?: string, body: string }>} */
+/** @type {Record<string, { title: string, sub: string, photo?: string, at?: string, body?: string, window?: boolean }>} */
 const CARDS = {
+  // The homepage's: the one line for what Wortel is (LINE in src/data/site.ts),
+  // over two lines. Written to public/og.png.
+  home: {
+    title: 'A native macOS terminal',
+    sub: 'for coding agents',
+    window: true,
+  },
   docs: {
-    title: 'Reference.',
-    sub: 'Every command and shortcut.',
+    title: 'Documentation',
+    sub: 'Everything Wortel does',
     photo: 'lake.jpg',
     at: '50% 62%',
     body: `<div class="glass term">${[
       ['wortel list', 'The open sessions, in sidebar order'],
-      ['wortel new --branch fix-login', 'A session, in its own worktree'],
-      ['wortel read api', 'Prints the text on a session’s screen'],
-      ['wortel send api "run the tests"', 'Types text into a session'],
-      ['wortel wait api', 'Waits until something happens'],
+      ['wortel new --branch refund-webhook', 'A worktree session on that branch'],
+      ['wortel read Checkout', 'Prints the text on a session’s screen'],
+      ['wortel send Checkout "run the tests"', 'Types text into a session'],
+      ['wortel wait Checkout', 'Waits until something happens'],
     ].map(([c, d]) => `<div class="row"><span class="cmd"><i>$</i> ${esc(c)}</span><span class="d">${esc(d)}</span></div>`).join('')}</div>`,
   },
   compare: {
-    title: 'Where Wortel sits.',
-    sub: 'Against nine named apps.',
+    title: 'Where Wortel sits',
+    sub: 'Beside nine named apps',
     photo: 'hills.jpg',
-    body: `<div class="chips">${['Ghostty', 'iTerm2', 'Warp', 'cmux', 'Conductor', 'Emdash', 'Superset', 'herdr', 'tmux']
+    body: `<div class="chips">${['Ghostty', 'iTerm2', 'Warp', 'cmux', 'Conductor', 'Emdash', 'Paradev', 'Herdr', 'tmux']
       .map((n) => `<span class="glass chip">${n}</span>`).join('')}</div>`,
   },
   updates: {
-    title: 'Changelog.',
-    sub: 'Every release, newest first.',
+    title: 'Changelog',
+    sub: 'Every release, newest first',
     photo: 'haze.jpg',
     body: `<div class="glass note"><img src="ICON" alt="" /><div><b>Wortel updated itself</b><span>Quietly, in the background. The notes are all here.</span></div></div>`,
   },
   download: {
-    title: 'Download Wortel.',
-    sub: 'Free, for macOS 14 or later.',
+    title: 'Download Wortel',
+    sub: 'Free, for macOS 14 or later',
     photo: 'skye.jpg',
     body: `<figure class="file"><img src="ICON" alt="" /><figcaption>Wortel</figcaption></figure>`,
   },
   about: {
-    title: 'Wortel is Dutch for root.',
-    sub: 'Why it exists, what it believes.',
+    title: 'Wortel is Dutch for root',
+    sub: 'Why it exists, what it believes',
     photo: 'lake.jpg',
     at: '50% 40%',
     body: `<div class="glass entry"><p class="w">wor·tel <span>noun, Dutch</span></p><p>1. The root of a plant: the part below the surface that holds everything up.</p><p>2. The root shell, where the real work happens.</p></div>`,
@@ -106,7 +116,9 @@ const page = (card) => `<!doctype html>
 </style></head><body>
   <img class="icon" src="ICON" alt="" />
   <h1>${esc(card.title)}<span>${esc(card.sub)}</span></h1>
-  <div class="photo" style="--at: ${card.at ?? '50% 50%'}">${card.body}</div>
+  ${card.window
+    ? `<div style="position:absolute;left:0;top:200px;width:1200px;height:430px;background:url(HOME) 0 -200px / 1200px 630px no-repeat"></div>`
+    : `<div class="photo" style="--at: ${card.at ?? '50% 50%'}">${card.body}</div>`}
 </body></html>`;
 
 if (!existsSync(CHROME)) {
@@ -124,14 +136,17 @@ for (const name of names) {
   if (!card) { console.error(`No card "${name}". Known: ${Object.keys(CARDS).join(', ')}`); process.exit(1); }
   const html = page(card)
     .replaceAll('ICON', `file://${join(PUB, 'icon-512.png')}`)
-    .replace('PHOTO', `file://${join(PUB, 'img', card.photo)}`);
+    .replace('HOME', `file://${join(tmp, 'home-before.png')}`)
+    .replace('PHOTO', `file://${join(PUB, 'img', card.photo ?? '')}`);
+  // The homepage's card is drawn over a copy of itself as it was.
+  if (card.window) copyFileSync(join(PUB, 'og.png'), join(tmp, 'home-before.png'));
   const src = join(tmp, `${name}.html`);
   writeFileSync(src, html);
-  const out = join(OUT, `${name}.png`);
+  const out = card.window ? join(PUB, 'og.png') : join(OUT, `${name}.png`);
   execFileSync(CHROME, [
     '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
     '--default-background-color=fbfaf7ff', '--allow-file-access-from-files',
     '--window-size=1200,630', `--screenshot=${out}`, `file://${src}`,
   ], { stdio: 'ignore' });
-  console.log(`og/${name}.png`);
+  console.log(card.window ? 'og.png' : `og/${name}.png`);
 }

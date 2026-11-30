@@ -49,7 +49,9 @@ generate).
 
 The homepage is the pitch and `/docs` is the manual. When a paragraph starts
 explaining how something works instead of what it does for you, it moves to
-`/docs`. Copy lives in `web/src/data/site.ts` and nowhere else.
+`/docs`. Copy lives in `web/src/data/site.ts`, in `web/src/data/compare.ts`
+for `/compare`, and in Markdown for the docs and the legal pages. Never in a
+template.
 
 Headings are two-tone: a claim, then its other half on the line under it. Both
 are a few words, neither ends in a full stop, and what takes a sentence goes in
@@ -63,6 +65,25 @@ the paragraph beside the heading.
 
 Each section makes its point once and stops. FAQ answers are written to stand
 alone, because they get quoted without the page around them.
+
+Three rules the site keeps, agreed 2026-11-30:
+
+- **One line for what Wortel is:** "a native macOS terminal for coding
+  agents". The `<title>`, the heading of every Markdown copy and the share
+  card say it in those words (`LINE` in `site.ts`). The hero's heading is its
+  own.
+- **Ghostty is named where it explains something, and nowhere else.** One
+  section of the homepage, the FAQ answer about Ghostty, `/compare`, `/about`
+  and Under the hood in the docs. Not in a footer, a description or a tile.
+  It matters, and it is not the pitch. "Unmodified" is not said: Ghostty is
+  built with two additions of Wortel's own, and Under the hood says which.
+- **The process under the window is "a small process".** Its name,
+  `wortel-keeper`, appears once, in Under the hood, and in the diagram of what
+  runs under the window. As in the app, "keeper" is not a word a visitor
+  needs.
+
+One word for one thing, on every page: the list is in `glossary.md`, under
+"On the site".
 
 ### The app
 

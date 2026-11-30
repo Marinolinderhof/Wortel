@@ -6,7 +6,9 @@ change belongs in it. Read this before proposing a feature.
 ## What it is
 
 Wortel is a native macOS terminal for working next to coding agents. It runs
-Ghostty's engine, unmodified, and the rest of the window is arranged around it:
+Ghostty's engine (built from Ghostty's source with two additions of Wortel's
+own, `macos/GhosttyKit/Patches`, and nothing of Ghostty's changed), and the
+rest of the window is arranged around it:
 a sidebar of named sessions, a git worktree per agent, the diff of what each one
 did beside it, and shells that keep running when the app quits.
 

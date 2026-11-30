@@ -67,8 +67,6 @@ npm run build        # → dist/, with the local pixel tools stripped out
   the first into code and the second into a key cap (`src/data/inline.ts`),
   and the Markdown files pass them through. `**bold**` works too. Anything
   that must be plain text, like the structured data, goes through `plain()`.
-- A docs section that holds more than one subject gets a small heading
-  between them (`{ h: '…' }`), not one long paragraph.
 - The homepage is the pitch. `/docs` is the manual. A paragraph that explains
   how something works belongs on a page of `/docs`. `/learn` is the tour
   between them: a part at a time, in the order you need it, each a film,
@@ -76,8 +74,14 @@ npm run build        # → dist/, with the local pixel tools stripped out
   back to its film. Say a thing once: the tour shows it, the docs state it.
   Every shortcut is `SHORTCUTS` in `site.ts`, shown only on
   `/docs/shortcuts` (the keyboard and the list). A part's steps under a film are that
-  film's chapters, in order: change one, change the other. Its windows work
-  on `LEARN.example`, not the homepage's sessions.
+  film's chapters, in order, and the film's tabs are the steps' names
+  (`chapters()` in `site.ts`): write a step for what its chapter shows. Its
+  windows work on `LEARN.example`, not the homepage's sessions.
+- One line says what Wortel is (`LINE` in `site.ts`), one word names each
+  thing (`../docs/glossary.md`, "On the site"), and Ghostty is named only
+  where it explains something (`../docs/voice.md`).
+- `SECTIONS` is the homepage at length, for agents. It takes its headings and
+  paragraphs from `HOME`; add to its `blocks`, never a heading of its own.
 - No em-dashes anywhere that ships, HTML comments included.
 - On `/compare`, every claim is read off that product's own site, docs or
   repository, and "unknown" is a real answer.
@@ -120,8 +124,11 @@ npm run build        # → dist/, with the local pixel tools stripped out
 - The app windows carry `data-nosnippet`: what they show is made-up work, and
   a search result must not quote it as the page's words.
 - A new page needs a title under about 60 characters, a description of about
-  150, a line in `src/pages/sitemap.xml.ts`, and a mention in
-  `src/pages/llms.txt.ts`. Run the build and read its `<head>`.
+  150, a line in `src/pages/sitemap.xml.ts`, a Markdown copy at its address
+  plus `.md` (`src/data/markdown.ts`), and its line in
+  `src/pages/llms.txt.ts`. A docs page gets all of that from its file: its
+  first paragraph is its description, so open with whole sentences that say
+  what the thing does for you. Run the build and read its `<head>`.
 - A claim on the page that is also in the structured data
   (`src/data/schema.ts`) changes in both.
 - Only what is in the first screen is fetched with the page. A stage below it
