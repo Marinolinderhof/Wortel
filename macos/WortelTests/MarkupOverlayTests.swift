@@ -100,6 +100,9 @@ final class MarkupOverlayTests: XCTestCase {
     private var others: [NSWindow] = []
 
     override func tearDown() async throws {
+        MarkupSession.agentSession = { _ in nil }
+        MarkupSession.agentPrompt = { _, _ in nil }
+        MarkupSession.agentName = { _ in nil }
         window?.close()
         window = nil
         others.forEach { $0.close() }
@@ -488,5 +491,171 @@ final class MarkupOverlayTests: XCTestCase {
         session.undo.undo()
         XCTAssertTrue(session.marks.isEmpty)
         XCTAssertFalse(session.undo.canUndo)
+    }
+
+    // MARK: - Copy, and the agent's prompt
+
+    private func waitUntil(_ condition: () -> Bool, timeout: TimeInterval = 3) {
+        let end = Date().addingTimeInterval(timeout)
+        while !condition(), Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
+    }
+
+    /// A button in the bar, by the name it gives VoiceOver.
+    private func button(in view: NSView, named test: (String) -> Bool) -> NSButton? {
+        for sub in view.subviews {
+            if let button = sub as? NSButton, let name = button.accessibilityLabel(), test(name) { return button }
+            if let found = button(in: sub, named: test) { return found }
+        }
+        return nil
+    }
+
+    private func key(_ code: UInt16, _ flags: NSEvent.ModifierFlags) -> NSEvent {
+        NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                         windowNumber: window.windowNumber, context: nil, characters: "\r",
+                         charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: code)!
+    }
+
+    /// The buttons say a copy is under way the moment it starts. Nothing
+    /// told the bar, so Copy stayed as it was for the second a page's
+    /// picture takes, and its spinner never showed.
+    func testTheBarSaysACopyHasStarted() throws {
+        let overlay = mount()
+        drawTwo(overlay)
+        let copy = try XCTUnwrap(button(in: overlay.noteBar) { $0 == "Copy" })
+        XCTAssertTrue(copy.isEnabled)
+        session.copyNote()
+        XCTAssertTrue(session.isCopying)
+        XCTAssertFalse(copy.isEnabled, "the bar was not told the copy started")
+        waitUntil { !session.isCopying }
+        XCTAssertNotNil(session.pasteboard.string(forType: .string))
+    }
+
+    /// ⌘Return: the note goes to the agent's prompt, and the clipboard is
+    /// left as it was. Mark-up goes off, as after a copy.
+    func testCommandReturnPutsTheNoteInThePromptAndNotOnTheClipboard() throws {
+        var typed: [String] = []
+        MarkupSession.agentSession = { _ in UUID() }
+        MarkupSession.agentPrompt = { _, _ in { typed.append($0) } }
+        let overlay = mount()
+        drawTwo(overlay)
+        session.pasteboard.clearContents()
+        session.pasteboard.setString("what was there", forType: .string)
+        session.copyNote(intoPrompt: true)
+        waitUntil { !session.isCopying }
+        XCTAssertEqual(typed.count, 1)
+        XCTAssertTrue(typed.first?.contains("box") == true, "not the note: \(typed)")
+        XCTAssertEqual(session.pasteboard.string(forType: .string), "what was there")
+        XCTAssertFalse(session.isOn)
+        XCTAssertFalse(session.justCopied, "the header says Copied, and nothing was")
+    }
+
+    /// The note is for the session that was in front at the key. One
+    /// switched to while the pictures were written is not asked about.
+    func testTheNoteIsForTheSessionInFrontAtTheKey() throws {
+        let first = UUID(), second = UUID()
+        var asked: [UUID] = []
+        MarkupSession.agentSession = { _ in first }
+        MarkupSession.agentPrompt = { _, id in asked.append(id); return nil }
+        let overlay = mount()
+        drawTwo(overlay)
+        session.copyNote(intoPrompt: true)
+        MarkupSession.agentSession = { _ in second }
+        waitUntil { !session.isCopying }
+        XCTAssertEqual(asked, [first])
+    }
+
+    /// ⌘Return with no agent's button: the spinner is on Copy, not in the
+    /// corner where the hidden button's empty frame put it.
+    func testCommandReturnWithNoAgentSpinsOnCopy() throws {
+        let overlay = mount()
+        drawTwo(overlay)
+        let bar = overlay.noteBar
+        let copy = try XCTUnwrap(button(in: bar) { $0 == "Copy" })
+        func spinner(in view: NSView) -> NSProgressIndicator? {
+            for sub in view.subviews {
+                if let found = sub as? NSProgressIndicator { return found }
+                if let found = spinner(in: sub) { return found }
+            }
+            return nil
+        }
+        let spin = try XCTUnwrap(spinner(in: bar))
+        session.copyNote(intoPrompt: true)
+        bar.layoutSubtreeIfNeeded()
+        let middle = bar.convert(NSPoint(x: spin.frame.midX, y: spin.frame.midY), from: spin.superview)
+        XCTAssertTrue(bar.convert(copy.frame, from: copy.superview).contains(middle),
+                      "spinner at \(middle), Copy at \(copy.frame)")
+        waitUntil { !session.isCopying }
+    }
+
+    /// With nowhere to put it (no agent, asleep, asking, not reporting),
+    /// ⌘Return copies, as Return does.
+    func testCommandReturnCopiesWhenThereIsNoPromptToPutItIn() throws {
+        MarkupSession.agentSession = { _ in UUID() }
+        MarkupSession.agentPrompt = { _, _ in nil }
+        let overlay = mount()
+        drawTwo(overlay)
+        session.pasteboard.clearContents()
+        session.copyNote(intoPrompt: true)
+        waitUntil { !session.isCopying }
+        XCTAssertTrue(session.pasteboard.string(forType: .string)?.contains("box") == true)
+    }
+
+    /// ⌘Return in the note, from the main keys and the keypad's Enter (which
+    /// carries `.numericPad`); Return alone is not taken as a key equivalent.
+    func testCommandReturnInTheNoteIsTaken() throws {
+        let overlay = mount()
+        let text = overlay.noteBar.textView
+        var pressed = 0
+        text.onCommandReturn = { pressed += 1 }
+        window.makeFirstResponder(text)
+        XCTAssertTrue(text.performKeyEquivalent(with: key(36, [.command])))
+        XCTAssertTrue(text.performKeyEquivalent(with: key(76, [.command, .numericPad])))
+        XCTAssertFalse(text.performKeyEquivalent(with: key(36, [.command, .shift])))
+        XCTAssertFalse(text.performKeyEquivalent(with: key(36, [])))
+        XCTAssertEqual(pressed, 2)
+    }
+
+    /// The agent's button is there only with an agent to put the note in,
+    /// and named after it.
+    func testTheAgentsButtonIsThereOnlyWithAnAgent() throws {
+        let overlay = mount()
+        drawTwo(overlay)
+        overlay.noteBar.update()
+        let agent = { self.button(in: overlay.noteBar) { $0.hasPrefix("Put in") } }
+        XCTAssertTrue(agent()?.isHidden ?? true, "a button with no agent beside the note")
+        MarkupSession.agentName = { _ in "Codex" }
+        overlay.noteBar.update()
+        let shown = try XCTUnwrap(agent())
+        XCTAssertFalse(shown.isHidden)
+        XCTAssertEqual(shown.accessibilityLabel(), "Put in Codex\u{2019}s Prompt")
+    }
+
+    /// Esc while the pictures are written: the person has gone elsewhere.
+    /// The note is copied, as Return's is then, and nothing is typed.
+    func testCommandReturnThenEscTypesNothing() throws {
+        var typed: [String] = []
+        MarkupSession.agentSession = { _ in UUID() }
+        MarkupSession.agentPrompt = { _, _ in { typed.append($0) } }
+        let overlay = mount()
+        drawTwo(overlay)
+        session.pasteboard.clearContents()
+        session.copyNote(intoPrompt: true)
+        session.escape()
+        waitUntil { !session.isCopying }
+        XCTAssertTrue(typed.isEmpty, "typed after Esc: \(typed)")
+        XCTAssertTrue(session.pasteboard.string(forType: .string)?.contains("box") == true)
+    }
+
+    /// A button left from before (its agent quit, or began asking): no
+    /// session at the key, so the copy is a copy, and spins on Copy.
+    func testALeftOverAgentsButtonSpinsOnCopy() throws {
+        MarkupSession.agentName = { _ in "Claude" }
+        MarkupSession.agentSession = { _ in nil }
+        let overlay = mount()
+        drawTwo(overlay)
+        overlay.noteBar.update()
+        session.copyNote(intoPrompt: true)
+        XCTAssertFalse(session.copyIntoPrompt)
+        waitUntil { !session.isCopying }
     }
 }

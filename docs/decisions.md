@@ -3709,3 +3709,22 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   ask for it. `max` runs in the session on normal usage, and it is what the
   2026.48.3 beta was checked with (20 fixes came out of it). The cloud review
   stays something the owner may start, never something an agent asks for.
+- **2026-11-29. Mark-up's ⌘Return types the note into the agent's prompt,
+  and still sends nothing.** The owner asked whether a note should go
+  straight into the session beside the preview. The first decision
+  (2026-11-25) copied only, for two reasons: a note typed in with Return
+  can answer a question the agent is asking, and a bar that sends is a chat
+  box of its own. Neither is against typing it in without Return, as ⌘Y
+  does with a prompt. So Return still copies, and ⌘Return types the note
+  into the prompt of the agent in the session the window shows and moves
+  the keyboard there; Return in the terminal is the person's. Where that
+  would go wrong (no agent, an agent asleep, one asking something, a
+  preview window) it copies instead. Built to try out
+  (`macos/docs/architecture/mark-up.md`, "When it ends"). Once tried, the
+  owner wanted it seen, and Copy not blue: the bar ends in two grey
+  buttons with their keys in them, "Copy ↩" and "↑ Claude ⌘↩", the
+  second only while an agent is there to take it. The owner's choice over
+  a round arrow beside Copy (the commit box's) and over a grey Copy alone.
+  Only an agent that reports what it is doing (OSC 7501) gets the note
+  typed in: another's question cannot be seen with its session in front,
+  and the note could answer it. The rest get a copy and no button.

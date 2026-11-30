@@ -4766,8 +4766,18 @@ final class SessionManager {
     /// notification of its own is only words (`reportedNotification`). Ends when the
     /// program says it has gone, its agent's marker goes, or the shell is back
     /// at its prompt (`forgetReport`).
-    private func reports(_ session: Session) -> Bool {
+    func reports(_ session: Session) -> Bool {
         programRecords[session.id] != nil
+    }
+
+    /// Its program is waiting on the person for an answer: it said
+    /// `blocked`, or raised a "needs input" by other means that is still
+    /// standing. Text typed in now could answer it (a mark-up note's ⌘Return
+    /// asks this, and copies instead). Only a program that `reports` can be
+    /// taken at its word here: for one that does not, a "needs input" is
+    /// cleared as soon as its session is looked at.
+    func isAsking(_ session: Session) -> Bool {
+        programRecords[session.id]?.effective?.state == .blocked || session.attention == .needsInput
     }
 
     /// One report from the program in `session` (`SurfaceView.onProgramStatus`).

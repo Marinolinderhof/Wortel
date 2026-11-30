@@ -8,6 +8,8 @@ import AppKit
 /// (`CommitTextView` has the same reason and the same handling).
 final class NoteTextView: NSTextView {
     var onReturn: () -> Void = {}
+    /// ⌘Return: the note into the agent's prompt beside it.
+    var onCommandReturn: () -> Void = {}
     var onEscape: () -> Void = {}
     /// What an empty note says, longest first: the first that fits is shown.
     var placeholders: [String] = [] { didSet { needsDisplay = true } }
@@ -165,6 +167,16 @@ final class NoteTextView: NSTextView {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard window?.firstResponder === self else { return super.performKeyEquivalent(with: event) }
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        // ⌘Return (36, and 76 on a keypad): taken here, as a key
+        // equivalent, before the menus see it. Not while an input method is
+        // composing, which is never a copy (`doCommand`).
+        // The keypad's Enter carries `.numericPad`, so the four that count.
+        let held = flags.intersection([.command, .shift, .option, .control])
+        if held == .command, event.keyCode == 36 || event.keyCode == 76 {
+            if hasMarkedText() { return super.performKeyEquivalent(with: event) }
+            onCommandReturn()
+            return true
+        }
         if flags == .command {
             switch event.charactersIgnoringModifiers {
             case "a": selectAll(nil); return true

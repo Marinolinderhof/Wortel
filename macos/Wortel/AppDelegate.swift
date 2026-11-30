@@ -254,6 +254,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
         // A browser tab on a file shows the file's source through these.
         BrowserTabs.shared.previews = previewTabs
+        MarkupSession.agentSession = { [weak self] window in self?.agentBeside(window)?.session.id }
+        MarkupSession.agentPrompt = { [weak self] window, id in self?.agentPrompt(for: window, session: id) }
+        // Not while it is asking something: ⌘Return would copy instead,
+        // and a button that says "Claude" must not.
+        MarkupSession.agentName = { [weak self] window in
+            guard let self, let session = self.agentBeside(window)?.session,
+                  !self.manager.isAsking(session) else { return nil }
+            return session.runningAgent.map(Self.agentName)
+        }
         // A tab becoming a window: the window opens and the tab goes.
         previewTabs.onOpenInWindow = { [weak self] url, diff, hasChanges, mode, topLeft in
             guard let self else { return }
@@ -2357,6 +2366,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let bracketed = TerminalModeRecorder.shared.modes(for: session.id).bracketedPaste
         surface.sendText(PromptHistory.insertion(text, bracketed: bracketed))
         if gitPanel.activeMainTab == nil { window?.makeFirstResponder(surface) }
+    }
+
+    /// ⌘Return in a mark-up note: where the note goes instead of the
+    /// clipboard. The agent of the session the note's window showed at the
+    /// key (`id`), if it still does, typed
+    /// into its prompt as ⌘Y types a prompt, and **not sent**. Its terminal
+    /// comes to the front of the main row and gets the keyboard, so Return
+    /// is the person's. Nil, and the note is copied, where typing in would
+    /// do the wrong thing: a preview window (no session), no agent running
+    /// (a shell would hold the note as a command line), an agent asleep
+    /// (the bare shell again), one that does not report what it is doing
+    /// (`agentBeside`), or one asking something (the text could answer it,
+    /// which is why mark-up only copied at first: `docs/decisions.md`,
+    /// 2026-11-25 and 2026-11-29).
+    private func agentPrompt(for window: NSWindow?, session id: Session.ID) -> ((String) -> Void)? {
+        // The session it was for, still the one in front: one switched to
+        // while the pictures were written gets nothing typed into it.
+        guard let (session, controller) = agentBeside(window), session.id == id, !manager.isAsking(session),
+              let surface = manager.warmSurface(of: session), !surface.shellHasExited else { return nil }
+        let window = controller.window
+        let gitPanel = controller.gitPanel
+        return { [weak surface, weak window] text in
+            guard let surface else { return }
+            // Forward in whichever split holds it: the main row as a rule,
+            // but a terminal tab can be moved into another split, where
+            // `selectMain` does nothing and the keyboard stayed in the page.
+            gitPanel.bringForward(.session, in: session.workspace.region(of: .session) ?? .main)
+            let bracketed = TerminalModeRecorder.shared.modes(for: session.id).bracketedPaste
+            surface.sendText(PromptHistory.insertion(text, bracketed: bracketed))
+            // A turn later: the terminal tab brought forward is in the
+            // window by then, and mark-up turned off has let go of the
+            // keyboard.
+            DispatchQueue.main.async {
+                guard let window, surface.window === window, !surface.isHiddenOrHasHiddenAncestor else { return }
+                window.makeFirstResponder(surface)
+            }
+        }
+    }
+
+    /// The session a main window shows, while an agent is running in it,
+    /// awake, and saying what it is doing (OSC 7501, `SessionManager
+    /// .reports`): what a mark-up note in that window can be put into. Only
+    /// one that reports, because only its questions can be seen with its
+    /// session in front: another's "needs input" is cleared by looking, and
+    /// a note typed into its permission prompt could answer it. Gemini CLI,
+    /// aider, goose, cline and an older Claude Code or Codex get a copy.
+    private func agentBeside(_ window: NSWindow?) -> (session: Session, controller: MainWindowController)? {
+        guard let window, let controller = controllers.first(where: { $0.window === window }),
+              let session = controller.home.selected,
+              session.runningAgent != nil, session.sleep.agent == nil, manager.reports(session) else { return nil }
+        return (session, controller)
+    }
+
+    /// What the note bar's button calls an agent: "Claude", the name a
+    /// reporting agent goes by ("Codex", "opencode"), else its command's.
+    static func agentName(_ command: String) -> String {
+        if command == "claude" { return "Claude" }
+        return ReportedStatus.knownReporters[command]?.name ?? ChatFolder.sessionName(for: command)
     }
 
     /// ⇧⌘P: the palette with only the menus' commands.

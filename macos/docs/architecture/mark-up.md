@@ -9,8 +9,9 @@ something about it, for an agent to read. A button in the preview's header
 drag draws around anything, each mark gets a colour, a number and a picture
 of its area, and a note bar at the bottom of the preview holds one sentence
 with the marks in it as chips. Return copies plain text: the sentence, the
-paths of the pictures, and the path of a details file. Nothing is typed into
-a terminal and nothing is sent.
+paths of the pictures, and the path of a details file. ⌘Return types the
+same text into the prompt of the agent beside it, without Return (see
+"When it ends"). Nothing is ever sent.
 
 It works over every preview Wortel can see into: a page in a browser tab,
 a file's source, its diff, rendered Markdown, an image, a PDF. In a file
@@ -700,6 +701,46 @@ for a mark the session would never add, which the page's script kept
 A copy still being made when mark-up ends lands nowhere, even once a
 newer copy has started: each copy takes a number and `end` moves it on.
 
+While a copy is being made a small spinner stands in for the key of the
+button it was made from, "Copy" or "Claude" staying beside it, and the
+other button dims (`isCopying`, which tells every layer's bar when it
+changes, `copyIntoPrompt` for which of the two, and
+`NoteActionButton.busySlot`). With no key shown it takes the button's
+middle. It was the system's small spinner over the whole blue button at
+first, which the owner found too big for it. On a page that is most of a
+second: WebKit renders the whole page as a PDF, and the picture of the
+whole is drawn and encoded from it. Until 2026-11-29 nothing told the bar
+the copy had started, so the spinner was built and never shown.
+
+**⌘Return puts the note in the agent's prompt** instead of on the
+clipboard (`copyNote(intoPrompt:)`, `MarkupSession.agentPrompt`,
+`AppDelegate.agentPrompt(for:)`). The same note, made the same way, typed
+into the terminal of the session the note's window shows, as ⌘Y types a
+prompt: a paste, bracketed when the program asked for that, and **never
+Return**. That terminal comes to the front of the main row and gets the
+keyboard. Where typing in would do the wrong thing the note is copied as
+Return copies it: a preview window (no session), no agent running (a shell
+would hold the note as a command line), an agent asleep, an agent that
+does not say what it is doing (`SessionManager.reports`: no OSC 7501 in
+this run), or one asking something (`SessionManager.isAsking`: it said
+`blocked`, or a "needs input" stands), where the text could answer it.
+Only a reporting agent's question can be seen with its session in front:
+any other "needs input" is cleared by looking at the session, which the
+person is, so a note could land in Gemini CLI's or aider's permission
+prompt and answer it. So those agents, and an older Claude Code or Codex,
+get a copy and no button. A working agent is typed
+into: the note waits in its input. The session is taken at the key
+(`MarkupSession.agentSession`) and asked about again when the pictures are
+done (`agentPrompt(window, id)`): it must still be the one in front, its
+agent still running, awake and not asking, or the note is copied. Taken
+only at the end, a switch to another session during the second a page's
+picture takes put the note in that session's agent (found in review,
+2026-11-29). The button is not there while the agent is asking, since
+⌘Return would copy; a question raised with the bar already up is caught
+by the second look. The header's checkmark ("Copied") shows only when the
+note went on the clipboard. The note's text view takes ⌘Return as a key equivalent,
+before the menus (`NoteTextView.onCommandReturn`).
+
 ## The note
 
 `MarkupSession` is one per preview, beside its find. It holds no view: the
@@ -725,14 +766,32 @@ edge as its border, so the material, the ground and the line end on the
 same pixel. The edge is one pixel of the screen it is on (`1 /
 backingScaleFactor`), black or white at 16%. The shadow is set through the
 view's `shadow`: AppKit owns a view's layer and puts a shadow set on the
-layer back to none, which is why the first bar had no shadow at all. Copy
-is drawn as the system's default button and is pressed by no key
-(`CopyButton`): Return is the note's. As the default button it took Return
-from the whole window, since the key window offers every key to its views
-before the first responder and a key that climbs the responder chain to the
-window presses its default button, so Return in the address field, the find
-field or a terminal in another split copied the note instead (found in
-review, shown with the real bar in a harness, 2026-11-26). The bar floats 16pt from the preview's
+layer back to none, which is why the first bar had no shadow at all. At
+the row's end are Copy and, while a reporting agent is running awake in
+the session the window shows, a button named after it ("↑ Claude",
+"↑ Codex", "↑ opencode": `AppDelegate.agentName`):
+`NoteActionButton`, grey (`Chrome.selectedFill`, a step up under the
+pointer and again pressed), 28pt high with 8pt corners, each with its key
+in it as a menu row has its shortcut (12pt, tertiary). Its words, glyphs
+and keys are `Chrome.textOnGlass` and its three siblings, not the
+system's label colours: the bar is inside the window's glass, where a
+view's appearance is the vibrant one, and there the tertiary label colour
+is an opaque 25% grey made to be blended with the glass. Drawn plainly on
+the button's fill (about 33% grey in dark), the keys came out darker than
+the button and could not be read; a test window with no glass, plain dark,
+drew them right, which is how three renders passed while the app was
+wrong (2026-11-29). In a narrow column
+the keys go first, then the words, leaving each its 14pt glyph. Neither is
+pressed by a key: Return and ⌘Return are the note's. Copy was the system's
+default button until 2026-11-29, which drew it blue, the only blue button
+in the app, and took Return from the whole window: the key window offers
+every key to its views before the first responder, and a key that climbs
+the responder chain to the window presses its default button, so Return in
+the address field, the find field or a terminal in another split copied
+the note instead (found in review, shown with the real bar in a harness,
+2026-11-26). The agent's button is asked for at every `update` (a
+keystroke, a mark, the bar put in a window), so an agent started while the
+bar is up shows at the next one. The bar floats 16pt from the preview's
 edges (12 in a column under 420pt), 640pt wide at most.
 
 It was the system's glass (`NSGlassEffectView`) for a day, and is not any
@@ -1192,8 +1251,8 @@ looked at.
 - A layer taken out of its window and put back by the app itself. The
   harness moved the real layer's container out and back, into the same
   window and another; no path in the app that does so was found or driven.
-- The note bar's default button's accent, its caret and the pointer over
-  it: each needs a key window or a real pointer. The bar and the marks were
+- The note bar's caret and the pointer over it: each needs a key window
+  or a real pointer. The bar and the marks were
   captured as really drawn on macOS 27 over a paragraph, light and dark, at
   260, 384 and 640pt, and its corner looked at enlarged; such a capture is
   of an inactive window.
