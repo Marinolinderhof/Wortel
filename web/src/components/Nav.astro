@@ -21,6 +21,10 @@ const links = [
         <a href={h} aria-current={here === h || here.startsWith(h + '/') ? 'page' : undefined}>{t}</a>
       ))}
     </nav>
+    <button type="button" class="find tap" data-search-open aria-label="Search Wortel">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m9.5 9.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span class="find-keys" aria-hidden="true">⌘K</span>
+    </button>
     <div class="acts">
       <a class="btn sm ghost gh" href={SITE.repo} target="_blank" rel="noopener" aria-label="Wortel on GitHub"><GitHubMark /><span>GitHub</span></a>
       <a class="btn sm" href="/download#nav">Download</a>
@@ -45,6 +49,17 @@ const links = [
   .brand { display: inline-flex; align-items: center; gap: 8px; font: 600 17px/24px var(--font-display); letter-spacing: -0.02em; color: var(--ink); }
   .links { display: flex; gap: 24px; margin-left: auto; }
   .acts { display: flex; gap: 8px; }
+  /* ⌘K: search the whole site, from any page (components/Search.astro). */
+  .find {
+    all: unset; box-sizing: border-box; cursor: pointer; flex: none;
+    display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px; border-radius: 999px;
+    color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-2);
+    transition: color 200ms ease, background-color 200ms ease;
+  }
+  .find-keys { font: 500 12px/16px var(--font-sans); color: var(--ink-3); letter-spacing: 0.04em; }
+  .find:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) { .find:hover { color: var(--ink); background: var(--btn-2); } }
+  .links + .find { margin-left: -8px; }
   .gh { padding-left: 12px; }
   .links a { font-size: 14px; line-height: 24px; color: var(--ink-2); transition: color 200ms ease; }
   .links a[aria-current] { color: var(--ink); }
@@ -74,6 +89,11 @@ const links = [
     .gh span { display: none; }
     .bar { gap: 8px; }
     .menu { display: block; }
+    /* On a phone, its glass alone, the size of the menu button. */
+    .find, .links + .find { order: 2; width: 32px; padding: 0; justify-content: center; margin-left: auto; box-shadow: none; background: var(--btn-2); color: var(--ink); }
+    .find-keys { display: none; }
+    .acts { order: 3; margin-left: 0; }
+    .menu { order: 4; }
   }
   /* Under a finger the menu's rows are taller. */
   @media (pointer: coarse) { .sheet a { height: 48px; } }

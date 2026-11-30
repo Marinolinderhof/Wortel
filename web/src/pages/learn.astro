@@ -6,7 +6,6 @@
 //   Branches   worktrees as roots under the repository;
 //   Signals    the sidebar, and what each of its marks means;
 //   Together   one session handing another a task with `wortel`;
-//   Keyboard   hold a modifier, see what the keys do;
 //   Waterline  the last part: quit, and the shells under the surface go on.
 // Neighbouring stages never stand on the same photo (README, Photos), and
 // none stands where the same film does on the homepage. The windows work on
@@ -23,7 +22,6 @@ import Steps from '../components/learn/Steps.astro';
 import Branches from '../components/learn/Branches.astro';
 import Signals from '../components/learn/Signals.astro';
 import Together from '../components/learn/Together.astro';
-import Keyboard from '../components/learn/Keyboard.astro';
 import Waterline from '../components/learn/Waterline.astro';
 import { inline } from '../data/inline';
 import { SITE, LEARN, type LearnPart } from '../data/site';
@@ -98,10 +96,6 @@ const chevron = '<svg width="7" height="11" viewBox="0 0 7 11" aria-hidden="true
   <Section {...head('together')}>
     <Together />
     <Steps steps={steps('together')} />
-  </Section>
-
-  <Section {...head('keys')}>
-    <Keyboard />
   </Section>
 
   <Section {...head('roots')}>

@@ -1,14 +1,14 @@
 ---
-// The keys, on /learn: a Mac keyboard, and the modifiers on it. Hold ⌘, ⇧, ⌥
+// The keys, on /docs/shortcuts: a Mac keyboard, and the modifiers on it. Hold ⌘, ⇧, ⌥
 // or ⌃ on your own keyboard, or press them on this one, and the keys that do
 // something in Wortel with that set held are lit; point at one and it says
 // what it does. Under it, the same set as a list, written into the page for
 // every set, so it reads without scripts and a search can find it.
 //
-// What each key does is KEYMAP in data/site.ts, kept in step with the
-// shortcut table on /docs. Nothing here takes a key from the browser: a key
-// pressed with a modifier only lights its cap.
-import { KEYMAP, LEARN } from '../../data/site';
+// What each key does is KEYMAP in data/site.ts, which is SHORTCUTS (the
+// list under it on the page) by the modifiers held. Nothing here takes a key
+// from the browser: a key pressed with a modifier only lights its cap.
+import { KEYMAP, DOCS } from '../../data/site';
 import Beta from '../Beta.astro';
 
 /** A cap: its id (as KEYMAP names keys), what is printed on it, its width
@@ -39,7 +39,7 @@ const shown = (k: string) => (k === 'Return' ? '↩' : k === 'Tab' ? '⇥' : k);
 const expand = (k: string) => (/^\d…\d$/.test(k) ? Array.from({ length: +k[2] - +k[0] + 1 }, (_, i) => String(+k[0] + i)) : [k]);
 ---
 <div class="kb" data-keyboard data-set="⌘" data-nosnippet data-map={JSON.stringify(Object.fromEntries(sets.map((s) => [s, KEYMAP[s].flatMap(([k, what]) => expand(k).map((one) => [one, what]))])))}>
-  <p class="now" aria-live="polite"><span class="held" data-held>⌘</span><span class="says" data-says>{LEARN.keyboard.hint}</span></p>
+  <p class="now" aria-live="polite"><span class="held" data-held>⌘</span><span class="says" data-says>{DOCS.keyboard.hint}</span></p>
   <div class="board" role="group" aria-label="Keyboard">
     {rows.map((row) => (
       <div class="row">
@@ -62,7 +62,7 @@ const expand = (k: string) => (/^\d…\d$/.test(k) ? Array.from({ length: +k[2] 
       </div>
     </div>
   </div>
-  <p class="none" data-none hidden>{LEARN.keyboard.none}</p>
+  <p class="none" data-none hidden>{DOCS.keyboard.none}</p>
   {sets.map((set) => (
     <ul class="list" data-list={set} hidden={set !== '⌘'}>
       {KEYMAP[set].map(([k, what, flag]) => (

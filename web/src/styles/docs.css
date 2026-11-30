@@ -1,0 +1,292 @@
+/* ==========================================================================
+   The docs (components/docs/Shell.astro and the pages in it).
+
+   Quiet on purpose: type and hairlines, no boxes, and one picture a page
+   (components/docs/Cover.astro), the part of the app it is about. Three
+   columns: the pages at the left (208), the page (up to 704 of reading),
+   what is on it at the right (176). Below 1180 the right one goes; below 900
+   the left one folds into a menu over the page. The site's rules hold: the
+   8 grid, two-tone headings, nothing centred, hover behind (hover: hover)
+   and (pointer: fine).
+   ========================================================================== */
+
+.docs {
+  --side: 208px; --toc: 176px;
+  display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: 80px;
+  padding-top: 128px; padding-bottom: 32px;
+}
+.docs.has-toc { grid-template-columns: var(--side) minmax(0, 1fr) var(--toc); gap: 64px; }
+.docs-main { min-width: 0; }
+.docs-article { max-width: 704px; }
+
+/* ---- the pages, at the left ---------------------------------------------- */
+.docs-side {
+  position: sticky; top: 112px; align-self: start;
+  max-height: calc(100vh - 128px); overflow-y: auto; scrollbar-width: none;
+  padding-bottom: 32px;
+}
+.docs-side::-webkit-scrollbar { display: none; }
+.docs-nav ul { list-style: none; margin: 0; padding: 0; }
+.docs-group { margin-top: 32px; }
+/* A group's name in ink and heavier, its pages in grey under it. */
+.docs-group-name { margin: 0 0 8px; font: 600 13px/16px var(--font-sans); color: var(--ink); }
+.docs-link {
+  position: relative; display: flex; align-items: center; gap: 8px; min-height: 32px;
+  font-size: 14px; line-height: 24px; color: var(--ink-2);
+  transition: color 150ms var(--ease-out);
+}
+/* The page you are on: in ink, with a short rule before it. */
+.docs-link[aria-current="page"] { color: var(--ink); font-weight: 500; }
+.docs-link[aria-current="page"]::before { content: ''; position: absolute; left: -16px; top: 50%; width: 8px; height: 1px; background: var(--ink); }
+.docs-beta { font-size: 11px; line-height: 16px; font-weight: 400; color: var(--ink-3); }
+.docs-tour-play {
+  display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+}
+.docs-tour-play svg { width: 6px; height: 8px; margin-left: 1px; }
+.docs-tour { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .docs-link:hover { color: var(--ink); } }
+
+/* ---- a page's head --------------------------------------------------------- */
+.docs-crumb { display: flex; align-items: center; gap: 8px; min-height: 24px; margin: 0 0 16px; font-size: 13px; line-height: 16px; color: var(--ink-3); }
+.docs-crumb .beta { padding: 0 8px; font-size: 11px; line-height: 16px; }
+.docs-title {
+  margin: 0; font: 500 40px/48px var(--font-display); letter-spacing: -0.02em; color: var(--ink); text-wrap: balance;
+}
+.docs-title .tone { display: block; font-weight: 400; }
+.docs-title.big { font-size: 56px; line-height: 64px; letter-spacing: -0.012em; }
+.docs-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin: 24px 0 0; }
+.docs-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin: 0; }
+/* At the right only when there is something at the left; alone, it starts at the left. */
+.docs-acts + .docs-acts.is-end { margin-left: auto; }
+@media (max-width: 640px) { .docs-acts + .docs-acts.is-end { margin-left: 0; } }
+.docs-act {
+  all: unset; box-sizing: border-box; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 24px;
+  font-size: 14px; line-height: 24px; color: var(--ink-2);
+  transition: color 150ms var(--ease-out);
+}
+.docs-act > svg { flex: none; }
+.docs-act.is-tour > svg { color: var(--accent); }
+.docs-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+@media (hover: hover) and (pointer: fine) { .docs-act:hover { color: var(--ink); } }
+
+/* ---- the picture ----------------------------------------------------------- */
+/* A part of the app on a lake photo, cut by the picture's edge. */
+.docs-cover {
+  position: relative; height: 352px; margin: 48px 0 0; border-radius: 16px; overflow: hidden; isolation: isolate;
+  background: var(--lake-veil), var(--photo) var(--at) / cover;
+}
+.docs-cover > .win { position: absolute; left: 48px; top: 48px; }
+.docs-cover > .win.at-right { left: auto; right: 48px; }
+/* The part of the window this is about is at its foot: the window rises out of the picture's top. */
+.docs-cover > .win.at-bottom { top: auto; bottom: 48px; }
+.docs-cover-settings { position: absolute; left: 48px; top: 48px; }
+.docs-cover-settings [data-name="Window"] { box-shadow: 0 18px 50px 6px rgb(0 0 0 / 0.3), 0 0 0 0.5px rgb(0 0 0 / 0.22); }
+@media (prefers-color-scheme: dark) {
+  .docs-cover-settings [data-name="Window"] { box-shadow: 0 18px 50px 6px rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(0 0 0 / 0.85); }
+}
+.docs-cover-icon { position: absolute; left: 48px; top: 50%; translate: 0 -50%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.docs-cover-icon img { width: 128px; height: 128px; filter: drop-shadow(0 16px 24px rgb(0 0 0 / 0.3)); }
+.docs-cover-icon span { padding: 0 8px; border-radius: 6px; background: rgb(0 0 0 / 0.35); color: #fff; font: 500 13px/24px var(--font-sans); }
+/* A notification, as macOS shows one, over the window. */
+.docs-cover-note {
+  position: absolute; z-index: 30; top: 24px; right: 24px; width: 344px;
+  display: flex; gap: 8px; align-items: center; padding: 8px 16px 8px 8px;
+  border-radius: 18px; background: #f6f6f6; color: #1d1d1f;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 10px 30px rgb(0 0 0 / 0.22);
+}
+.docs-cover-note img { width: 40px; height: 40px; flex: none; }
+.docs-cover-note .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.docs-cover-note .ttl { display: flex; justify-content: space-between; font-size: 13px; line-height: 16px; }
+.docs-cover-note .ttl span { opacity: 0.5; font-size: 12px; }
+.docs-cover-note .msg { font-size: 13px; line-height: 16px; opacity: 0.85; }
+.docs-cover-note .mono { font-size: 12px; }
+@media (prefers-color-scheme: dark) {
+  .docs-cover-note { background: #2c2c2c; color: #f5f5f7; box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.16), 0 10px 30px rgb(0 0 0 / 0.5); }
+}
+/* A reminder is the notification alone, where macOS puts it. */
+.docs-cover-note.is-alone { top: 48px; right: 48px; }
+/* A window with no sidebar owns its traffic lights (Lights.astro): its top
+   row of tabs starts after them. */
+.docs-cover .win.no-side .cover-top header:first-of-type { padding-left: 78px; }
+/* The mark-up page is a picture of the page at the split's width: drawn 1:1
+   from its top, so the marks sit on what they mark. */
+.docs-cover .cover-page [data-name="Page"] > img { height: auto; object-fit: fill; }
+.docs-cover > .win.is-page { width: 537px; max-width: none; }
+/* A second window, in front of the first and lower, as a new one opens. */
+.docs-cover > .win.is-front { left: 232px; top: 128px; }
+/* A flow or a film brings its own frame. */
+.docs-cover-flow, .docs-cover-stage { margin-top: 48px; }
+
+/* ---- the prose --------------------------------------------------------------- */
+.docs-prose { margin-top: 48px; }
+.docs-prose > p:first-child { font-size: 19px; line-height: 32px; color: var(--ink); letter-spacing: -0.01em; }
+/* A section opens on a hairline, as every section on the site does. */
+.docs-prose h2 { position: relative; margin-top: 64px; padding-top: 32px; border-top: 1px solid var(--line); scroll-margin-top: 96px; }
+.docs-prose h3 { position: relative; scroll-margin-top: 96px; }
+.docs-prose .docs-hash {
+  margin-left: 8px; color: var(--ink-3); border: 0; font-weight: 400; opacity: 0;
+  transition: opacity 150ms var(--ease-out);
+}
+.docs-prose :is(h2, h3):hover .docs-hash, .docs-hash:focus-visible { opacity: 1; }
+.docs-prose td code, .docs-prose li code { white-space: nowrap; }
+.docs-prose td:first-child code { white-space: normal; }
+.docs-prose td .beta, .docs-prose li .beta, .docs-prose p .beta { margin-left: 8px; vertical-align: 1px; padding: 0 8px; font-size: 11px; line-height: 16px; }
+/* A note: what a page says beside the point. */
+.docs-prose blockquote { margin: 32px 0 0; padding: 0 0 0 24px; border-left: 2px solid var(--line-2); color: var(--ink-2); }
+.docs-prose blockquote p { margin: 0; }
+.docs-prose table { margin-top: 24px; }
+.docs-prose th:last-child, .docs-prose td:last-child { padding-right: 0; }
+/* Keys in a table: a cap a glyph, as a film presses them. */
+.chord { display: inline-flex; gap: 2px; vertical-align: 1px; white-space: nowrap; }
+.chord kbd.word { padding: 0 6px; }
+.docs-prose td .chord { vertical-align: 0; }
+
+/* ---- the install steps ------------------------------------------------------------- */
+.docs-steps { list-style: none; margin: 48px 0 0; padding: 0; }
+.docs-steps li { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 16px; padding: 24px 0; border-top: 1px solid var(--line); }
+.docs-steps li:last-child { border-bottom: 1px solid var(--line); }
+.docs-step-n { grid-row: span 2; font: 400 32px/32px var(--font-display); color: var(--tone); letter-spacing: -0.02em; }
+.docs-steps b { font: 500 17px/24px var(--font-display); color: var(--ink); }
+.docs-steps li > span:last-child { font-size: 15px; line-height: 24px; color: var(--ink-2); text-wrap: pretty; }
+
+/* ---- the shortcuts ------------------------------------------------------------------ */
+.docs-shortcuts { margin-top: 48px; }
+/* The keyboard's own list of a set: the list under it says all of it. */
+.docs-shortcuts .kb .list, .docs-shortcuts .kb .none { display: none; }
+.sc { margin-top: 48px; }
+.sc-filter {
+  display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 12px;
+  background: var(--fog-0); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-3);
+}
+.sc-filter input { all: unset; flex: 1; min-width: 0; font-size: 15px; color: var(--ink); }
+.sc-filter input::placeholder { color: var(--ink-3); }
+.sc-filter:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sc-topic h2 { margin: 48px 0 0; padding-top: 32px; border-top: 1px solid var(--line); font: 500 24px/32px var(--font-display); letter-spacing: -0.02em; color: var(--ink); scroll-margin-top: 136px; }
+.sc-rows { list-style: none; margin: 16px 0 0; padding: 0; }
+.sc-rows li { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.sc-rows li:last-child { border-bottom: 0; }
+.sc-what { font-size: 15px; line-height: 24px; color: var(--ink); }
+.sc-where { display: block; font-size: 13px; line-height: 16px; color: var(--ink-3); }
+.sc-what .beta { margin-left: 8px; vertical-align: 1px; padding: 0 8px; font-size: 11px; line-height: 16px; }
+.sc-rows .chord { flex: none; }
+.sc-none { margin: 32px 0 0; font-size: 15px; line-height: 24px; color: var(--ink-2); }
+
+/* ---- the foot of a page --------------------------------------------------------------- */
+.docs-foot { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); }
+.docs-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.docs-pager a { display: flex; flex-direction: column; }
+.docs-pager .next { grid-column: 2; align-items: flex-end; text-align: right; }
+.docs-pager span { font-size: 13px; line-height: 24px; color: var(--ink-3); }
+.docs-pager b { font: 500 17px/24px var(--font-display); color: var(--ink-2); transition: color 150ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .docs-pager a:hover b { color: var(--ink); } }
+
+/* ---- what is on the page, at the right ---------------------------------------------- */
+.docs-toc { position: sticky; top: 128px; align-self: start; max-height: calc(100vh - 144px); overflow-y: auto; scrollbar-width: none; }
+.docs-toc-name { margin: 0 0 8px; font: 500 12px/16px var(--font-sans); color: var(--ink-3); }
+.docs-toc ul { list-style: none; margin: 0; padding: 0; }
+.docs-toc a { display: block; font-size: 13px; line-height: 24px; color: var(--ink-3); transition: color 150ms var(--ease-out); }
+.docs-toc .d3 a { padding-left: 16px; }
+.docs-toc a[data-on] { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .docs-toc a:hover { color: var(--ink); } }
+
+/* ---- the front page ------------------------------------------------------------------- */
+.docs-bigfind {
+  all: unset; box-sizing: border-box; cursor: pointer; width: 100%; max-width: 480px;
+  display: flex; align-items: center; gap: 16px; height: 48px; margin-top: 32px; padding: 0 8px 0 16px; border-radius: 12px;
+  color: var(--ink-3); font-size: 15px; box-shadow: inset 0 0 0 1px var(--line-2);
+  transition: box-shadow 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+.docs-bigfind > span:first-of-type { flex: 1; }
+.docs-find-keys { display: inline-flex; gap: 2px; }
+.docs-find-keys kbd { min-width: 20px; height: 19px; padding: 0 4px; font-size: 11px; border-radius: 5px; }
+.docs-bigfind:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .docs-bigfind:hover { color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--ink-3); } }
+
+.docs-tourcard {
+  position: relative; display: flex; align-items: flex-end; gap: 24px; min-height: 320px; margin-top: 64px; padding: 32px;
+  border-radius: 20px; overflow: hidden; isolation: isolate; color: #fff;
+}
+.docs-tourcard-photo {
+  position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgb(10 12 10 / 0) 40%, rgb(10 12 10 / 0.55)), url(/img/hills-1600.webp) 50% 40% / cover;
+  transition: transform 900ms var(--ease-settle);
+}
+.docs-tourcard-play { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgb(255 255 255 / 0.24); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: transform 300ms var(--ease-out); }
+.docs-tourcard-play svg { width: 18px; height: 22px; margin-left: 4px; }
+.docs-tourcard-text { display: flex; flex-direction: column; gap: 8px; max-width: 480px; }
+.docs-tourcard b { font: 500 28px/32px var(--font-display); letter-spacing: -0.02em; }
+.docs-tourcard-text > span { font-size: 16px; line-height: 24px; opacity: 0.88; text-wrap: pretty; }
+@media (hover: hover) and (pointer: fine) {
+  .docs-tourcard:hover .docs-tourcard-photo { transform: scale(1.03); }
+  .docs-tourcard:hover .docs-tourcard-play { transform: scale(1.06); }
+}
+
+.docs-shelves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; margin-top: 16px; }
+.docs-shelf { margin-top: 48px; }
+.docs-shelf-name { margin: 0 0 8px; font: 500 13px/16px var(--font-sans); color: var(--ink-3); }
+.docs-rows { list-style: none; margin: 0; padding: 0; }
+.docs-rows a { display: flex; flex-direction: column; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.docs-rows b { display: flex; align-items: baseline; gap: 8px; font: 500 16px/24px var(--font-display); color: var(--ink); }
+.docs-rows a > span { font-size: 14px; line-height: 24px; color: var(--ink-2); transition: color 150ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .docs-rows a:hover > span { color: var(--ink); } }
+.docs-keys { margin-top: 64px; }
+.docs-firstkeys { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; }
+.docs-firstkeys li { display: flex; align-items: center; gap: 16px; min-height: 56px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 24px; color: var(--ink-2); }
+.docs-firstkeys .chord { flex: none; min-width: 80px; }
+/* "Every shortcut" sits on the heading's line, at the right edge of the keys. */
+.docs-keys-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+.docs-keys-head .docs-shelf-name { margin: 0; }
+.docs-allkeys { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; line-height: 16px; color: var(--ink-2); transition: color 150ms var(--ease-out); }
+.docs-allkeys svg { flex: none; width: 5px; height: 8px; }
+@media (hover: hover) and (pointer: fine) { .docs-allkeys:hover { color: var(--ink); } }
+
+/* ---- narrower --------------------------------------------------------------------- */
+.docs-mbar { display: none; }
+@media (max-width: 1180px) {
+  .docs.has-toc { grid-template-columns: var(--side) minmax(0, 1fr); }
+  .docs-toc { display: none; }
+  .docs-shelves { grid-template-columns: 1fr; }
+  .docs-firstkeys { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .docs, .docs.has-toc { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 64px; }
+  .docs-side { display: none; }
+  /* The pages, folded, in a bar that stays under the site's own. */
+  .docs-mbar {
+    position: sticky; top: 64px; z-index: 5; display: flex; align-items: flex-start; gap: 8px;
+    margin: 0 calc(-1 * var(--gutter)) 32px; padding: 8px var(--gutter);
+    background: var(--nav); backdrop-filter: saturate(1.8) blur(20px); -webkit-backdrop-filter: saturate(1.8) blur(20px);
+    border-bottom: 1px solid var(--line);
+  }
+  .docs-menu { flex: 1; min-width: 0; }
+  .docs-menu summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 16px; min-height: 40px;
+    font-size: 15px; line-height: 24px; font-weight: 500; color: var(--ink);
+  }
+  .docs-menu summary::-webkit-details-marker { display: none; }
+  .docs-menu summary > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .docs-mbar-group { color: var(--ink-3); font-weight: 400; }
+  .docs-menu[open] nav { max-height: calc(100vh - 160px); overflow-y: auto; padding: 8px 0 16px 32px; }
+  .docs-menu .docs-link { min-height: 40px; }
+  .docs-title { font-size: 32px; line-height: 40px; }
+  .docs-title.big { font-size: 40px; line-height: 48px; }
+  .docs-tourcard { min-height: 256px; padding: 24px; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 16px; }
+  .sc-topic h2 { scroll-margin-top: 136px; }
+  .docs-prose :is(h2, h3) { scroll-margin-top: 136px; }
+  /* No ⌘K on a phone. */
+  .docs-bigfind .docs-find-keys { display: none; }
+}
+@media (max-width: 640px) {
+  .docs-firstkeys { grid-template-columns: 1fr; }
+  .docs-pager { grid-template-columns: 1fr; gap: 16px; }
+  .docs-pager .next { grid-column: 1; align-items: flex-start; text-align: left; }
+  .docs-prose > p:first-child { font-size: 17px; line-height: 28px; }
+  .docs-cover { height: 256px; margin-top: 32px; }
+  .docs-cover > .win, .docs-cover-settings { left: 24px; top: 24px; }
+  .docs-cover > .win.at-right { right: 24px; }
+  .docs-cover > .win.at-bottom { top: auto; bottom: 24px; }
+  .docs-cover-icon { left: 24px; }
+  .docs-cover-note { left: 24px; right: 24px; width: auto; }
+}

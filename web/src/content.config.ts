@@ -87,7 +87,51 @@ const legal = defineCollection({
   }),
 });
 
-export const collections = { releases, legal };
+// ==========================================================================
+// The docs, in src/content/docs/: one page each, at /docs/<filename>.
+//
+// The manual is Markdown, like the legal pages, because it is prose that
+// grows a page at a time and is read as Markdown too (/docs/<page>.md, and
+// llms-full.txt). The shortcuts are not written here: they are SHORTCUTS in
+// data/site.ts, which the page with `insert: shortcuts` renders, so the
+// keyboard, the list and the Markdown cannot disagree.
+//
+// In the prose, a key or chord in backticks (`⇧⌘M`) is drawn as key caps and
+// a trailing "(beta)" as the Beta label (astro.config.mjs, rehypeDocs).
+// HOUSE RULE: no em dashes anywhere in copy.
+// ==========================================================================
+export const DOC_GROUPS = ['Get started', 'Sessions', 'The window', 'Reference'] as const;
+const docs = defineCollection({
+  loader: glob({
+    pattern: '*.md',
+    base: './src/content/docs',
+    generateId: ({ entry }) => entry.replace(/\.md$/, ''),
+  }),
+  schema: z.object({
+    /** The <h1>, the nav's name for it, and the <title>. */
+    title: z.string().min(1),
+    /** The grey line under the heading, and the meta description. */
+    description: z.string().min(1),
+    group: z.enum(DOC_GROUPS),
+    /** Order inside its group. */
+    order: z.number(),
+    /** Only in the beta (BETA in data/site.ts). */
+    beta: z.literal(true).optional(),
+    /** The part of /learn that shows it as a film (its id there). */
+    tour: z.string().optional(),
+    /** A feature page of its own (/layouts, /mark-up). */
+    page: z.tuple([z.string(), z.string()]).optional(),
+    /** A piece drawn from data rather than written: `install` (the steps,
+     *  as /download has them) before the prose, `shortcuts` (the keyboard
+     *  and every shortcut) after it. */
+    insert: z.enum(['install', 'shortcuts']).optional(),
+    /** The picture at its head (components/docs/Cover.astro): a part of the
+     *  app on a photo, or a flow. None for a page with nothing to show. */
+    cover: z.enum(['icon', 'settings', 'sidebar', 'attention', 'branches', 'split', 'reminder', 'windows', 'review', 'browser', 'markup', 'together', 'roots']).optional(),
+  }),
+});
+
+export const collections = { releases, legal, docs };
 
 /**
  * The releases everyone is offered: every one but a beta. A note named like

@@ -1,0 +1,13 @@
+---
+title: More than one window
+description: Sessions move between them, still running
+group: The window
+order: 2
+cover: windows
+---
+
+Window ▸ New Window `⇧⌘N` opens another window with a sidebar of its own. Drag a session onto another window’s sidebar to move it there, or out of the window to give it one of its own. It keeps running as it is, agent and all.
+
+A session’s menu has Move to New Window and Move to Window, and Window ▸ Merge All Windows puts everything back in one.
+
+Closing a window closes its sessions, and asks first if something is still running in them. New Worktree Session is `⌥⇧⌘N`, since `⇧⌘N` opens a window.

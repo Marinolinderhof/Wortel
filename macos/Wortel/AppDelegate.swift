@@ -2016,7 +2016,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// ⌘/: the shortcut list, on the site because that is the one copy that
     /// is kept.
     @objc func showKeyboardShortcuts(_ sender: Any?) {
-        NSWorkspace.shared.open(URL(string: "https://wortel.sh/docs#shortcuts")!)
+        NSWorkspace.shared.open(URL(string: "https://wortel.sh/docs/shortcuts")!)
     }
 
     /// A new mail to us, with the three facts every report needs already in

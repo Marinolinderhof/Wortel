@@ -3674,6 +3674,17 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   the page reads top to bottom). Not done: a sticky index (no pinned
   anything, 2026-10-08), taking keys from the browser on the keyboard (a key
   pressed only lights its cap).
+- **2026-11-30. The docs are a page a subject, in Markdown, and ⌘K finds
+  anything on the site.** `/docs` was one long page drawn from
+  `DOCS_SECTIONS` in `site.ts`. It is now a front page (search, the tour,
+  every page by its group, the first keys to know) and fourteen pages in
+  `src/content/docs`, each with a cover of the real window where one helps,
+  a link back to its part of `/learn`, Copy as Markdown and Edit on GitHub.
+  Every shortcut is `/docs/shortcuts`, listed in full and filtered as you
+  type; the app's ⌘/ opens it. ⌘K is in every page's nav and searches every
+  page, docs section and shortcut (`/search.json`). Each docs page is also
+  Markdown at its address plus `.md`, in the sitemap and in the `llms`
+  files. A cover drops the sidebar where the subject is not the sidebar.
 
 ## Contributing
 

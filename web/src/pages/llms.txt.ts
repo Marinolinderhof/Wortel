@@ -2,20 +2,19 @@
 // read in one fetch to decide what else to pull. It is deliberately NOT the
 // whole site; /llms-full.txt is. Both render from src/data/site.ts.
 import type { APIRoute } from 'astro';
-import { SITE, SECTIONS, FAQ, DOCS_SECTIONS, FEATURE_PAGES, LEARN, DOWNLOAD_IS_DMG, HOME, betaNote as beta } from '../data/site';
+import { SITE, SECTIONS, FAQ, SHORTCUTS, FEATURE_PAGES, LEARN, DOWNLOAD_IS_DMG, HOME, betaNote as beta } from '../data/site';
+import { allDocs, docPath } from '../data/docs';
 
-export const GET: APIRoute = () => {
+export const GET: APIRoute = async () => {
   const abs = (p: string) => new URL(p, SITE.url).href;
 
   // Counted rather than written down. A number in prose that has to be edited
   // when a table changes is a number that ends up wrong, and this file exists
   // to be quoted verbatim.
-  const rows = (id: string) =>
-    DOCS_SECTIONS.find((s) => s.id === id)
-      ?.blocks.flatMap((b) => ('table' in b ? b.table.rows : [])) ?? [];
-  const rowsIn = (id: string) => rows(id).length;
+  const docs = await allDocs();
+  const cli = docs.find((d) => d.id === 'cli')?.body ?? '';
   // A subcommand with two rows (`wortel new`, `wortel split`) is one subcommand.
-  const subcommands = new Set(rows('command').map(([c]) => c.split(' ')[1])).size;
+  const subcommands = new Set(Array.from(cli.matchAll(/^\| `wortel (\w+)/gm), (m) => m[1])).size;
 
   const body = `# ${SITE.name}
 
@@ -60,8 +59,8 @@ ${SECTIONS.map((s) => `- [${s.title}](${abs('/#' + s.id)})${beta(s)}${s.lead ? `
 
 ## Reference
 
-- [Commands, shortcuts and behaviour](${abs('/docs')}): the reference page, and the better answer for anything specific. It holds all ${subcommands} \`wortel\` subcommands, all ${rowsIn('shortcuts')} keyboard shortcuts, exactly which signals the agent detection uses and what it falls back to, what opening a session on a branch does to that branch, and how the keeper process and the inspector work underneath. The landing page summarises these; this page states them.
-${DOCS_SECTIONS.map((s) => `  - [${s.title}](${abs('/docs#' + s.id)})${beta(s)}${s.lead ? `: ${s.lead}` : ''}`).join('\n')}
+- [Documentation](${abs('/docs')}): the manual, a page a subject, and the better answer for anything specific. It holds all ${subcommands} \`wortel\` subcommands, all ${SHORTCUTS.length} keyboard shortcuts, exactly which signals the agent detection uses and what it falls back to, what opening a session on a branch does to that branch, and how the keeper process works underneath. Every page is also Markdown at the same address with \`.md\` added.
+${docs.map((d) => `  - [${d.data.title}](${abs(docPath(d))})${beta(d.data)}: ${d.data.description}`).join('\n')}
 
 ## Comparisons
 

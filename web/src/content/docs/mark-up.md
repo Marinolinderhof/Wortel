@@ -1,0 +1,34 @@
+---
+title: Mark-up
+description: Point at it, say it, paste it
+group: The window
+order: 5
+cover: markup
+beta: true
+tour: mark-up
+page: [Everything mark-up does, /mark-up]
+---
+
+Mark Up is a button in a preview’s header, View ▸ Mark Up, and `⇧⌘M`. It works over a page in a browser tab, a file’s source, its diff, rendered Markdown, an image and a PDF, in a tab or a preview window. Not over a font or anything else Quick Look shows.
+
+## Marking
+
+A click picks an element of a page or a line of a PDF, and a drag draws around anything, with a box, a pen, an arrow or a highlighter. Each mark gets a colour and a number.
+
+## The note
+
+A bar at the bottom of the preview holds your note, with each mark in it as a chip, so the sentence is written around them. Return copies the note as plain text and turns mark-up off:
+
+- the sentence,
+- the path of a picture of each mark,
+- the page or file it was about,
+- a picture of the whole with every mark on it,
+- and a file of details.
+
+Paste it to an agent, in this session or another. Nothing is typed into a terminal and nothing is sent.
+
+## Stopping, and what is kept
+
+Esc stops and keeps the note, and deleting a chip removes its mark. The note is dropped when you take the preview elsewhere: another address, a reload, a file switched between Diff, Source and Rendered, a closed tab.
+
+A reload the page makes by itself, like a dev server’s after an agent saves a file, waits until you copy or press Esc, and Reload in the tab’s header shows a dot while it does. The pictures stay on your Mac, in Wortel’s cache folder, and are removed after seven days.

@@ -3,13 +3,22 @@
 // in data-to (`[data-port]`), in the flow's own pixels, and drawn again
 // whenever the flow changes size. A wire leaves a port downwards, turns on a
 // rounded corner, and comes into the other from above, or, when that port
-// says `--side: left` (a stack on a phone), from the left. A `.packet` with
+// says `--side: left` (a stack on a phone), from the left. A port that says
+// `--side: fan` is reached sideways all the way: the wire leaves to the
+// right, turns down or up halfway, and comes in from the left (one node
+// fanning out to a column of others beside it). A `.packet` with
 // data-on="<to>" travels the wire that ends there.
 const R = 8;
 
 /** A wire from a to b, with rounded corners. */
 function route(a: { x: number; y: number }, b: { x: number; y: number }, side: string) {
   const f = (n: number) => Math.round(n * 2) / 2;
+  if (side === 'fan') {
+    if (Math.abs(b.y - a.y) < 1) return `M${f(a.x)} ${f(a.y)} H${f(b.x)}`;
+    const m = (a.x + b.x) / 2, dir = Math.sign(b.y - a.y);
+    const r = Math.min(R, Math.abs(b.y - a.y) / 2, (b.x - a.x) / 2);
+    return `M${f(a.x)} ${f(a.y)} H${f(m - r)} Q${f(m)} ${f(a.y)} ${f(m)} ${f(a.y + dir * r)} V${f(b.y - dir * r)} Q${f(m)} ${f(b.y)} ${f(m + r)} ${f(b.y)} H${f(b.x)}`;
+  }
   if (side === 'left') {
     const r = Math.min(R, Math.abs(b.x - a.x), Math.abs(b.y - a.y));
     return `M${f(a.x)} ${f(a.y)} V${f(b.y - r)} Q${f(a.x)} ${f(b.y)} ${f(a.x + r)} ${f(b.y)} H${f(b.x)}`;

@@ -1,0 +1,122 @@
+---
+// A page of the docs: one file in src/content/docs. Its name and the grey
+// half under it, where it can be seen as a film (/learn) and where its
+// feature has a page of its own, then the page, then the one before and
+// after it. A page that inserts something drawn from data (content.config.ts,
+// `insert`) gets it here: the install steps before the prose, the keyboard
+// and every shortcut after it.
+import { render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import Shell from '../../components/docs/Shell.astro';
+import Keyboard from '../../components/docs/Keyboard.astro';
+import ShortcutList from '../../components/docs/ShortcutList.astro';
+import Beta from '../../components/Beta.astro';
+import Cover from '../../components/docs/Cover.astro';
+import { allDocs, docPath, summary, tourOf, topicId, type Doc } from '../../data/docs';
+import { SITE, SHORTCUT_TOPICS, INSTALL_STEPS } from '../../data/site';
+
+export async function getStaticPaths() {
+  const docs = await allDocs();
+  return docs.map((doc, i) => ({ params: { slug: doc.id }, props: { doc, prev: docs[i - 1], next: docs[i + 1] } }));
+}
+interface Props { doc: Doc; prev?: Doc; next?: Doc }
+const { doc, prev, next } = Astro.props;
+const docs = await allDocs();
+const { Content, headings } = await render(doc);
+const d = doc.data;
+const tour = tourOf(doc);
+const toc = d.insert === 'shortcuts'
+  ? [...headings, ...SHORTCUT_TOPICS.map((t) => ({ depth: 2, slug: topicId(t), text: t }))]
+  : headings;
+const abs = (p: string) => new URL(p, SITE.url).href;
+const path = docPath(doc);
+const schema = [{
+  '@type': 'TechArticle', '@id': abs(`${path}#article`), url: abs(path), headline: d.title,
+  description: summary(doc), isPartOf: { '@id': abs('/#website') }, about: { '@id': abs('/#app') }, inLanguage: 'en',
+}, {
+  '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Docs', item: abs('/docs') },
+    { '@type': 'ListItem', position: 2, name: d.title, item: abs(path) },
+  ],
+}];
+---
+<Layout title={`${d.title}: Wortel docs`} description={summary(doc)} path={path} schema={schema} ogImage="/og/docs.png" markdown={`${path}.md`} bare>
+  <Shell docs={docs} current={doc.id} toc={toc}>
+    <article class="docs-article">
+      <header class="docs-head">
+        <p class="docs-crumb"><span>{d.group}</span>{d.beta && <Beta />}</p>
+        <h1 class="docs-title">{d.title}<span class="tone">{d.description.replace(/\.$/, '')}</span></h1>
+        <!-- Where else to read it, at the left; what to do with the page, at the right. -->
+        <div class="docs-actions">
+          {(tour || d.page) && (
+            <p class="docs-acts">
+              {tour && (
+                <a class="docs-act is-tour" href={tour.href}>
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.9v8.2a.6.6 0 0 0 .9.5l6.4-4.1a.6.6 0 0 0 0-1L3.9 1.4a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>
+                  Watch it in the tour
+                </a>
+              )}
+              {d.page && (
+                <a class="docs-act" href={d.page[1]}>
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="2" width="9" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M1.5 4.5h9" stroke="currentColor" stroke-width="1.2"/></svg>
+                  {d.page[0]}
+                </a>
+              )}
+            </p>
+          )}
+          <p class="docs-acts is-end">
+            <button type="button" class="docs-act" data-copy-md={`${path}.md`}>
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8.5 1.5h-5a2 2 0 0 0-2 2v5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+              <span data-copy-label>Copy as Markdown</span>
+            </button>
+            <a class="docs-act" href={`${SITE.repo}/blob/main/web/src/content/docs/${doc.id}.md`}>
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M8.2 1.8a1.2 1.2 0 0 1 1.7 0l.3.3a1.2 1.2 0 0 1 0 1.7L4.3 9.7l-2.6.6.6-2.6z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+              Edit on GitHub
+            </a>
+          </p>
+        </div>
+      </header>
+
+      {d.cover && <Cover name={d.cover} />}
+
+      {d.insert === 'install' && (
+        <ol class="docs-steps">
+          {INSTALL_STEPS.map(([step, text], i) => (
+            <li><span class="docs-step-n">{i + 1}</span><b>{step}</b><span>{text}</span></li>
+          ))}
+        </ol>
+      )}
+
+      <div class="prose docs-prose"><Content /></div>
+
+      {d.insert === 'shortcuts' && (
+        <div class="docs-shortcuts">
+          <Keyboard />
+          <ShortcutList />
+        </div>
+      )}
+
+      <footer class="docs-foot">
+        <nav class="docs-pager" aria-label="Previous and next">
+          {prev ? <a class="prev" href={docPath(prev)}><span>Previous</span><b>{prev.data.title}</b></a> : <span />}
+          {next && <a class="next" href={docPath(next)}><span>Next</span><b>{next.data.title}</b></a>}
+        </nav>
+      </footer>
+    </article>
+  </Shell>
+</Layout>
+
+<script>
+  // Copy the page as Markdown, for pasting to an agent: the same text as
+  // the page's .md address.
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-copy-md]')) {
+    const label = b.querySelector<HTMLElement>('[data-copy-label]')!;
+    const was = label.textContent;
+    b.addEventListener('click', async () => {
+      const md = await fetch(b.dataset.copyMd!).then((r) => r.text());
+      await navigator.clipboard.writeText(md);
+      label.textContent = 'Copied';
+      setTimeout(() => (label.textContent = was), 1600);
+    });
+  }
+</script>

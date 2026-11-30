@@ -1,0 +1,54 @@
+---
+// Every shortcut, by what it is for (SHORTCUTS in data/site.ts), with a field
+// that narrows the list as you type: words from what it does, or the keys
+// themselves (⌘D, or "cmd d"). The keyboard above it lights the same list by
+// the modifiers held.
+import Beta from '../Beta.astro';
+import { SHORTCUTS, SHORTCUT_TOPICS, chord } from '../../data/site';
+import { topicId } from '../../data/docs';
+const caps = (keys: string) => {
+  const { mods, key } = chord(keys);
+  return [...Array.from(mods), key === 'Return' ? '↩' : key === 'Tab' ? '⇥' : key];
+};
+/** What the filter matches a row on: its words, its keys, and their names. */
+const NAMES: Record<string, string> = { '⌘': 'cmd command', '⇧': 'shift', '⌥': 'opt option alt', '⌃': 'ctrl control' };
+const terms = (s: (typeof SHORTCUTS)[number]) =>
+  [s.does, s.where ?? '', s.topic, s.keys, ...Array.from(chord(s.keys).mods).map((m) => NAMES[m]), chord(s.keys).key].join(' ').toLowerCase();
+---
+<div class="sc" data-shortcuts>
+  <label class="sc-filter">
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m9.5 9.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <input type="search" placeholder={`Filter ${SHORTCUTS.length} shortcuts: “split”, “⇧⌘”, “cmd d”`} autocomplete="off" spellcheck="false" data-sc-filter aria-label="Filter shortcuts" />
+  </label>
+  {SHORTCUT_TOPICS.map((t) => (
+    <section class="sc-topic" data-sc-topic>
+      <h2 id={topicId(t)}>{t}</h2>
+      <ul class="sc-rows">
+        {SHORTCUTS.filter((s) => s.topic === t).map((s) => (
+          <li data-terms={terms(s)}>
+            <span class="sc-what">{s.does}{s.where && <span class="sc-where">{s.where}</span>}{s.beta && <Beta />}</span>
+            <span class="chord">{caps(s.keys).map((g) => <kbd class:list={{ word: g.length > 1 }}>{g}</kbd>)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <p class="sc-none" data-sc-none hidden>No shortcut matches that.</p>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-shortcuts]');
+  if (root) {
+    const field = root.querySelector<HTMLInputElement>('[data-sc-filter]')!;
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('li[data-terms]'));
+    const topics = Array.from(root.querySelectorAll<HTMLElement>('[data-sc-topic]'));
+    const none = root.querySelector<HTMLElement>('[data-sc-none]')!;
+    // Typed keys count as themselves: "⇧⌘" finds every row with both held.
+    field.addEventListener('input', () => {
+      const words = field.value.toLowerCase().split(/\s+/).filter(Boolean);
+      rows.forEach((r) => (r.hidden = !words.every((w) => r.dataset.terms!.includes(w))));
+      topics.forEach((t) => (t.hidden = !t.querySelector('li:not([hidden])')));
+      none.hidden = topics.some((t) => !t.hidden);
+    });
+  }
+</script>

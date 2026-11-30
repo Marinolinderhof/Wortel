@@ -385,13 +385,13 @@ export const HOME = {
     title: 'A terminal first',
     tone: 'An agent is one more command',
     body: 'Every session is a real shell on Ghostty’s engine. Type `claude`, `codex` or `pi` and the agent runs in it. Name yours once in Settings and `⌘N` opens every new session with it already running.',
-    link: ['How new sessions start', '/docs#new-sessions'],
+    link: ['How new sessions start', '/docs/agents'],
   },
   agents: {
     title: 'Know which one needs you',
     tone: 'The agent says so, Wortel shows it',
     body: 'Claude Code, Codex, Pi, opencode and others report when they are working, waiting on you, done or failed. A dot in the sidebar, a notification for a session out of sight, and `⌥⇧⌘↓` takes you there.',
-    link: ['How the agents report', '/docs#agent-detection'],
+    link: ['How the agents report', '/docs/attention'],
   },
   // This entry, the section that reads it (components/home/Review.astro) and
   // its line in pages/index.astro go together. The keys it names are the
@@ -400,7 +400,7 @@ export const HOME = {
     title: 'See what it did',
     tone: 'The diff, the commits, the files',
     body: 'When an agent says it is done, its work is one key away. `⇧⌘C` opens Changes beside the terminal, `⇧⌘H` the commits with their graph and `⇧⌘F` the project as a tree. Pick a file and it opens in a preview tab: its source, its diff or rendered Markdown.',
-    link: ['The keys for each', '/docs#shortcuts'],
+    link: ['The keys for each', '/docs/shortcuts'],
     beta: true,
   },
   window: {
@@ -519,7 +519,7 @@ export const MARKUP_PAGE: FeaturePage = {
   heading: 'Mark up what you see',
   tone: 'Then paste it to an agent',
   lead: 'Mark Up `⇧⌘M` draws on what a preview shows: a page, a file, its diff, an image. You write one sentence around the marks, and Return copies it as text any agent can read.',
-  docs: ['Mark-up in the docs', '/docs#mark-up'],
+  docs: ['Mark-up in the docs', '/docs/mark-up'],
   beta: true,
   parts: [
     {
@@ -527,7 +527,7 @@ export const MARKUP_PAGE: FeaturePage = {
       title: 'On whatever is in front',
       tone: 'A page, a file, its diff, an image',
       body: 'Mark Up is a button in every preview’s header. It works over a page in a browser tab, a file’s source, its diff, rendered Markdown, an image and a PDF, in a tab or in a preview window. Not over a font, or anything else Quick Look shows.',
-      link: ['The browser tab', '/docs#browser'],
+      link: ['The browser tab', '/docs/browser'],
     },
     {
       id: 'marks',
@@ -540,7 +540,7 @@ export const MARKUP_PAGE: FeaturePage = {
       title: 'Write around the marks',
       tone: 'Return copies it as plain text',
       body: 'A bar at the bottom of the preview holds your note, with each mark in it as a chip. Return copies it and turns mark-up off. Paste it to the agent in this session or another. Nothing is typed into a terminal and nothing is sent.',
-      link: ['Exactly what is copied', '/docs#mark-up'],
+      link: ['Exactly what is copied', '/docs/mark-up'],
       code: { label: 'On the clipboard', text: MARKUP_COPIED },
     },
   ],
@@ -590,7 +590,7 @@ export const LAYOUTS_PAGE: FeaturePage = {
   heading: 'Arrange it as you go',
   tone: 'Splits, tabs, zoom and windows',
   lead: 'Everything beside the sidebar is made of splits. `⌘D` splits where you are and `⇧⌘D` splits it down, a dragged tab makes a split where you let it go, and `⇧⌘↩` gives one the whole window.',
-  docs: ['Splits in the docs', '/docs#splits'],
+  docs: ['Splits in the docs', '/docs/splits'],
   beta: true,
   parts: [
     {
@@ -598,7 +598,7 @@ export const LAYOUTS_PAGE: FeaturePage = {
       title: 'Every split has its own tabs',
       tone: 'A terminal, a browser, a file, your changes',
       body: 'A split holds a row of tabs, and a tab is a terminal, a browser, a file or one of the git panes: Changes, History, Files. So the diff can sit beside the agent that made it, with the plan in front of its terminal. A split is there while it holds a tab, and gone when its last one closes.',
-      link: ['Splits and tabs', '/docs#splits'],
+      link: ['Splits and tabs', '/docs/splits'],
       facts: [
         ['A new tab asks', 'The + in a split’s row, or `⌥⌘T`, opens an empty tab that lists what it can become. Click one, or press its first letter.'],
         ['Or skip the list', '`⌘T` is a terminal, `⇧⌘B` a browser, `⇧⌘C` Changes, `⇧⌘H` History and `⇧⌘F` Files.'],
@@ -610,7 +610,7 @@ export const LAYOUTS_PAGE: FeaturePage = {
       title: 'More than one window',
       tone: 'Each with a sidebar of its own',
       body: 'Window ▸ New Window `⇧⌘N` opens another window with its own sidebar. Drag a session onto another window’s sidebar to move it there, or out of the window to give it one of its own. It keeps running as it is, agent and all.',
-      link: ['More than one window', '/docs#windows'],
+      link: ['More than one window', '/docs/windows'],
       facts: [
         ['From a session’s menu', 'Move to New Window and Move to Window do the same without a drag.'],
         ['Back to one', 'Window ▸ Merge All Windows puts every session back in one window.'],
@@ -730,7 +730,7 @@ export const LEARN = {
       title: 'Start an agent',
       tone: 'It is one more command',
       body: 'A session is a real shell on Ghostty’s engine, and an agent is whatever you type in it. Tell Settings which one is yours, and every new session opens with it running.',
-      link: ['How new sessions start', '/docs#new-sessions'],
+      link: ['How new sessions start', '/docs/agents'],
       steps: [
         { name: 'A shell', keys: ['⌘N'], text: 'A new session is a shell, with a row of its own in the sidebar.' },
         { name: 'An agent', keys: ['`claude`'], text: 'Type your agent’s command, `claude`, `codex` or `pi`, and it runs right there.' },
@@ -743,7 +743,7 @@ export const LEARN = {
       title: 'Give each agent a branch',
       tone: 'One repository, no collisions',
       body: 'Two agents in one checkout edit the same files. A worktree session checks a branch out in a folder of its own that shares the repository’s history, so each agent has its own files, and it costs a folder rather than a clone.',
-      link: ['What a worktree session does', '/docs#worktree-behaviour'],
+      link: ['What a worktree session does', '/docs/worktrees'],
       steps: [
         { name: 'A worktree session', keys: ['⌥⇧⌘N'], text: 'New Worktree Session asks for a branch. A new one forks from the default branch, not from where you are.' },
         { name: 'Or from a command', keys: ['`wortel new --branch refund-webhook`'], text: 'The same from a terminal, so an agent can start one too.' },
@@ -755,7 +755,7 @@ export const LEARN = {
       title: 'Read the sidebar',
       tone: 'Colour only when something happened',
       body: 'Every session is a row, named for its work. The only colour in the sidebar is what an agent reported about itself: working, needs you, done. Point at a signal to see where it shows up.',
-      link: ['How the agents report', '/docs#agent-detection'],
+      link: ['How the agents report', '/docs/attention'],
     },
     {
       id: 'needs-you',
@@ -774,7 +774,7 @@ export const LEARN = {
       title: 'See what it did',
       tone: 'The diff, the commits, the files',
       body: 'When the dot says done, the work is one key away, in a split beside the terminal: the diff, the commits with their graph, and the project as a tree.',
-      link: ['The keys for each', '/docs#shortcuts'],
+      link: ['The keys for each', '/docs/shortcuts'],
       beta: true,
       steps: [
         { name: 'Changes', keys: ['⇧⌘C'], text: 'The working tree file by file, each with its diff, and a place to write the commit.' },
@@ -815,7 +815,7 @@ export const LEARN = {
       title: 'Let them work together',
       tone: 'The wortel command, in every session',
       body: 'Every session has `wortel` on its `PATH`. One agent can hand another a task, wait for it and read what it said. A hook or a script can open a file, a split or a session the same way.',
-      link: ['Every command', '/docs#command'],
+      link: ['Every command', '/docs/cli'],
       steps: [
         { name: 'Hand it a task', keys: ['`wortel send`'], text: 'Types into another session as a paste. `--enter` presses Return after it.' },
         { name: 'Wait for it', keys: ['`wortel wait`'], text: 'Waits until that session is idle, or until some text appears on its screen.' },
@@ -823,18 +823,11 @@ export const LEARN = {
       ],
     },
     {
-      id: 'keys',
-      title: 'Learn the keys as you go',
-      tone: 'Hold a modifier to see what it does',
-      body: 'Most of Wortel is a key away, and the keys follow the Mac’s own habits. Hold `⌘`, `⇧` or `⌥` on your keyboard, or press them below, and the keys that do something light up. In the app, `⌘/` lists them all.',
-      link: ['Every shortcut', '/docs#shortcuts'],
-    },
-    {
       id: 'roots',
       title: 'Quit, and it carries on',
       tone: 'Wortel is Dutch for root',
       body: 'The window is what you see. Under it, a small process holds every shell and what it printed. Quit, update or crash: the agents keep working, and the window comes back to them as they are.',
-      link: ['The parts underneath', '/docs#internals'],
+      link: ['The parts underneath', '/docs/internals'],
     },
   ] satisfies LearnPart[],
   /** The worktree diagram (components/learn/Branches.astro): one repository,
@@ -874,10 +867,6 @@ export const LEARN = {
     ],
   },
   /** The keyboard (components/learn/Keyboard.astro). */
-  keyboard: {
-    hint: 'Hold a modifier, or press one here',
-    none: 'Nothing in Wortel on these keys.',
-  },
   /** The last part's film (components/learn/Waterline.astro), drawn as a
    *  flow: the app above the surface, and under it the process that holds
    *  every shell, printing on whether the app is there or not. Each shell's
@@ -910,8 +899,9 @@ export const LEARN = {
   },
   /** Where to go after the guide: the feature pages, then the rest. */
   more: [
+    { name: 'Documentation', blurb: 'Each part of this tour on a page of its own, worth knowing exactly.', href: '/docs' },
+    { name: 'Keyboard shortcuts', blurb: 'Every one, by what it is for, on a keyboard that lights them as you hold a modifier.', href: '/docs/shortcuts' },
     ...FEATURE_PAGES.map((p) => ({ name: p.name, blurb: p.blurb, href: p.path })),
-    { name: 'Documentation', blurb: 'Every shortcut and command, and the parts worth knowing exactly.', href: '/docs' },
     { name: 'About', blurb: 'Why Wortel exists, and the six things it will not trade away.', href: '/about' },
   ],
   closing: {
@@ -1004,363 +994,161 @@ export const LEARN = {
   },
 } as const;
 
-// ---- the keys, for the keyboard on /learn ---------------------------------
-// What each key does with each set of modifiers held, from the shortcut table
-// in DOCS_SECTIONS (#shortcuts) below: change one with the other. A set is
-// written in the order macOS writes it, ⌃⌥⇧⌘. A key is named as its cap
-// says (components/learn/Keyboard.astro): a letter, a digit, a sign, or
-// Return, Tab and the four arrows. `1…9` is the nine digits, one row.
-export const KEYMAP: Record<string, [key: string, action: string, Beta?][]> = {
-  '⌘': [
-    ['N', 'New session'], ['T', 'New terminal tab where you are'], ['W', 'Close tab'],
-    ['D', 'Split right, with a new terminal', { beta: true }], ['P', 'Go to a session or a file'],
-    ['B', 'Show or hide the sidebar'], ['J', 'The terminal below, making one if there is none'],
-    ['K', 'Clear the terminal'], ['O', 'Open a folder'], ['Y', 'Find a prompt you typed to an agent'],
-    ['L', 'Browser: address field'], ['R', 'Browser: reload'], ['F', 'Find in a file or a page'], ['G', 'Next match'],
-    ['A', 'Clear the input line'],
-    ['1…9', 'Jump to a session by its place in the sidebar'],
-    ['0', 'Reset font size'], ['-', 'Smaller font'], ['=', 'Larger font'],
-    ['[', 'Focus the previous split'], [']', 'Focus the next split'],
-    [',', 'Settings'], ['/', 'List every shortcut'],
-    ['↑', 'Jump to the previous prompt'], ['↓', 'Jump to the next prompt'],
-  ],
-  '⇧⌘': [
-    ['N', 'New window'], ['P', 'Run a command'], ['D', 'Split down, with a new terminal', { beta: true }],
-    ['W', 'Close session'], ['T', 'Reopen closed tab'], ['B', 'New browser tab', { beta: true }],
-    ['C', 'Show Changes', { beta: true }], ['H', 'Show History', { beta: true }], ['F', 'Show Files', { beta: true }],
-    ['M', 'Mark up the page or file in front', { beta: true }], ['U', 'Mark session as unread'],
-    ['A', 'Select all'], ['G', 'Previous match'], ['Return', 'Zoom the split you are in, and back', { beta: true }],
-    ['[', 'Previous tab'], [']', 'Next tab'],
-  ],
-  '⌥⌘': [
-    ['N', 'New session at home'], ['P', 'Pin or unpin session'], ['R', 'Rename session'],
-    ['T', 'New tab that asks what it should be', { beta: true }], ['B', 'Changes and Files beside the terminal'],
-    ['L', 'Focus the list in Changes, History or Files'], ['U', 'Browser: a page from a file, its source and back', { beta: true }],
-    ['↑', 'Previous session'], ['↓', 'Next session'],
-  ],
-  '⌥⇧⌘': [['N', 'New worktree session'], ['↓', 'Jump to the next waiting session']],
-  '⌃⌘': [
-    ['N', 'New terminal, without the command Settings starts'], ['F', 'Full screen'],
-    ['=', 'Make the splits equal', { beta: true }], ['[', 'Back through the sessions and tabs you were on'], [']', 'Forward again'],
-    ['←', 'Move the tab to the split on the left', { beta: true }], ['→', 'Move the tab to the split on the right', { beta: true }],
-    ['↑', 'Move the tab to the split above', { beta: true }], ['↓', 'Move the tab to the split below', { beta: true }],
-  ],
-  '⌃⌥⌘': [
-    ['N', 'New terminal at home, without the command'],
-    ['←', 'Focus the split on the left', { beta: true }], ['→', 'Focus the split on the right', { beta: true }],
-    ['↑', 'Focus the split above', { beta: true }], ['↓', 'Focus the split below', { beta: true }],
-  ],
-  '⌃⇧': [['G', 'Show source control'], ['`', 'New terminal tab under the main terminal'], ['Tab', 'Previous tab']],
-  '⌃': [['`', 'The terminal below, and back'], ['Tab', 'Next tab']],
+// ---- the keys ---------------------------------------------------------------
+// Every shortcut, once. /docs/shortcuts lists them by what they are for, the
+// keyboard on that page lights them by the modifiers held (KEYMAP, below, is
+// this list regrouped), and the Markdown and search index print the same rows.
+// Change a shortcut here and nowhere else.
+//
+// `keys` is the chord as macOS writes it, ⌃⌥⇧⌘ and then the key, named as its
+// cap says (components/docs/Keyboard.astro): a letter, a digit, a sign, or
+// Return, Tab, Esc and the four arrows. `1…9` is the nine digits. `where` is a
+// shortcut that only means this somewhere (a browser tab, while marking up):
+// the keyboard leaves those out, since the same keys do something else
+// everywhere else.
+export const SHORTCUT_TOPICS = ['Sessions', 'Tabs and splits', 'Changes, History and Files', 'Browser and mark-up', 'The terminal', 'The app'] as const;
+export type ShortcutTopic = (typeof SHORTCUT_TOPICS)[number];
+export type Shortcut = Beta & { keys: string; does: string; topic: ShortcutTopic; where?: string };
+const S = (topic: ShortcutTopic, rows: [keys: string, does: string, extra?: Beta & { where?: string }][]): Shortcut[] =>
+  rows.map(([keys, does, extra]) => ({ keys, does, topic, ...extra }));
+const B = { beta: true } as const;
+export const SHORTCUTS: Shortcut[] = [
+  ...S('Sessions', [
+    ['⌘N', 'New session'],
+    ['⌥⌘N', 'New session at home'],
+    ['⌥⇧⌘N', 'New worktree session'],
+    ['⌘O', 'Open a folder'],
+    ['⌃⌘N', 'New terminal, without the command Settings starts'],
+    ['⌃⌥⌘N', 'New terminal at home, without the command'],
+    ['⌘P', 'Go to a session or a file, or bring back an archived session'],
+    ['⇧⌘P', 'Run a command'],
+    ['⌘Y', 'Find a prompt you typed to an agent'],
+    ['⌥⌘↑', 'Previous session'],
+    ['⌥⌘↓', 'Next session'],
+    ['⌘1…9', 'Jump to a session by its place in the sidebar'],
+    ['⌥⇧⌘↓', 'Jump to the next waiting session'],
+    ['⌃⌘[', 'Back through the sessions and tabs you were on'],
+    ['⌃⌘]', 'Forward again'],
+    ['⌥⌘P', 'Pin or unpin session'],
+    ['⌥⌘R', 'Rename session'],
+    ['⇧⌘U', 'Mark session as unread'],
+    ['⇧⌘W', 'Close session'],
+    ['⌘B', 'Show or hide the sidebar'],
+  ]),
+  ...S('Tabs and splits', [
+    ['⌘T', 'New terminal tab where you are'],
+    ['⌥⌘T', 'New tab that asks what it should be', B],
+    ['⌘W', 'Close tab'],
+    ['⇧⌘T', 'Reopen closed tab'],
+    ['⇧⌘]', 'Next tab'],
+    ['⇧⌘[', 'Previous tab'],
+    ['⌃Tab', 'Next tab'],
+    ['⌃⇧Tab', 'Previous tab'],
+    ['⌘D', 'Split right, with a new terminal', B],
+    ['⇧⌘D', 'Split down, with a new terminal', B],
+    ['⌘J', 'The terminal below, making one if there is none'],
+    ['⌃`', 'The terminal below, and back'],
+    ['⌃⇧`', 'New terminal tab under the main terminal'],
+    ['⌘]', 'Focus the next split'],
+    ['⌘[', 'Focus the previous split'],
+    ['⌃⌥⌘←', 'Focus the split on the left', B],
+    ['⌃⌥⌘→', 'Focus the split on the right', B],
+    ['⌃⌥⌘↑', 'Focus the split above', B],
+    ['⌃⌥⌘↓', 'Focus the split below', B],
+    ['⌃⌘←', 'Move the tab to the split on the left', B],
+    ['⌃⌘→', 'Move the tab to the split on the right', B],
+    ['⌃⌘↑', 'Move the tab to the split above', B],
+    ['⌃⌘↓', 'Move the tab to the split below', B],
+    ['⇧⌘Return', 'Zoom the split you are in, and back', B],
+    ['⌃⌘=', 'Make the splits equal', B],
+  ]),
+  ...S('Changes, History and Files', [
+    ['⌥⌘B', 'Changes and Files beside the terminal, or close them'],
+    ['⇧⌘C', 'Show Changes', B],
+    ['⇧⌘H', 'Show History', B],
+    ['⇧⌘F', 'Show Files', B],
+    ['⌃⇧G', 'Show source control'],
+    ['⌥⌘L', 'Focus the list in Changes, History or Files'],
+  ]),
+  ...S('Browser and mark-up', [
+    ['⇧⌘B', 'New browser tab', B],
+    ['⌘L', 'Browser: address field'],
+    ['⌘R', 'Browser: reload'],
+    ['⌘[', 'Back', { where: 'In a browser tab' }],
+    ['⌘]', 'Forward', { where: 'In a browser tab' }],
+    ['⌥⌘U', 'Browser: a page from a file, its source and back', B],
+    ['⌘F', 'Find in a file or a page'],
+    ['⌘G', 'Next match'],
+    ['⇧⌘G', 'Previous match'],
+    ['⇧⌘M', 'Mark up the page or file in front, and stop', B],
+    ['Return', 'Copy the note, and stop', { where: 'While marking up', beta: true }],
+    ['Esc', 'Stop, and keep the note', { where: 'While marking up', beta: true }],
+  ]),
+  ...S('The terminal', [
+    ['⌘↑', 'Jump to the previous prompt'],
+    ['⌘↓', 'Jump to the next prompt'],
+    ['⌘K', 'Clear the terminal'],
+    ['⌘A', 'Clear the input line'],
+    ['⇧⌘A', 'Select all'],
+    ['⌘=', 'Larger font'],
+    ['⌘-', 'Smaller font'],
+    ['⌘0', 'Reset font size'],
+  ]),
+  ...S('The app', [
+    ['⇧⌘N', 'New window'],
+    ['⌃⌘F', 'Full screen'],
+    ['⌘,', 'Settings'],
+    ['⌘/', 'List every shortcut'],
+  ]),
+];
+
+/** A chord split into its modifiers and its key: `⌥⇧⌘↓` is `⌥⇧⌘` and `↓`. */
+export const chord = (keys: string): { mods: string; key: string } => {
+  const m = keys.match(/^([⌃⌥⇧⌘]*)(.+)$/u)!;
+  return { mods: m[1], key: m[2] };
 };
+/** The keyboard's sets, in the order macOS writes them. */
+const SETS = ['⌘', '⇧⌘', '⌥⌘', '⌥⇧⌘', '⌃⌘', '⌃⌥⌘', '⌃⇧', '⌃'];
+/** SHORTCUTS by the modifiers held, for the keyboard: what each key does with
+ *  each set held. Shortcuts that only mean that somewhere are left out. */
+export const KEYMAP: Record<string, [key: string, action: string, Beta?][]> = Object.fromEntries(
+  SETS.map((set) => [set, SHORTCUTS.filter((s) => !s.where && chord(s.keys).mods === set).map((s): [string, string, Beta?] => [chord(s.keys).key, s.does, s.beta ? B : undefined])]),
+);
 
 // ==========================================================================
-// /docs: the reference the homepage stopped being.
-//
-// Everything here was on the landing page and made it 13 screens long. None of
-// it is cut: a shortcut table nobody can find is worse than a long homepage,
-// and these are the pages a search actually lands on ("wortel keyboard
-// shortcuts", "wortel worktree branch"). Same Section type as above, so
-// pages/docs.astro and llms-full.txt render it with the same code.
+// /docs: the manual. Its pages are Markdown, in src/content/docs (one file a
+// page, content.config.ts says how); this is only what the docs say around
+// them: the index's words and the keyboard's.
 // ==========================================================================
-export const DOCS = {
-  /** ~52 chars. */
-  title: 'Wortel reference: commands, shortcuts and behaviour',
-  description:
-    'The wortel command, every keyboard shortcut, and how sessions, worktrees and the git panel behave. Reference for the native macOS terminal built on Ghostty.',
-  heading: 'Reference',
-  lead: 'The command, the shortcuts, and the parts that are worth knowing exactly.',
-  /** For someone who came here first: the guided day. */
-  learn: ['New to Wortel? Learn it in a day', '/learn'],
+/** What ⌘K says about the pages nothing else describes in a line (data/search.ts). */
+export const SEARCH = {
+  placeholder: 'Search Wortel',
+  pages: [
+    ['About', '/about', 'Why Wortel exists, where it comes from, and the six things it will not trade away. Wortel is Dutch for root.'],
+    ['Changelog', '/updates', 'Every release, newest first, and what it changed.'],
+    ['The letter', '/letter', 'An email when Wortel ships something big, a few times a year.'],
+  ] as [string, string, string][],
 } as const;
 
-export const DOCS_SECTIONS: Section[] = [
-  {
-    id: 'command',
-    title: 'The wortel command',
-    lead:
-      'Bundled inside the app and on every session’s `PATH`, with no installer and no admin prompt. It speaks to the running app over a socket.',
-    blocks: [
-      {
-        table: {
-          head: ['Command', 'What it does'],
-          mono: 'first',
-          rows: [
-            ['wortel open <path>', 'Opens a file in a tab, an .html file as a page'],
-            ['wortel new --branch <name>', 'A session, in its own worktree'],
-            ['wortel new --branch <name> --from <ref>', 'Forks the new branch from something else'],
-            ['wortel rename <name>', 'Renames the session it was run in'],
-            ['wortel notify <text>', 'This session wants you'],
-            ['wortel mark <colour>', 'Colours the session in the sidebar'],
-            ['wortel remind <when>', 'Brings the session back to you later'],
-            ['wortel cd <dir>', 'Moves the session, and its agent, to another folder'],
-            ['wortel close', 'Closes the session when the agent is done, and its worktree with it'],
-            ['wortel split', 'A new terminal in a split beside the session’s own. The keyboard stays where it is', { beta: true }],
-            ['wortel split down -- <command>', 'The same under it, running a command: a dev server, a log', { beta: true }],
-            ['wortel list', 'The open sessions, in sidebar order'],
-            ['wortel read <session>', 'Prints the text on a session’s screen'],
-            ['wortel send <session> <text>', 'Types text into a session as a paste'],
-            ['wortel wait <session>', 'Waits until something happens in a session'],
-          ],
-        },
-      },
-      {
-        p: 'This is how Wortel avoids shipping an integration per agent. An agent that just wrote a file opens a preview of it. A hook you wrote names the session after the ticket you are on. A build that finishes raises attention.',
-      },
-      {
-        p: '`wortel new` files its session by where the command was run, not by what is selected: in the folder that covers its directory, right after the session that ran it. Closing the new session takes you back there.',
-      },
-    ],
+export const DOCS = {
+  /** ~52 chars. */
+  title: 'Wortel docs: sessions, worktrees, shortcuts and commands',
+  description:
+    'How to use Wortel, a page at a time: agents and sessions, worktrees, splits, mark-up, every keyboard shortcut and the wortel command. For the native macOS terminal.',
+  heading: 'Documentation',
+  tone: 'Everything Wortel does',
+  /** For someone who came here first: the guided tour, with films. */
+  tour: {
+    title: 'New here? Take the tour',
+    text: 'Wortel in the order you will need it, from the first agent to the ones still working after you quit. Each part plays as a film.',
+    href: '/learn',
   },
-
-  {
-    id: 'shortcuts',
-    title: 'Keyboard shortcuts',
-    blocks: [
-      {
-        table: {
-          // Action first: you arrive knowing what you want to do, not which
-          // keys do it. The shortcut is the answer, so it reads on the right.
-          head: ['Action', 'Shortcut'],
-          mono: 'last',
-          rows: [
-            ['New session', '⌘N'],
-            ['New session at home', '⌥⌘N'],
-            ['New worktree session / open folder', '⌥⇧⌘N / ⌘O'],
-            ['New window', '⇧⌘N'],
-            ['New terminal, without the command Settings starts', '⌃⌘N'],
-            ['The same, at home', '⌃⌥⌘N'],
-            ['Go to a session or a file, or bring back an archived session', '⌘P'],
-            ['Run a command', '⇧⌘P'],
-            ['Find a prompt you typed to an agent', '⌘Y'],
-            ['Pin or unpin session', '⌥⌘P'],
-            ['Mark session as unread', '⇧⌘U'],
-            ['Back / forward through the sessions and tabs you were on', '⌃⌘[ / ⌃⌘]'],
-            ['Rename session', '⌥⌘R'],
-            ['Close tab / close session', '⌘W / ⇧⌘W'],
-            ['Previous / next session', '⌥⌘↑ / ⌥⌘↓'],
-            ['Jump to session by position', '⌘1 … ⌘9'],
-            ['Jump to the next waiting session', '⌥⇧⌘↓'],
-            ['Show or hide the sidebar', '⌘B'],
-            ['Open Changes and Files beside the terminal, or close them', '⌥⌘B'],
-            ['Go to the terminal below, making one if there is none, and back', '⌘J or ⌃`'],
-            ['Show Changes / History / Files', '⇧⌘C / ⇧⌘H / ⇧⌘F', { beta: true }],
-            ['Show source control', '⌃⇧G'],
-            ['Focus the list in Changes, History or Files', '⌥⌘L'],
-            ['New tab that asks what it should be', '⌥⌘T', { beta: true }],
-            ['New terminal tab where you are', '⌘T'],
-            ['Split right, with a new terminal', '⌘D', { beta: true }],
-            ['Split down, with a new terminal', '⇧⌘D', { beta: true }],
-            ['New terminal tab under the main terminal', '⌃⇧`'],
-            ['New browser tab', '⇧⌘B', { beta: true }],
-            ['Reopen closed tab', '⇧⌘T'],
-            ['Next / previous tab', '⇧⌘] / ⇧⌘[ or ⌃Tab ⌃⇧Tab'],
-            ['Focus the next / previous split', '⌘] / ⌘['],
-            ['Focus the split to the left / right / above / below', '⌃⌥⌘ ← → ↑ ↓', { beta: true }],
-            ['Move the tab in front to the split on that side', '⌃⌘ ← → ↑ ↓', { beta: true }],
-            ['Zoom the split you are in, and show all of them again', '⇧⌘↩', { beta: true }],
-            ['Make the splits equal', '⌃⌘=', { beta: true }],
-            ['Browser: address field', '⌘L'],
-            ['Browser: reload', '⌘R'],
-            ['Browser: back / forward', '⌘[ / ⌘]'],
-            ['Browser: a page from a file, its source and back', '⌥⌘U', { beta: true }],
-            ['Find in a file or a page, next / previous match', '⌘F, ⌘G / ⇧⌘G'],
-            ['Mark up the page or file in front, and stop', '⇧⌘M', { beta: true }],
-            ['Mark-up: copy the note, and stop', 'Return', { beta: true }],
-            ['Jump to the previous / next prompt', '⌘↑ / ⌘↓'],
-            ['Clear the terminal', '⌘K'],
-            ['Increase / decrease / reset font size', '⌘+ / ⌘− / ⌘0'],
-            ['Select all (⌘A clears the input line)', '⇧⌘A'],
-            ['Full screen', '⌃⌘F'],
-            ['Settings', '⌘,'],
-            ['Open this list', '⌘/'],
-          ],
-        },
-      },
-    ],
+  /** The keyboard on /docs/shortcuts (components/docs/Keyboard.astro). */
+  keyboard: {
+    hint: 'Hold a modifier, or press one here',
+    none: 'Nothing in Wortel on these keys.',
   },
-
-  {
-    id: 'agent-detection',
-    title: 'How the agent detection works',
-    blocks: [
-      {
-        p: 'Agents report their own state through the Program Status Protocol, an open standard a program uses to tell its terminal that it is working, blocked on you, done or failed. Claude Code, Codex, Pi, opencode, crush, Qwen Code, GitHub Copilot CLI and Amp speak it. Wortel listens for the protocol and not for a list of names, so the next agent that speaks it works the day it ships.',
-      },
-      {
-        p: 'An agent that does not report shows no spinner and no turn end. Wortel used to guess those from the title and the screen, and stopped: a guess that is right most of the time is a false alarm the rest of it. A version too old to report is marked in the sidebar with the version it needs. Nothing is written into any agent’s configuration, and a notification never arrives for the session in front of you.',
-      },
-    ],
-  },
-
-  {
-    id: 'new-sessions',
-    title: 'Starting an agent in every new session',
-    blocks: [
-      {
-        p: 'In Settings `⌘,`, “New sessions start with” takes any command. Type one, like `claude` or `codex`, or pick one of the agents Wortel finds on your Mac from the menu beside it, and every new session starts with it: `⌘N`, `⌥⌘N`, `⌥⇧⌘N`, `⌘O`, a folder’s + and a folder dropped on the sidebar.',
-      },
-      {
-        p: 'Session ▸ New Terminal `⌃⌘N` opens one without it, and only exists while the field is filled. Left empty, a new session is a plain terminal. `wortel new` and the sessions brought back at launch never use it.',
-      },
-      { h: 'A folder of its own' },
-      {
-        p: 'An agent session that would start in your home folder gets a folder of its own instead, in `~/Wortel`, named for the day: `~/Wortel/2026-11-19/1`, then `2`. Files the agent makes for you are there.',
-      },
-      {
-        p: 'Claude Code asks whether to trust a folder the first time it runs in it, and never remembers the answer for your home folder, so the first one starts in `~/Wortel` itself and asks once. Every one after that is covered by that answer.',
-      },
-      {
-        p: 'When a conversation there turns to a project somewhere else, Claude offers to move the session to it, and once you agree, the same conversation carries on in that folder, with its git. Claude Code learns what it can ask Wortel for from a skill Wortel puts in `~/.claude/skills/wortel`. Edit it and Wortel leaves it alone; delete it and it stays deleted.',
-      },
-      { h: 'Memory given back' },
-      {
-        p: 'A Claude Code agent that has finished its turn, in a session that has not been on screen for an hour, is ended to give its memory back (130 to 400 MB each), and the shell stays. Select the session and the same conversation is resumed.',
-      },
-      {
-        p: 'One waiting on your answer, with something still running under it, with a prompt typed and not sent, or with Remote Control on, gets eight hours instead. A working agent and the session in front of you are never touched, and neither is an agent in your home folder, where Claude Code would ask again whether to trust it.',
-      },
-    ],
-  },
-
-  {
-    id: 'reminders',
-    title: 'Reminders',
-    blocks: [
-      {
-        p: 'Remind Me, in a session’s menu or the Session menu, brings a session back to you later: in 30 minutes, in 1 hour, in 3 hours, tomorrow at 09:00, on Monday at 09:00, or at a day and time you pick with Custom…. While it waits, the row says when on a small grey line under its name.',
-      },
-      {
-        p: 'When the time comes, the session gets the unread ring and you get a notification, or only a flash of the ring if you are already looking at it. A reminder that came due while Wortel was closed goes off when you open it. A session has one reminder, setting another replaces it, and closing the session ends it.',
-      },
-      { h: 'From a terminal' },
-      {
-        table: {
-          head: ['`wortel remind` takes', 'For example'],
-          rows: [
-            ['A duration', '`20m`, `1h`'],
-            ['A time on the clock', '`15:00`, `3pm`'],
-            ['A day', '`fri`, `friday 14:00`, `tomorrow 3pm`'],
-            ['A date', '`2026-12-03 10:00`'],
-          ],
-        },
-      },
-      {
-        p: '`wortel remind none` cancels it. A day on its own means 09:00.',
-      },
-    ],
-  },
-
-  {
-    id: 'splits',
-    title: 'Splits and tabs',
-    beta: true,
-    lead: 'Everything beside the sidebar is made of splits, and each split has a row of tabs of its own.',
-    page: ['Layouts, shown step by step', '/layouts'],
-    blocks: [
-      {
-        p: 'A session starts with one split, its terminal, and Wortel opens two more where they have always been: `⌥⌘B` opens Changes and Files in a split at the right edge and closes them again, and `⌘J` takes you to a terminal under the main one, making it if there is none. So there is no layout to build before the window is useful.',
-      },
-      {
-        p: '`⌘D` splits the split you are in to the right and `⇧⌘D` splits it down, each with a new terminal. The two buttons at the end of a split’s row split it the same two ways, with an empty tab that asks what goes there. A tab let go on the edge of a split makes a split there, and let go on its middle moves into it. A split is there while it holds a tab and gone when its last one closes.',
-      },
-      { h: 'A new tab' },
-      {
-        p: 'The + in a split’s row, or `⌥⌘T`, opens an empty tab that lists what it can become: Terminal, Browser, Changes, History or Files. Click one, or press its first letter. Each has a key that skips the list: `⌘T`, `⇧⌘B`, `⇧⌘C`, `⇧⌘H` and `⇧⌘F`.',
-      },
-      { h: 'Moving around' },
-      {
-        p: '`⌘]` and `⌘[` walk the splits in reading order. ⌃⌥⌘ and an arrow goes to the split on that side, and ⌃⌘ and an arrow moves the tab in front there. The line between two splits drags, and `⌃⌘=` makes them equal.',
-      },
-      {
-        p: 'Nothing is hidden with its tabs kept. To have the whole window for one split, zoom it with `⇧⌘↩`, and press that again for the rest. When the splits have got away from you, View ▸ Reset Layout puts every tab back where a session starts with it, and closes nothing.',
-      },
-    ],
-  },
-
-  {
-    id: 'windows',
-    title: 'More than one window',
-    blocks: [
-      {
-        p: 'Window ▸ New Window `⇧⌘N` opens another window with a sidebar of its own. Drag a session onto another window’s sidebar to move it there, or out of the window to give it one of its own. It keeps running as it is, agent and all. A session’s menu has Move to New Window and Move to Window, and Window ▸ Merge All Windows puts everything back in one.',
-      },
-      {
-        p: 'Closing a window closes its sessions, and asks first if something is still running in them. New Worktree Session is `⌥⇧⌘N`, since `⇧⌘N` opens a window.',
-      },
-    ],
-  },
-
-  {
-    id: 'browser',
-    title: 'The browser tab',
-    // The tab itself is in 2026.48.1, on ⇧⌘L. What this section says (⇧⌘B,
-    // find in a page, an .html file as a page, downloads) is the beta's.
-    beta: true,
-    blocks: [
-      {
-        p: '`⇧⌘B` opens a browser tab in the split beside your work, for the site an agent is building. `⌘L`, `⌘R` and `⌘F` reach the browser in front from anywhere, the terminal included: change something, `⌘R`, look.',
-      },
-      {
-        p: 'An `.html` file opens as the page it makes, from `wortel open report.html` or a ⌘-click on its path, and the page loads again when the file changes on disk. `⌥⌘U` shows its source in the same tab, and back.',
-      },
-      {
-        p: 'A download is saved to `~/Downloads` and never replaces a file. Nothing downloaded is opened. A button in the tab’s header lists what was saved.',
-      },
-    ],
-  },
-
-  {
-    id: 'mark-up',
-    title: 'Marking up a preview',
-    beta: true,
-    lead: 'Point at what a preview shows and say something about it, for an agent to read.',
-    page: ['Mark-up, shown step by step', '/mark-up'],
-    blocks: [
-      {
-        p: 'Mark Up is a button in a preview’s header, View ▸ Mark Up, and `⇧⌘M`. It works over a page in a browser tab, a file’s source, its diff, rendered Markdown, an image and a PDF, in a tab or a preview window. Not over a font or anything else Quick Look shows. A click picks an element of a page or a line of a PDF, and a drag draws around anything, with a box, a pen, an arrow or a highlighter. Each mark gets a colour and a number.',
-      },
-      {
-        p: 'A bar at the bottom of the preview holds your note, with each mark in it as a chip, so the sentence is written around them. Return copies the note as plain text and turns mark-up off: the sentence, the path of a picture of each mark, the page or file it was about, a picture of the whole with every mark on it, and a file of details. Paste it to an agent, in this session or another. Nothing is typed into a terminal and nothing is sent.',
-      },
-      {
-        p: 'Esc stops and keeps the note, and deleting a chip removes its mark. The note is dropped when you take the preview elsewhere: another address, a reload, a file switched between Diff, Source and Rendered, a closed tab. A reload the page makes by itself, like a dev server’s after an agent saves a file, waits until you copy or press Esc, and Reload in the tab’s header shows a dot while it does. The pictures stay on your Mac, in Wortel’s cache folder, and are removed after seven days.',
-      },
-    ],
-  },
-
-  {
-    id: 'worktree-behaviour',
-    title: 'What a worktree session does',
-    blocks: [
-      {
-        p: 'The session takes the branch’s name, and a branch that already has a worktree opens the one it has instead of failing.',
-      },
-      {
-        p: 'Its row carries a small branch mark, because the name alone cannot tell you: a session named for its branch otherwise reads as an ordinary shell that happens to be called the same thing, and which one you are looking at decided where your last commit went.',
-      },
-      {
-        p: 'A new branch forks from the repository’s default branch, not from wherever you happen to be standing. Opening one from inside another agent’s worktree would otherwise fork that agent’s half-finished branch, which is a thing you find out about later. Both the dialog and the command let you pick something else to fork from.',
-      },
-    ],
-  },
-
-  {
-    id: 'internals',
-    title: 'The parts underneath',
-    blocks: [
-      {
-        p: 'The process holding your shells keeps each one’s terminal too: it reads everything a shell prints, whether or not Wortel is open, so the screen and scrollback are always current. It knows nothing about git, sessions or drawing, which is what makes it small enough to trust with outliving everything else.',
-      },
-      {
-        p: 'Only the terminals on screen are drawn. One out of sight for a minute gives back its screen’s memory and is copied back from the keeper when you select it, so a session costs what you are looking at, not how many you have open. At launch, the session you had selected comes up first and the rest follow behind it.',
-      },
-      {
-        p: 'The inspector belongs to the session, because a shell in your home directory never wants it and one inside a repository always does. Cost tracks the window on screen, never the size of the repository: a collapsed `node_modules` is one row and no work at all.',
-      },
-    ],
-  },
-];
+} as const;
 
 // ---- FAQ ------------------------------------------------------------------
 // Also the source for the FAQPage JSON-LD. Answers are written to stand alone:

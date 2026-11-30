@@ -12,6 +12,7 @@
 import { LEARN } from '../../data/site';
 const { kinds, terms, command, repo, trees, shared } = LEARN.branches;
 ---
+<div class="roots-box">
 <figure class="flow roots" data-roots data-reveal data-nosnippet>
   <svg class="wires" aria-hidden="true">
     {trees.map((t) => <path data-from="repo" data-to={t.branch} pathLength="1" />)}
@@ -35,7 +36,7 @@ const { kinds, terms, command, repo, trees, shared } = LEARN.branches;
           <span class="end"><span class="kind">{kinds.tree}</span><span class="shellstate" aria-hidden="true"><span class="wave"><i></i><i></i><i></i></span></span></span>
         </header>
         <dl>
-          <dt>{terms.path}</dt><dd>{t.path}</dd><dt>{terms.who}</dt><dd>{t.who}</dd>
+          <dt>{terms.path}</dt><dd><span class="nw">{t.path.slice(0, t.path.lastIndexOf('/') + 1)}</span><wbr /><span class="nw">{t.path.slice(t.path.lastIndexOf('/') + 1)}</span></dd><dt>{terms.who}</dt><dd>{t.who}</dd>
           <dt>{terms.commits}</dt><dd data-commits>{t.commits}</dd>
         </dl>
       </li>
@@ -43,6 +44,7 @@ const { kinds, terms, command, repo, trees, shared } = LEARN.branches;
   </ul>
   <figcaption class="shared">{shared}</figcaption>
 </figure>
+</div>
 
 <script>
   import { wires } from '../../scripts/wires';
@@ -109,6 +111,7 @@ const { kinds, terms, command, repo, trees, shared } = LEARN.branches;
   .trees { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 24px; }
   /* A commit on its way: once, not round and round as a stream is. */
   .packets :global(.packet.once) { animation: none; opacity: 0; }
+  .nw { white-space: nowrap; }
   .shared { align-self: flex-start; margin: 40px 0 0; font-size: 13px; line-height: 16px; color: var(--ink-3); }
 
   /* The wires grow down when the picture arrives, then the folders come up. */
@@ -124,9 +127,28 @@ const { kinds, terms, command, repo, trees, shared } = LEARN.branches;
     :global(.js) .roots[data-reveal] .trees .node { translate: none; transition: opacity 400ms ease var(--d); }
   }
 
-  /* On a phone the folders stack, and the trunk runs down at their left,
-     into each from the side. */
-  @media (max-width: 760px) {
+  /* It asks the room it has, not the screen. Too narrow for three across
+     (the docs' column), the repository stands at the left with the command
+     under it, and the folders fan out in a column beside it. On a phone the
+     folders stack under it, and the trunk runs down at their left, into each
+     from the side. A folder's path breaks after its last slash when it must,
+     so the branch's name is a line of its own. */
+  .roots-box { container: roots / inline-size; }
+  @container roots (min-width: 561px) and (max-width: 760px) {
+    .roots {
+      padding: 32px; display: grid; grid-template-columns: 208px minmax(0, 1fr); column-gap: 64px;
+      grid-template-rows: 1fr auto auto 1fr auto;
+      grid-template-areas: '. trees' 'repo trees' 'split trees' '. trees' 'shared shared';
+    }
+    .repo { grid-area: repo; width: auto; }
+    .repo .port { left: 100%; top: 50%; }
+    .split { grid-area: split; height: auto; padding-top: 16px; }
+    .split .tag { position: static; }
+    .trees { grid-area: trees; grid-template-columns: 1fr; gap: 16px; }
+    .trees .port { --side: fan; left: 0; top: 50%; }
+    .shared { grid-area: shared; margin-top: 24px; }
+  }
+  @container roots (max-width: 560px) {
     .roots { padding: 24px 16px; align-items: stretch; }
     .repo { width: 100%; }
     .repo .port { left: 24px; }

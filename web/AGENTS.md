@@ -58,7 +58,8 @@ npm run build        # → dist/, with the local pixel tools stripped out
 **Copy**
 
 - All standing copy is in `src/data/site.ts` (and `src/data/compare.ts` for
-  `/compare`). Never in a template. The homepage's headings and paragraphs are
+  `/compare`), except the docs, which are Markdown, a file a page, in
+  `src/content/docs` (`content.config.ts` says how). Never in a template. The homepage's headings and paragraphs are
   `HOME` there. The page, `/docs`, the structured data and
   the `llms` files render from it, so they cannot drift.
 - Inside a sentence in `site.ts`, write what is typed, a path or a file name
@@ -69,9 +70,12 @@ npm run build        # → dist/, with the local pixel tools stripped out
 - A docs section that holds more than one subject gets a small heading
   between them (`{ h: '…' }`), not one long paragraph.
 - The homepage is the pitch. `/docs` is the manual. A paragraph that explains
-  how something works belongs on `/docs`. `/learn` is the guide between
-  them: a part at a time, in the order you need it, with the keys to try
-  each part (`LEARN` in `site.ts`). A part's steps under a film are that
+  how something works belongs on a page of `/docs`. `/learn` is the tour
+  between them: a part at a time, in the order you need it, each a film,
+  and each linking the docs page that says it exactly; a docs page links
+  back to its film. Say a thing once: the tour shows it, the docs state it.
+  Every shortcut is `SHORTCUTS` in `site.ts`, shown only on
+  `/docs/shortcuts` (the keyboard and the list). A part's steps under a film are that
   film's chapters, in order: change one, change the other. Its windows work
   on `LEARN.example`, not the homepage's sessions.
 - No em-dashes anywhere that ships, HTML comments included.

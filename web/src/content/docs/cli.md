@@ -1,0 +1,42 @@
+---
+title: The wortel command
+description: So an agent can drive Wortel too
+group: Reference
+order: 2
+cover: together
+tour: together
+---
+
+Bundled inside the app and on every session’s `PATH`, with no installer and no admin prompt. It speaks to the running app over a socket.
+
+| Command | What it does |
+| --- | --- |
+| `wortel open <path>` | Opens a file in a tab, an .html file as a page |
+| `wortel new --branch <name>` | A session, in its own worktree |
+| `wortel new --branch <name> --from <ref>` | Forks the new branch from something else |
+| `wortel rename <name>` | Renames the session it was run in |
+| `wortel notify <text>` | This session wants you |
+| `wortel mark <colour>` | Colours the session in the sidebar |
+| `wortel remind <when>` | Brings the session back to you later. [What it takes](/docs/reminders) |
+| `wortel cd <dir>` | Moves the session, and its agent, to another folder |
+| `wortel close` | Closes the session when the agent is done, and its worktree with it |
+| `wortel split` | A new terminal in a split beside the session’s own. The keyboard stays where it is (beta) |
+| `wortel split down -- <command>` | The same under it, running a command: a dev server, a log (beta) |
+| `wortel list` | The open sessions, in sidebar order |
+| `wortel read <session>` | Prints the text on a session’s screen |
+| `wortel send <session> <text>` | Types text into a session as a paste |
+| `wortel wait <session>` | Waits until something happens in a session |
+
+This is how Wortel avoids shipping an integration per agent. An agent that just wrote a file opens a preview of it. A hook you wrote names the session after the ticket you are on. A build that finishes raises attention.
+
+## Agents working together
+
+One agent can hand another a task, wait for it and read what it said:
+
+- `wortel send` types into another session as a paste. `--enter` presses Return after it.
+- `wortel wait` waits until that session is idle, or until some text appears on its screen.
+- `wortel read` prints what is on its screen, for the agent that asked.
+
+## Where a new session goes
+
+`wortel new` files its session by where the command was run, not by what is selected: in the folder that covers its directory, right after the session that ran it. Closing the new session takes you back there.

@@ -1,0 +1,115 @@
+---
+// The picture at the head of a page of the docs: the part of the app the page
+// is about, as the app draws it, on one of the site's lake photos. A window
+// is the real one (src/app/gen), 1:1 and never scaled, and the picture's
+// edge cuts it: the page is about a corner of the window, not all of it.
+// What the app does not show is a flow instead (the worktrees), as
+// web/AGENTS.md has it. A page names its picture in its frontmatter
+// (`cover`, content.config.ts); a page with nothing to show has none.
+import Window from '../Window.astro';
+import AppContent from '../AppContent.astro';
+import Sidebar from '../../app/gen/Sidebar.astro';
+import Terminal from '../../app/gen/Terminal.astro';
+import Settings from '../../app/gen/Settings.astro';
+import Changes from '../../app/gen/Changes.astro';
+import Browser from '../../app/gen/Browser.astro';
+import SplitTerminal from '../../app/gen/SplitTerminal.astro';
+import MarkUpPage from '../../app/gen/MarkUpPage.astro';
+import Branches from '../learn/Branches.astro';
+import Together from '../learn/Together.astro';
+import Waterline from '../learn/Waterline.astro';
+import Lights from '../Lights.astro';
+interface Props { name: string }
+const { name } = Astro.props;
+/** Each picture's photo and the part of it. */
+const PHOTO: Record<string, [photo: string, at: string]> = {
+  icon: ['lake', '60% 70%'], settings: ['hills', '70% 40%'], sidebar: ['lake', '20% 70%'], attention: ['haze', '30% 50%'],
+  split: ['haze', '80% 30%'], reminder: ['hills', '40% 60%'], windows: ['lake', '50% 60%'], review: ['skye', '30% 40%'], browser: ['skye', '70% 30%'], markup: ['lake', '70% 80%'],
+};
+const photo = PHOTO[name];
+---
+{name === 'branches' && <div class="docs-cover-flow"><Branches /></div>}
+{name === 'together' && <div class="docs-cover-stage"><Together /></div>}
+{name === 'roots' && <div class="docs-cover-stage"><Waterline /></div>}
+{photo && (
+  <figure class:list={['docs-cover', 'tile', `is-${name}`]} style={`--photo: url(/img/${photo[0]}-1600.webp); --at: ${photo[1]}`} aria-hidden="true">
+    {name === 'icon' && (
+      <div class="docs-cover-icon">
+        <img src="/icon-256.png" width="128" height="128" alt="" />
+        <span>Wortel</span>
+      </div>
+    )}
+    {name === 'settings' && <div class="wapp docs-cover-settings"><Settings /></div>}
+    {name === 'sidebar' && (
+      <Window style="--w: 760px; --h: 496px">
+        <div class="flex min-h-0 self-stretch w-[234px] min-w-[234px] shrink-0"><Sidebar /></div>
+        <div class="w-px shrink-0 self-stretch bg-sidebar-border"></div>
+        <div data-end class="flex min-h-0 self-stretch min-w-[80px] flex-1"><Terminal /></div>
+      </Window>
+    )}
+    {name === 'attention' && (
+      <>
+        <Window style="--w: 760px; --h: 496px">
+          <div class="flex min-h-0 self-stretch w-[234px] min-w-[234px] shrink-0"><Sidebar /></div>
+          <div class="w-px shrink-0 self-stretch bg-sidebar-border"></div>
+          <div data-end class="flex min-h-0 self-stretch min-w-[80px] flex-1"><Terminal /></div>
+        </Window>
+        <div class="docs-cover-note">
+          <img src="/icon-128.png" width="40" height="40" alt="" />
+          <span class="txt"><span class="ttl"><b>Landing page hero</b><span>now</span></span><span class="msg">Claude wants to run <span class="mono">npm run build</span></span></span>
+        </div>
+      </>
+    )}
+    {name === 'split' && (
+      <Window class="no-side" style="--w: 760px; --h: 400px">
+        <!-- Split down: the agent's terminal over a shell, each with its own row of tabs. -->
+        <div data-end class="flex min-h-0 min-w-[80px] flex-1 flex-col self-stretch">
+          <div class="cover-top flex min-h-0 flex-1 self-stretch"><Terminal /></div>
+          <div class="h-px shrink-0 self-stretch bg-sidebar-border"></div>
+          <div class="flex min-h-0 flex-1 self-stretch"><SplitTerminal /></div>
+        </div>
+        <Lights slot="over" />
+      </Window>
+    )}
+    {name === 'review' && (
+      <Window class="at-right" style="--w: 900px; --h: 600px">
+        <div class="flex min-h-0 self-stretch min-w-[80px] flex-1"><Terminal /></div>
+        <div class="w-px shrink-0 self-stretch bg-sidebar-border"></div>
+        <div data-end class="flex min-h-0 self-stretch w-[360px] shrink-0"><Changes /></div>
+      </Window>
+    )}
+    {name === 'browser' && (
+      <Window class="no-side" style="--w: 900px; --h: 640px">
+        <div data-end class="cover-top flex min-h-0 self-stretch min-w-[80px] flex-1"><Browser /></div>
+        <Lights slot="over" />
+      </Window>
+    )}
+    {name === 'markup' && (
+      <Window class="no-side at-bottom is-page" style="--w: 537px; --h: 560px">
+        <!-- The browser split at the 537 its page was captured at, so the marks sit on what they mark. -->
+        <div data-end class="cover-top cover-page flex min-h-0 self-stretch flex-1"><AppContent><MarkUpPage /></AppContent></div>
+        <Lights slot="over" />
+      </Window>
+    )}
+    {name === 'reminder' && (
+      <div class="docs-cover-note is-alone">
+        <img src="/icon-128.png" width="40" height="40" alt="" />
+        <span class="txt"><span class="ttl"><b>Reminder</b><span>now</span></span><span class="msg">Landing page hero</span></span>
+      </div>
+    )}
+    {name === 'windows' && (
+      <>
+        <Window style="--w: 760px; --h: 496px">
+          <div class="flex min-h-0 self-stretch w-[234px] min-w-[234px] shrink-0"><Sidebar /></div>
+          <div class="w-px shrink-0 self-stretch bg-sidebar-border"></div>
+          <div data-end class="flex min-h-0 self-stretch min-w-[80px] flex-1"><Terminal /></div>
+        </Window>
+        <Window class="is-front" style="--w: 640px; --h: 496px">
+          <div class="flex min-h-0 self-stretch w-[234px] min-w-[234px] shrink-0"><Sidebar /></div>
+          <div class="w-px shrink-0 self-stretch bg-sidebar-border"></div>
+          <div data-end class="flex min-h-0 self-stretch min-w-[80px] flex-1"><SplitTerminal /></div>
+        </Window>
+      </>
+    )}
+  </figure>
+)}

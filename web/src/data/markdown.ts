@@ -15,8 +15,9 @@
 // and "not published" has to read as itself rather than as a quiet no.
 import { getCollection } from 'astro:content';
 import { compareVersions, publicRelease } from '../content.config';
-import { SITE, SECTIONS, FAQ, SPECS, DOCS, DOCS_SECTIONS, FEATURE_PAGES, LEARN, betaNote as beta, type Block, type FeaturePage, type Step } from './site';
+import { SITE, SECTIONS, FAQ, SPECS, DOCS, FEATURE_PAGES, LEARN, betaNote as beta, type Block, type FeaturePage, type Step } from './site';
 import { COMPARE, APPS, AXES, GROUPS, type Verdict } from './compare';
+import { allDocs, docPath, docsMd as docPages } from './docs';
 
 const abs = (p: string) => new URL(p, SITE.url).href;
 
@@ -73,19 +74,6 @@ export const specs = (): string[] => [
   '', '## At a glance', '',
   '| | |', '| --- | --- |', ...SPECS.map(([k, v]) => `| ${k} | ${v} |`),
 ];
-
-/** The reference's sections, their headings at `level`. */
-export const docsSections = (level: number): string[] => {
-  const out: string[] = [];
-  for (const section of DOCS_SECTIONS) {
-    out.push('', `${hashes(level)} ${section.title}${beta(section)}`, '');
-    if (section.lead) out.push(section.lead, '');
-    // The feature's own page, where the section has one.
-    if (section.page) out.push(`[${section.page[0]}](${abs(section.page[1])})`, '');
-    out.push(section.blocks.map(renderBlock).join('\n\n'));
-  }
-  return out;
-};
 
 /** The comparison grid, one table per group, under a heading at `level`. */
 export const compareTables = (level: number): string[] => {
@@ -145,7 +133,6 @@ export const learnSections = (level: number): string[] => {
     }
     if (part.id === 'signals') out.push('', LEARN.signals.map((sg) => `- **${sg.name}.** ${sg.text}`).join('\n'));
     if (part.id === 'together') out.push('', '```', ...LEARN.together.lines.flatMap((l) => [`$ ${l.cmd}`, ...('out' in l ? l.out : [])]), '```');
-    if (part.id === 'keys') out.push('', `Every shortcut, as a table: ${abs('/docs#shortcuts')}`);
     const steps: readonly Step[] = part.id === 'roots' ? LEARN.waterline.steps : (part.steps ?? []);
     if (steps.length) out.push('', steps.map(stepMd).join('\n'));
     if (part.link) out.push('', `More: [${part.link[0]}](${abs(part.link[1])})`);
@@ -157,7 +144,7 @@ export const learnSections = (level: number): string[] => {
 
 // ---- the pages --------------------------------------------------------------
 
-export const llmsFull = (): string => [
+export const llmsFull = async (): Promise<string> => [
   `# ${SITE.name}: ${SITE.tagline}`,
   '',
   `> ${SITE.description}`,
@@ -170,8 +157,8 @@ export const llmsFull = (): string => [
   // The reference is flattened in too, for the same reason as the comparison:
   // a dump that answers everything except "what are the shortcuts" is the one
   // that sends a model off to guess.
-  '', `## ${DOCS.heading}: ${DOCS.lead}`, '', `Source: ${abs('/docs')}`, '',
-  ...docsSections(3),
+  '', `## ${DOCS.heading}: ${DOCS.tone}`, '', `Source: ${abs('/docs')}`, '',
+  ...(await docPages(3)),
   // Each feature page, in full: what the homepage's section says once, a part at a time.
   ...FEATURE_PAGES.flatMap((page) => [
     '', `## ${page.heading}: ${page.tone}${beta(page)}`, '', page.lead, '', `Source: ${abs(page.path)}`,
@@ -193,7 +180,7 @@ export const homeMd = (): string => [
   '',
   `Source: ${SITE.url}`,
   ...facts(),
-  `Reference: ${abs('/docs.md')}`,
+  `Docs: ${abs('/docs.md')}`,
   `Comparison: ${abs('/compare.md')}`,
   `Changelog: ${abs('/updates.md')}`,
   '',
@@ -204,16 +191,19 @@ export const homeMd = (): string => [
   ...footer(),
 ].join('\n');
 
-export const docsMd = (): string => [
+/** /docs as Markdown: what is on each page, and every page in full. */
+export const docsMd = async (): Promise<string> => [
   `# ${SITE.name} ${DOCS.heading.toLowerCase()}`,
   '',
-  `> ${DOCS.lead}`,
+  `> ${DOCS.tone}.`,
   '',
   `Source: ${abs('/docs')}`,
   ...facts(),
   '',
+  (await allDocs()).map((d) => `- [${d.data.title}](${abs(docPath(d) + '.md')})${beta(d.data)}: ${d.data.description}`).join('\n'),
+  '',
   '---',
-  ...docsSections(2),
+  ...(await docPages(2)),
   ...footer(),
 ].join('\n');
 
@@ -225,7 +215,7 @@ export const featureMd = (page: FeaturePage): string => [
   '',
   `Source: ${abs(page.path)}`,
   ...facts(),
-  `Reference: ${abs('/docs.md')}`,
+  `Docs: ${abs('/docs.md')}`,
   '',
   '---',
   ...featureSections(page, 2),
@@ -243,7 +233,7 @@ export const learnMd = (): string => [
   '',
   `Source: ${abs(LEARN.path)}`,
   ...facts(),
-  `Reference: ${abs('/docs.md')}`,
+  `Docs: ${abs('/docs.md')}`,
   '',
   '---',
   ...learnSections(2),
