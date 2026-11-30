@@ -58,12 +58,17 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
     /// own, unless something trying this out says otherwise.
     @ObservationIgnored var store = MarkupStore.shared
     @ObservationIgnored var pasteboard = NSPasteboard.general
-    /// ⌘Return: where a note can go instead of the clipboard, asked of the
-    /// window the note is in once its pictures are written. The app answers
-    /// with the prompt of the agent in the session that window shows, or
-    /// nil when there is none to type into (no agent, asleep, asking
-    /// something), and the note is copied as Return copies it.
-    static var agentPrompt: (NSWindow?) -> ((String) -> Void)? = { _ in nil }
+    /// ⌘Return: which session the note is for, asked of the window the note
+    /// is in at the key. Nil when there is no agent there to type into.
+    static var agentSession: (NSWindow?) -> UUID? = { _ in nil }
+    /// ⌘Return: where the note goes instead of the clipboard, asked once its
+    /// pictures are written, for the session `agentSession` named at the
+    /// key. The app answers with that agent's prompt, or nil when it can no
+    /// longer be typed into (its session is no longer the one in front, its
+    /// agent quit, went to sleep or is asking something), and the note is
+    /// copied as Return copies it. Asked again then, not decided at the
+    /// key: a page's picture takes most of a second.
+    static var agentPrompt: (NSWindow?, UUID) -> ((String) -> Void)? = { _, _ in nil }
     /// The name of the agent a note in this window would go to ("Claude",
     /// "Codex"), or nil when there is none: the bar's second button is
     /// there only with one. It may be asking something; ⌘Return then
@@ -326,6 +331,9 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
         copies += 1
         let suffix = copies > 1 ? "-\(copies)" : ""
         weak var window = overlay?.window
+        // Which agent, decided at the key: switching sessions while the
+        // pictures are written must not send the note to the other one.
+        let target = intoPrompt ? Self.agentSession(window) : nil
         let appearance = overlay?.effectiveAppearance ?? NSApp.effectiveAppearance
         let colours = marks.reduce(into: [Int: CGColor]()) {
             $0[$1.number] = MarkDrawing.resolved($1.colour, in: appearance)
@@ -377,7 +385,7 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
                                                whole: wholePicture, details: detailsPath)
                 DispatchQueue.main.async {
                     self?.finishCopy(copied, marks: marks, number: number, edits: edits,
-                                     into: window, intoPrompt: intoPrompt)
+                                     into: window, for: target)
                 }
             }
         }
@@ -385,7 +393,7 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
     }
 
     private func finishCopy(_ copied: String, marks: [Mark], number: Int, edits: Int,
-                            into window: NSWindow?, intoPrompt: Bool) {
+                            into window: NSWindow?, for target: UUID?) {
         // Ended while the pictures were written: there is no note to copy,
         // and the clipboard may hold a newer one by now.
         guard isCopying, number == copyNumber else { return }
@@ -394,7 +402,7 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
         editsCopied = edits
         // Asked now, not at the key: in the second the pictures took, the
         // agent may have started asking something.
-        let prompt = intoPrompt ? Self.agentPrompt(window) : nil
+        let prompt = target.flatMap { Self.agentPrompt(window, $0) }
         if prompt == nil {
             pasteboard.clearContents()
             pasteboard.setString(copied, forType: .string)
@@ -405,6 +413,8 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
         // After mark-up is off, so the keyboard it hands to the terminal
         // stays there.
         prompt?(copied)
+        // The header's checkmark says "Copied": only when it was.
+        guard prompt == nil else { return }
         justCopied = true
         copiedFlash?.cancel()
         let flash = DispatchWorkItem { [weak self] in self?.justCopied = false }

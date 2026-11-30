@@ -254,9 +254,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
         // A browser tab on a file shows the file's source through these.
         BrowserTabs.shared.previews = previewTabs
-        MarkupSession.agentPrompt = { [weak self] window in self?.agentPrompt(for: window) }
+        MarkupSession.agentSession = { [weak self] window in self?.agentBeside(window)?.session.id }
+        MarkupSession.agentPrompt = { [weak self] window, id in self?.agentPrompt(for: window, session: id) }
+        // Not while it is asking something: ⌘Return would copy instead,
+        // and a button that says "Claude" must not.
         MarkupSession.agentName = { [weak self] window in
-            self?.agentBeside(window).flatMap { $0.session.runningAgent }.map(Self.agentName)
+            guard let self, let session = self.agentBeside(window)?.session,
+                  !self.manager.isAsking(session) else { return nil }
+            return session.runningAgent.map(Self.agentName)
         }
         // A tab becoming a window: the window opens and the tab goes.
         previewTabs.onOpenInWindow = { [weak self] url, diff, hasChanges, mode, topLeft in
@@ -2364,7 +2369,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     /// ⌘Return in a mark-up note: where the note goes instead of the
-    /// clipboard. The agent of the session the note's window shows, typed
+    /// clipboard. The agent of the session the note's window showed at the
+    /// key (`id`), if it still does, typed
     /// into its prompt as ⌘Y types a prompt, and **not sent**. Its terminal
     /// comes to the front of the main row and gets the keyboard, so Return
     /// is the person's. Nil, and the note is copied, where typing in would
@@ -2374,8 +2380,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// (`agentBeside`), or one asking something (the text could answer it,
     /// which is why mark-up only copied at first: `docs/decisions.md`,
     /// 2026-11-25 and 2026-11-29).
-    private func agentPrompt(for window: NSWindow?) -> ((String) -> Void)? {
-        guard let (session, controller) = agentBeside(window), !manager.isAsking(session),
+    private func agentPrompt(for window: NSWindow?, session id: Session.ID) -> ((String) -> Void)? {
+        // The session it was for, still the one in front: one switched to
+        // while the pictures were written gets nothing typed into it.
+        guard let (session, controller) = agentBeside(window), session.id == id, !manager.isAsking(session),
               let surface = manager.warmSurface(of: session), !surface.shellHasExited else { return nil }
         let window = controller.window
         let gitPanel = controller.gitPanel

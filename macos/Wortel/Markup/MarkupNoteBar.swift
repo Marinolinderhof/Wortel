@@ -321,8 +321,11 @@ final class MarkupNoteBar: NSView, NSTextViewDelegate {
         let enabled = !session.marks.isEmpty && !copying
         copyButton.isEnabled = enabled
         agentButton.isEnabled = enabled
-        copyButton.isBusy = copying && !session.copyIntoPrompt
-        agentButton.isBusy = copying && session.copyIntoPrompt
+        // On the agent's button only while it is there: ⌘Return with none
+        // shown copies, and spun on a hidden button the spinner stood in
+        // the bar's corner, over the note.
+        agentButton.isBusy = copying && session.copyIntoPrompt && !agentButton.isHidden
+        copyButton.isBusy = copying && !agentButton.isBusy
         if copying { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
         for (tool, button) in tools { button.isSelected = tool == session.tool }
         needsLayout = true
@@ -570,6 +573,17 @@ private final class NoteActionButton: NSButton {
 
     override func mouseEntered(with event: NSEvent) { hovering = true }
     override func mouseExited(with event: NSEvent) { hovering = false }
+
+    /// A click on it takes the bar away under a pointer still on it, and
+    /// no `mouseExited` comes: the bar came back lit as if hovered.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        hovering = false
+    }
+
+    override var isHidden: Bool {
+        didSet { if isHidden { hovering = false } }
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         let shape = NSBezierPath(roundedRect: bounds, xRadius: Chrome.controlRadius, yRadius: Chrome.controlRadius)

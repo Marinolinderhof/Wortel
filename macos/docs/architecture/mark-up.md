@@ -728,9 +728,16 @@ any other "needs input" is cleared by looking at the session, which the
 person is, so a note could land in Gemini CLI's or aider's permission
 prompt and answer it. So those agents, and an older Claude Code or Codex,
 get a copy and no button. A working agent is typed
-into: the note waits in its input. Which it will be is asked when the
-pictures are done, not at the key, since the agent may have started asking
-in that second. The note's text view takes ⌘Return as a key equivalent,
+into: the note waits in its input. The session is taken at the key
+(`MarkupSession.agentSession`) and asked about again when the pictures are
+done (`agentPrompt(window, id)`): it must still be the one in front, its
+agent still running, awake and not asking, or the note is copied. Taken
+only at the end, a switch to another session during the second a page's
+picture takes put the note in that session's agent (found in review,
+2026-11-29). The button is not there while the agent is asking, since
+⌘Return would copy; a question raised with the bar already up is caught
+by the second look. The header's checkmark ("Copied") shows only when the
+note went on the clipboard. The note's text view takes ⌘Return as a key equivalent,
 before the menus (`NoteTextView.onCommandReturn`).
 
 ## The note
