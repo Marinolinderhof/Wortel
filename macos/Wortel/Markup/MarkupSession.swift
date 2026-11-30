@@ -24,6 +24,9 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
     private(set) var isCopying = false {
         didSet { if isCopying != oldValue { everyLayer { $0.noteBar.update() } } }
     }
+    /// The copy being made is ⌘Return's, into the agent's prompt: the bar
+    /// spins on that button and not on Copy.
+    private(set) var copyIntoPrompt = false
     /// A copy just landed: the header's button says so for a moment.
     private(set) var justCopied = false
 
@@ -61,6 +64,11 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
     /// nil when there is none to type into (no agent, asleep, asking
     /// something), and the note is copied as Return copies it.
     static var agentPrompt: (NSWindow?) -> ((String) -> Void)? = { _ in nil }
+    /// The name of the agent a note in this window would go to ("Claude",
+    /// "Codex"), or nil when there is none: the bar's second button is
+    /// there only with one. It may be asking something; ⌘Return then
+    /// copies, as `agentPrompt` decides when the note is made.
+    static var agentName: (NSWindow?) -> String? = { _ in nil }
 
     /// The tool in hand. Kept with the note: what you were drawing with is
     /// what you draw with when the tab comes back.
@@ -307,6 +315,7 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
     /// still not sent: Return in the terminal is the person's.
     func copyNote(intoPrompt: Bool = false) {
         guard isOn, !isCopying, !marks.isEmpty else { return }
+        copyIntoPrompt = intoPrompt
         isCopying = true
         copyNumber += 1
         let number = copyNumber, edits = edits

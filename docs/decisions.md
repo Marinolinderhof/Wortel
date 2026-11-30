@@ -3720,4 +3720,8 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   the keyboard there; Return in the terminal is the person's. Where that
   would go wrong (no agent, an agent asleep, one asking something, a
   preview window) it copies instead. Built to try out
-  (`macos/docs/architecture/mark-up.md`, "When it ends").
+  (`macos/docs/architecture/mark-up.md`, "When it ends"). Once tried, the
+  owner wanted it seen, and Copy not blue: the bar ends in two grey
+  buttons with their keys in them, "Copy ↩" and "↑ Claude ⌘↩", the
+  second only while an agent is there to take it. The owner's choice over
+  a round arrow beside Copy (the commit box's) and over a grey Copy alone.

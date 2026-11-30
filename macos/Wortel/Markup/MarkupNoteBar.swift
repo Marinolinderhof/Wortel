@@ -4,10 +4,12 @@ import AppKit
 /// the preview.
 ///
 /// It is the command palette's card (the `.popover` material, 16pt corners,
-/// a hairline, a soft shadow) holding a text view, the tools and the system's
-/// default button. It talks to nobody and sends nothing: Return puts text on
-/// the clipboard, which is what keeps it on the right side of "no AI chat box
-/// of its own" (docs/decisions.md, 2026-11-25).
+/// a hairline, a soft shadow) holding a text view, the tools, Copy, and the
+/// agent beside it when there is one. It talks to nobody and sends nothing:
+/// Return puts text on the clipboard, ⌘Return types it into the agent's
+/// prompt and leaves Return there to the person, which is what keeps it on
+/// the right side of "no AI chat box of its own" (docs/decisions.md,
+/// 2026-11-25 and 2026-11-29).
 @MainActor
 final class MarkupNoteBar: NSView, NSTextViewDelegate {
     static let font = NSFont.systemFont(ofSize: 13)
@@ -70,7 +72,13 @@ final class MarkupNoteBar: NSView, NSTextViewDelegate {
     private var tools: [(tool: MarkupTool, button: HoverFillButton)] = []
     private let divider = ToolbarDivider()
     private let clear = HoverFillButton.glyph("trash", "Clear Note")
-    private let button = CopyButton(title: "Copy", target: nil, action: nil)
+    /// Copy, and the agent's prompt: grey, the chrome's own size, each with
+    /// its key in it. Not the system's default button, which was the one
+    /// blue button in the app.
+    private let copyButton = NoteActionButton(label: "Copy", key: "\u{21A9}", symbol: "doc.on.doc",
+                                              symbolWithLabel: false)
+    private let agentButton = NoteActionButton(label: "", key: "\u{2318}\u{21A9}", symbol: "arrow.up",
+                                               symbolWithLabel: true)
     private let spinner = NSProgressIndicator()
     /// The page changed under the note and waits for it (`pageChanged`).
     /// In the tool row, between the tools and Copy, so the bar keeps its
@@ -175,14 +183,15 @@ final class MarkupNoteBar: NSView, NSTextViewDelegate {
         scroll.autohidesScrollers = true
         content.addSubview(scroll)
 
-        button.bezelStyle = .push
-        button.controlSize = .regular
-        button.keyEquivalent = "\r"
-        button.target = self
-        button.action = #selector(copyNote)
-        button.setAccessibilityLabel("Copy")
-        button.toolTip = "Copy the note (\u{21A9}), or put it in the agent\u{2019}s prompt (\u{2318}\u{21A9})"
-        content.addSubview(button)
+        copyButton.target = self
+        copyButton.action = #selector(copyNote)
+        copyButton.setAccessibilityLabel("Copy")
+        copyButton.toolTip = "Copy the note (\u{21A9})"
+        content.addSubview(copyButton)
+        agentButton.target = self
+        agentButton.action = #selector(putInPrompt)
+        agentButton.isHidden = true
+        content.addSubview(agentButton)
 
         for tool in MarkupTool.allCases {
             let button = HoverFillButton.glyph(tool.symbol, tool.name)
@@ -257,6 +266,14 @@ final class MarkupNoteBar: NSView, NSTextViewDelegate {
     }
 
     @objc private func copyNote() { session.copyNote() }
+    @objc private func putInPrompt() { session.copyNote(intoPrompt: true) }
+
+    /// In a window now: which agent is beside it is a question of the
+    /// window's session.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil { update() }
+    }
 
     /// The whole note, marks and words. An edit of the text like any
     /// other, so ⌘Z brings it all back.
@@ -288,11 +305,23 @@ final class MarkupNoteBar: NSView, NSTextViewDelegate {
         focus()
     }
 
-    /// What the button says and whether it can be pressed.
+    /// What the buttons say and whether they can be pressed. The agent's is
+    /// asked for each time: an agent started or quit while the bar is up
+    /// shows at the next keystroke or mark.
     func update() {
+        let agent = window == nil ? nil : MarkupSession.agentName(window)
+        agentButton.isHidden = agent == nil
+        if let agent, agent != agentButton.label {
+            agentButton.label = agent
+            agentButton.setAccessibilityLabel("Put in \(agent)\u{2019}s Prompt")
+            agentButton.toolTip = "Put the note in \(agent)\u{2019}s prompt, without sending it (\u{2318}\u{21A9})"
+        }
         let copying = session.isCopying
-        button.isEnabled = !session.marks.isEmpty && !copying
-        button.title = copying ? "" : "Copy"
+        let enabled = !session.marks.isEmpty && !copying
+        copyButton.isEnabled = enabled
+        agentButton.isEnabled = enabled
+        copyButton.isBusy = copying && !session.copyIntoPrompt
+        agentButton.isBusy = copying && session.copyIntoPrompt
         if copying { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
         for (tool, button) in tools { button.isSelected = tool == session.tool }
         needsLayout = true
@@ -331,14 +360,6 @@ final class MarkupNoteBar: NSView, NSTextViewDelegate {
 
     // MARK: - Layout
 
-    private var buttonSize: NSSize {
-        var size = button.intrinsicContentSize
-        // Wide enough that the spinner has room where the word was, and no
-        // wider: in a 260pt column the five tools and Copy share 236pt.
-        size.width = max(size.width, 56)
-        return size
-    }
-
     /// How tall the bar is at a width: its lines, up to six, and never less
     /// than a control's row.
     func height(forWidth width: CGFloat) -> CGFloat {
@@ -364,16 +385,8 @@ final class MarkupNoteBar: NSView, NSTextViewDelegate {
         // One pixel of the screen it is on, whatever its scale: a line of
         // one point is two pixels on most Macs, and reads as soft.
         card.layer?.borderWidth = 1 / (window?.backingScaleFactor ?? 2)
-        // The row of tools along the bottom, Copy at its far end.
+        // The row of tools along the bottom, Copy and the agent at its far end.
         let row = NSRect(x: 0, y: bounds.height - 10 - Self.toolRow, width: bounds.width, height: Self.toolRow)
-        let size = buttonSize
-        button.frame = NSRect(x: bounds.width - 12 - size.width, y: row.midY - size.height / 2,
-                              width: size.width, height: size.height)
-        clear.frame = NSRect(x: button.frame.minX - 6 - Self.toolRow, y: row.minY,
-                             width: Self.toolRow, height: Self.toolRow)
-        spinner.sizeToFit()
-        spinner.frame.origin = NSPoint(x: button.frame.midX - spinner.frame.width / 2,
-                                       y: button.frame.midY - spinner.frame.height / 2)
         var x: CGFloat = 10
         for (tool, toolButton) in tools {
             if tool == .move {
@@ -384,13 +397,37 @@ final class MarkupNoteBar: NSView, NSTextViewDelegate {
             toolButton.frame = NSRect(x: x, y: row.minY, width: Self.toolRow, height: Self.toolRow)
             x += Self.toolRow + 2
         }
+        // The buttons as full as the row has room for: the keys go first,
+        // then the words, leaving each its glyph. In a 260pt column the five
+        // tools leave about 75pt.
+        let shown = [copyButton, agentButton].filter { !$0.isHidden }
+        let room = bounds.width - 12 - (x + 6)
+        var style = NoteActionButton.Style.full
+        for candidate in [NoteActionButton.Style.full, .noKey, .glyph] {
+            style = candidate
+            let wanted = shown.reduce(0) { $0 + $1.width(for: candidate) } + CGFloat(shown.count - 1) * 6
+            if wanted <= room { break }
+        }
+        var end = bounds.width - 12
+        for actionButton in shown.reversed() {
+            actionButton.style = style
+            let width = actionButton.width(for: style)
+            actionButton.frame = NSRect(x: end - width, y: row.minY, width: width, height: Self.toolRow)
+            end -= width + 6
+        }
+        clear.frame = NSRect(x: copyButton.frame.minX - 6 - Self.toolRow, y: row.minY,
+                             width: Self.toolRow, height: Self.toolRow)
+        spinner.sizeToFit()
+        let busy = agentButton.isBusy ? agentButton : copyButton
+        spinner.frame.origin = NSPoint(x: (busy.frame.midX - spinner.frame.width / 2).rounded(),
+                                       y: (busy.frame.midY - spinner.frame.height / 2).rounded())
         // There while there is something to clear and room to stand apart
         // from the tools: in the narrowest column the tools and Copy have
         // the row to themselves, and ⌘A then ⌫ clears.
         clear.isHidden = session.text.length == 0 || clear.frame.minX < x + 6
         waiting.sizeToFit()
-        let room = (clear.isHidden ? button.frame.minX : clear.frame.minX) - 12 - (x + 10)
-        waiting.isHidden = !session.pageChanged || waiting.frame.width > room
+        let gap = (clear.isHidden ? copyButton.frame.minX : clear.frame.minX) - 12 - (x + 10)
+        waiting.isHidden = !session.pageChanged || waiting.frame.width > gap
         waiting.frame.origin = NSPoint(x: x + 10, y: (row.midY - waiting.frame.height / 2).rounded())
         let before = scroll.frame.size
         let following = caretInSight()
@@ -444,18 +481,132 @@ final class MarkupNoteBar: NSView, NSTextViewDelegate {
     }
 }
 
-/// Copy: drawn as the default button, and never pressed by a key.
+/// Copy, or the agent's prompt: a grey button the chrome's size (28pt, 8pt
+/// corners, a 14pt glyph) with its key in it, as a menu row has its
+/// shortcut (12pt, tertiary). Pressed by no key.
 ///
-/// The look is Return's: a push button is the default one while Return is
-/// its key equivalent. The key itself is the note's (`NoteTextView` copies
-/// on Return, and leaves ⇧Return, ⌥Return and an input method's Return to
-/// the text). Left to the button, Return anywhere in the window copied: the
-/// key window offers every key to its views before the first responder,
-/// and a key that climbs the responder chain to the window presses its
-/// default button, so the address field, the find field and a terminal in
-/// another split lost their Return to a copy.
-private final class CopyButton: NSButton {
+/// The keys are the note's (`NoteTextView` copies on Return, puts the note
+/// in the prompt on ⌘Return, and leaves ⇧Return, ⌥Return and an input
+/// method's Return to the text). Copy was the system's default button until
+/// 2026-11-29, and as that took Return from the whole window: the key
+/// window offers every key to its views before the first responder, and a
+/// key that climbs the responder chain to the window presses its default
+/// button, so the address field, the find field and a terminal in another
+/// split lost their Return to a copy. It was also the one blue button in
+/// the app.
+private final class NoteActionButton: NSButton {
+    /// As much as the row has room for.
+    enum Style { case full, noKey, glyph }
+
+    var label: String { didSet { needsDisplay = true } }
+    let key: String
+    let symbol: String
+    /// The glyph before the word too, and not only in place of it.
+    let symbolWithLabel: Bool
+    var style = Style.full { didSet { if style != oldValue { needsDisplay = true } } }
+    /// Its copy is being made: the bar's spinner is over it, so it draws
+    /// its ground alone.
+    var isBusy = false { didSet { if isBusy != oldValue { needsDisplay = true } } }
+    private var hovering = false { didSet { if hovering != oldValue { needsDisplay = true } } }
+    private var trackingArea: NSTrackingArea?
+
+    private static let titleFont = NSFont.systemFont(ofSize: 13)
+    private static let keyFont = NSFont.systemFont(ofSize: 12)
+    private static let side: CGFloat = 10
+    private static let glyphSlot: CGFloat = 16
+
+    init(label: String, key: String, symbol: String, symbolWithLabel: Bool) {
+        self.label = label
+        self.key = key
+        self.symbol = symbol
+        self.symbolWithLabel = symbolWithLabel
+        super.init(frame: .zero)
+        isBordered = false
+        title = ""
+        refusesFirstResponder = true
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
     override func performKeyEquivalent(with event: NSEvent) -> Bool { false }
+    override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsetsZero }
+
+    func width(for style: Style) -> CGFloat {
+        if style == .glyph { return Chrome.controlSize }
+        var width = Self.side * 2 + Self.width(of: label, Self.titleFont)
+        if symbolWithLabel { width += Self.glyphSlot + 5 }
+        if style == .full { width += 8 + Self.width(of: key, Self.keyFont) }
+        return width.rounded(.up)
+    }
+
+    private static func width(of text: String, _ font: NSFont) -> CGFloat {
+        ceil((text as NSString).size(withAttributes: [.font: font]).width)
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let trackingArea { removeTrackingArea(trackingArea) }
+        let area = NSTrackingArea(rect: .zero,
+                                  options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect],
+                                  owner: self, userInfo: nil)
+        addTrackingArea(area)
+        trackingArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let shape = NSBezierPath(roundedRect: bounds, xRadius: Chrome.controlRadius, yRadius: Chrome.controlRadius)
+        Chrome.selectedFill.setFill()
+        shape.fill()
+        // A step up under the pointer and again while pressed, over the
+        // grey it always has.
+        if isEnabled, !isBusy, isHighlighted || hovering {
+            (isHighlighted ? Chrome.selectedFill : Chrome.hoverFill).setFill()
+            shape.fill()
+        }
+        guard !isBusy else { return }
+        let ink: NSColor = isEnabled ? .labelColor : .tertiaryLabelColor
+        let glyphInk: NSColor = isEnabled ? .secondaryLabelColor : .tertiaryLabelColor
+        var x = Self.side
+        if style == .glyph || symbolWithLabel {
+            let slot = style == .glyph ? bounds.width : Self.glyphSlot
+            let origin = style == .glyph ? 0 : x
+            if let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+                .withSymbolConfiguration(Chrome.glyph) {
+                let size = image.size
+                let box = NSRect(x: (origin + (slot - size.width) / 2).rounded(),
+                                 y: ((bounds.height - size.height) / 2).rounded(),
+                                 width: size.width, height: size.height)
+                // Tinted as a template is, the way the tools beside it are
+                // (`contentTintColor`): a palette colour drew it a shade
+                // fainter than they are.
+                // Resolved here, in the appearance being drawn in: the
+                // image draws its handler later, and caches it.
+                let ink = NSColor(cgColor: glyphInk.cgColor) ?? glyphInk
+                let tinted = NSImage(size: size, flipped: false) { rect in
+                    image.draw(in: rect)
+                    ink.set()
+                    rect.fill(using: .sourceIn)
+                    return true
+                }
+                tinted.draw(in: box, from: .zero, operation: .sourceOver, fraction: 1,
+                            respectFlipped: true, hints: nil)
+            }
+            if style == .glyph { return }
+            x += Self.glyphSlot + 5
+        }
+        let title = NSAttributedString(string: label, attributes: [.font: Self.titleFont, .foregroundColor: ink])
+        let titleSize = title.size()
+        title.draw(at: NSPoint(x: x, y: ((bounds.height - titleSize.height) / 2).rounded()))
+        guard style == .full else { return }
+        x += ceil(titleSize.width) + 8
+        let keys = NSAttributedString(string: key,
+                                      attributes: [.font: Self.keyFont, .foregroundColor: NSColor.tertiaryLabelColor])
+        let keySize = keys.size()
+        keys.draw(at: NSPoint(x: x, y: ((bounds.height - keySize.height) / 2).rounded()))
+    }
 }
 
 /// A view that counts from its top-left, to lay the bar's parts out in.

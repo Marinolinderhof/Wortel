@@ -255,6 +255,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         // A browser tab on a file shows the file's source through these.
         BrowserTabs.shared.previews = previewTabs
         MarkupSession.agentPrompt = { [weak self] window in self?.agentPrompt(for: window) }
+        MarkupSession.agentName = { [weak self] window in
+            self?.agentBeside(window).flatMap { $0.session.runningAgent }.map(ChatFolder.sessionName(for:))
+        }
         // A tab becoming a window: the window opens and the tab goes.
         previewTabs.onOpenInWindow = { [weak self] url, diff, hasChanges, mode, topLeft in
             guard let self else { return }
@@ -2371,10 +2374,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// answer it, which is why mark-up only copied at first:
     /// `docs/decisions.md`, 2026-11-25 and 2026-11-29).
     private func agentPrompt(for window: NSWindow?) -> ((String) -> Void)? {
-        guard let window, let controller = controllers.first(where: { $0.window === window }),
-              let session = controller.home.selected,
-              session.runningAgent != nil, session.sleep.agent == nil, !manager.isAsking(session),
+        guard let (session, controller) = agentBeside(window), !manager.isAsking(session),
               let surface = manager.warmSurface(of: session), !surface.shellHasExited else { return nil }
+        let window = controller.window
         let gitPanel = controller.gitPanel
         return { [weak surface, weak window] text in
             guard let surface else { return }
@@ -2388,6 +2390,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 if gitPanel.activeMainTab == nil { window?.makeFirstResponder(surface) }
             }
         }
+    }
+
+    /// The session a main window shows, while an agent is running in it
+    /// and awake: what a mark-up note in that window can be put into.
+    private func agentBeside(_ window: NSWindow?) -> (session: Session, controller: MainWindowController)? {
+        guard let window, let controller = controllers.first(where: { $0.window === window }),
+              let session = controller.home.selected,
+              session.runningAgent != nil, session.sleep.agent == nil else { return nil }
+        return (session, controller)
     }
 
     /// ⇧⌘P: the palette with only the menus' commands.

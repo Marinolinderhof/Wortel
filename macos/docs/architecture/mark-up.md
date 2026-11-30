@@ -700,8 +700,9 @@ for a mark the session would never add, which the page's script kept
 A copy still being made when mark-up ends lands nowhere, even once a
 newer copy has started: each copy takes a number and `end` moves it on.
 
-While a copy is being made the Copy button is a spinner (`isCopying`, which
-tells every layer's bar when it changes). On a page that is most of a
+While a copy is being made the button it was made from is a spinner
+(`isCopying`, which tells every layer's bar when it changes, and
+`copyIntoPrompt` for which of the two). On a page that is most of a
 second: WebKit renders the whole page as a PDF, and the picture of the
 whole is drawn and encoded from it. Until 2026-11-29 nothing told the bar
 the copy had started, so the spinner was built and never shown.
@@ -747,14 +748,23 @@ edge as its border, so the material, the ground and the line end on the
 same pixel. The edge is one pixel of the screen it is on (`1 /
 backingScaleFactor`), black or white at 16%. The shadow is set through the
 view's `shadow`: AppKit owns a view's layer and puts a shadow set on the
-layer back to none, which is why the first bar had no shadow at all. Copy
-is drawn as the system's default button and is pressed by no key
-(`CopyButton`): Return is the note's. As the default button it took Return
-from the whole window, since the key window offers every key to its views
-before the first responder and a key that climbs the responder chain to the
-window presses its default button, so Return in the address field, the find
-field or a terminal in another split copied the note instead (found in
-review, shown with the real bar in a harness, 2026-11-26). The bar floats 16pt from the preview's
+layer back to none, which is why the first bar had no shadow at all. At
+the row's end are Copy and, while an agent is running awake in the session
+the window shows, a button named after it ("↑ Claude"):
+`NoteActionButton`, grey (`Chrome.selectedFill`, a step up under the
+pointer and again pressed), 28pt high with 8pt corners, each with its key
+in it as a menu row has its shortcut (12pt, tertiary). In a narrow column
+the keys go first, then the words, leaving each its 14pt glyph. Neither is
+pressed by a key: Return and ⌘Return are the note's. Copy was the system's
+default button until 2026-11-29, which drew it blue, the only blue button
+in the app, and took Return from the whole window: the key window offers
+every key to its views before the first responder, and a key that climbs
+the responder chain to the window presses its default button, so Return in
+the address field, the find field or a terminal in another split copied
+the note instead (found in review, shown with the real bar in a harness,
+2026-11-26). The agent's button is asked for at every `update` (a
+keystroke, a mark, the bar put in a window), so an agent started while the
+bar is up shows at the next one. The bar floats 16pt from the preview's
 edges (12 in a column under 420pt), 640pt wide at most.
 
 It was the system's glass (`NSGlassEffectView`) for a day, and is not any
