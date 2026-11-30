@@ -195,10 +195,30 @@ final class MarkupSessionTests: XCTestCase {
         XCTAssertFalse(session.isOn)
         // Still there while off: the bar fading out shows what was sent.
         XCTAssertTrue(session.hasNote)
+        session.tool = .pen
         session.turnOn()
         XCTAssertTrue(session.isOn)
         XCTAssertFalse(session.hasNote)
         XCTAssertEqual(session.takeNumber(), 1)
+        XCTAssertEqual(session.tool, .pen, "a new note, the same tool")
+    }
+
+    /// A letter typed and taken out while the copy was made changed
+    /// nothing: the note was sent as it is, and goes.
+    func testANoteChangedAndChangedBackDuringItsCopyIsStillSent() {
+        let session = session()
+        let surface = HeldSurface()
+        session.surface = surface
+        session.turnOn()
+        session.add(mark(session.takeNumber()))
+        session.text.append(NSAttributedString(string: " bigger"))
+        session.copyNote()
+        session.text.append(NSAttributedString(string: "x"))
+        session.text.deleteCharacters(in: NSRange(location: session.text.length - 1, length: 1))
+        surface.replies[0](nil)
+        settle()
+        session.turnOn()
+        XCTAssertFalse(session.hasNote)
     }
 
     /// Words typed while the pictures were written were not sent: the note

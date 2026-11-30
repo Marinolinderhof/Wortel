@@ -153,8 +153,13 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
         // Kept after a copy until a load of the page dropped it, which is
         // whether the agent's edit reloaded the page: the note was there or
         // gone at random (the owner, 2026-11-30). Dropped here and not at
-        // the copy, so the bar fading out still shows what was sent.
-        if sent { end() }
+        // the copy, so the bar fading out still shows what was sent. The
+        // tool in hand stays: a new note, the same pen.
+        if sent {
+            let tool = self.tool
+            end()
+            self.tool = tool
+        }
         isOn = true
         justCopied = false
         Telemetry.capture(.markupStarted(where: place))
@@ -398,7 +403,7 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
                 let copied = MarkupNote.copied(pieces: pieces, marks: references, subject: subject,
                                                whole: wholePicture, details: detailsPath)
                 DispatchQueue.main.async {
-                    self?.finishCopy(copied, marks: marks, number: number, edits: edits,
+                    self?.finishCopy(copied, pieces: pieces, marks: marks, number: number, edits: edits,
                                      into: window, for: target)
                 }
             }
@@ -406,16 +411,22 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
         if let surface { surface.whole(marks, reply: finish) } else { finish(nil) }
     }
 
-    private func finishCopy(_ copied: String, marks: [Mark], number: Int, edits: Int,
+    private func finishCopy(_ copied: String, pieces: [MarkupNote.Piece], marks: [Mark], number: Int, edits: Int,
                             into window: NSWindow?, for target: UUID?) {
         // Ended while the pictures were written: there is no note to copy,
         // and the clipboard may hold a newer one by now.
         guard isCopying, number == copyNumber else { return }
         isCopying = false
-        // What was typed while the pictures were written is not in this copy,
-        // and keeps the note for the next time mark-up is on.
+        // What was typed while the pictures were written is not in this copy.
         editsCopied = edits
-        sent = edits == self.edits
+        // A note changed since (words typed, a mark made or moved) keeps,
+        // for the next time mark-up is on. Told by what it holds, not by a
+        // count of edits: a letter typed and taken out again changed
+        // nothing, and kept a note already sent (found in review). A mark's
+        // picture arriving after the key is no change.
+        sent = MarkChip.pieces(in: text) == pieces
+            && self.marks.map(\.number) == marks.map(\.number)
+            && self.marks.map(\.shape) == marks.map(\.shape)
         // Asked now, not at the key: in the second the pictures took, the
         // agent may have started asking something.
         // Not after Esc or the header's button turned mark-up off while

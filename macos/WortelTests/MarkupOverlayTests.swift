@@ -518,13 +518,11 @@ final class MarkupOverlayTests: XCTestCase {
     /// ⌘C a few words of the note, move the caret, ⌘V them there: through
     /// the window, as a key equivalent reaches the note in the app.
     func testWordsAreCopiedAndPastedWithinTheNote() throws {
-        let general = NSPasteboard.general, was = general.string(forType: .string)
-        defer {
-            general.clearContents()
-            if let was { general.setString(was, forType: .string) }
-        }
         let overlay = mount()
         let text = overlay.noteBar.textView
+        let clipboard = NSPasteboard(name: .init("wortel-note-paste-tests-\(UUID().uuidString)"))
+        defer { clipboard.releaseGlobally() }
+        text.pasteboard = clipboard
         window.makeFirstResponder(text)
         text.insertText("make it bigger", replacementRange: NSRange(location: 0, length: 0))
         text.setSelectedRange(NSRange(location: 8, length: 6))
@@ -534,7 +532,7 @@ final class MarkupOverlayTests: XCTestCase {
                              charactersIgnoringModifiers: letter, isARepeat: false, keyCode: code)!
         }
         XCTAssertTrue(window.performKeyEquivalent(with: command("c", 8)))
-        XCTAssertEqual(general.string(forType: .string), "bigger")
+        XCTAssertEqual(clipboard.string(forType: .string), "bigger")
         text.setSelectedRange(NSRange(location: 0, length: 0))
         XCTAssertTrue(window.performKeyEquivalent(with: command("v", 9)))
         XCTAssertEqual(session.text.string, "biggermake it bigger")

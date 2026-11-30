@@ -643,9 +643,9 @@ of the preview, or for a page by asking the element):
 Three causes, and what changed:
 
 - **A file's marks were not looked for again when the layer came back.**
-  The adapters only heard of a rewrite while they were listening. After a
-  copy mark-up is off with the note kept, and the agent that was handed
-  the note edits that very file. For Markdown the document says where its
+  The adapters only heard of a rewrite while they were listening. After
+  Esc mark-up is off with the note kept (after a copy too, until
+  2026-11-30), and the agent working beside it edits that very file. For Markdown the document says where its
   blocks are before the new layer is in its window, so nothing was heard
   after either. Now `activate` looks for every mark's row or block.
 - **A row was known by its text alone.** In code the nearest line that
@@ -699,8 +699,10 @@ again finds it. ⌘A then ⌫ in the note clears it. A copy (Return or
 ⌘Return) turns it off too, and the note is done with: turning mark-up on
 again starts a new one (`sent`, dropped in `turnOn`). Not dropped at the
 copy itself, which would empty the bar and take the marks while the layer
-is still fading out. Words typed while the pictures were being written
-were not in the copy, and keep the note. Until 2026-11-30 a copied note
+is still fading out. The tool in hand stays. A note changed while the
+pictures were being written (words, a mark made or moved) was not sent as
+it is, and keeps; told by what it holds, not by a count of edits, so a
+letter typed and taken out again does not keep a note already sent. Until 2026-11-30 a copied note
 was kept until the page loaded again, and a copied note holds no reload,
 so whether it was there next time was whether the agent's edit had
 reloaded the page (a `file:` page, a dev server's full reload) or not

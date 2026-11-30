@@ -243,7 +243,10 @@ final class NoteTextView: NSTextView {
     // readable types are `.string` alone (measured 2026-11-30): no ⌘V, no
     // Paste in the menu, worked in the note (the owner's report).
     override func paste(_ sender: Any?) {
-        guard let words = NSPasteboard.general.string(forType: .string), !words.isEmpty else { return }
+        guard let words = pasteboard.string(forType: .string), !words.isEmpty else { return }
+        // What an input method is composing is taken as it stands first, as
+        // a paste anywhere else does, and the words go after it.
+        if hasMarkedText() { unmarkText() }
         breakUndoCoalescing()
         insertText(words, replacementRange: selectedRange())
         breakUndoCoalescing()
@@ -251,6 +254,19 @@ final class NoteTextView: NSTextView {
 
     override func pasteAsPlainText(_ sender: Any?) { paste(sender) }
     override func pasteAsRichText(_ sender: Any?) { paste(sender) }
+
+    /// The clipboard ⌘C, ⌘X and ⌘V use: the system's, unless a test says
+    /// otherwise, so a test run leaves the clipboard as it was.
+    var pasteboard = NSPasteboard.general
+
+    override func copy(_ sender: Any?) {
+        _ = writeSelection(to: pasteboard, types: [.string])
+    }
+
+    override func cut(_ sender: Any?) {
+        guard writeSelection(to: pasteboard, types: [.string]) else { return }
+        delete(sender)
+    }
 
     override var readablePasteboardTypes: [NSPasteboard.PasteboardType] { [.string] }
 
