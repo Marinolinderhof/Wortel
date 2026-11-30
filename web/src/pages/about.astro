@@ -12,7 +12,7 @@ const schema = [{
   isPartOf: { '@id': abs('/#website') }, about: { '@id': abs('/#app') }, inLanguage: 'en',
 }];
 ---
-<Layout title={title} description={description} path="/about" schema={schema} ogImage="/og/about.png">
+<Layout title={title} description={description} path="/about" schema={schema} ogImage="/og/about.png" markdown="/about.md">
   <header class="page phead" data-reveal-group>
     <h1 class="display" data-reveal>{ABOUT.heading}</h1>
     <p class="lead" data-reveal>{ABOUT.lead}</p>

@@ -1067,7 +1067,7 @@ export const ABOUT = {
   who: { title: 'Who makes it', text: 'Wortel is made in the Netherlands by' },
 } as const;
 
-export const GET = {
+export const DOWNLOAD_PAGE = {
   path: '/download',
   title: `Download ${SITE.name} for macOS`,
   description: `Download ${SITE.name}, a native macOS terminal for coding agents. Free, signed and notarized, one app for Apple silicon and Intel, ${MACOS}.`,

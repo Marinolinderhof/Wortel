@@ -4,19 +4,19 @@
 //
 // Two consumers:
 //   pages/llms-full.txt.ts   everything, concatenated, for one-shot retrieval
-//   pages/*.md.ts            one page each (/index.md, /docs.md, /compare.md,
-//                            /updates.md), linked from that page's <head> as
-//                            rel="alternate" type="text/markdown"
+//   pages/*.md.ts            one page each: every page of the site has one, at
+//                            its own address with .md added, linked from its
+//                            <head> as rel="alternate" type="text/markdown"
 //
 // THE COMPARISON IS RENDERED IN FULL, not linked. A model asked "how does
 // Wortel compare to Conductor" has one shot at a fetch, and a dump that answers
 // everything EXCEPT the comparison sends it to a third party's page instead.
 // The verdict is spelled out as a word: "●" and "◐" mean nothing in plain text,
 // and "not published" has to read as itself rather than as a quiet no.
-import { getCollection } from 'astro:content';
+import { getCollection, type CollectionEntry } from 'astro:content';
 import { compareVersions, publicRelease } from '../content.config';
-import { SITE, SECTIONS, FAQ, SPECS, DOCS, FEATURE_PAGES, LEARN, betaNote as beta, type Block, type FeaturePage, type Step } from './site';
-import { COMPARE, APPS, AXES, GROUPS, type Verdict } from './compare';
+import { SITE, SECTIONS, FAQ, SPECS, DOCS, FEATURE_PAGES, LEARN, ABOUT, DOWNLOAD_PAGE, INSTALL_STEPS, LETTER, betaNote as beta, type Block, type FeaturePage, type Step } from './site';
+import { COMPARE, CATEGORIES, APPS, AXES, GROUPS, type Verdict } from './compare';
 import { allDocs, docPath, docsMd as docPages } from './docs';
 
 const abs = (p: string) => new URL(p, SITE.url).href;
@@ -100,6 +100,26 @@ export const compareTables = (level: number): string[] => {
   return out;
 };
 
+/** What /compare says before its grid: the short version, and the four kinds
+ *  of tool with when to pick each. */
+export const compareIntro = (): string[] => [
+  '', ...COMPARE.intro.flatMap((p) => [p, '']),
+  CATEGORIES.map((c) => `- **${c.kind}** (${c.examples}): ${c.what}.${c.useIf ? ` ${c.useIf}` : ''}`).join('\n'),
+];
+
+/** /about, its sections' headings at `level`. */
+export const aboutSections = (level: number): string[] => [
+  '', `${hashes(level)} ${ABOUT.why.title}`, '', ...ABOUT.why.text.flatMap((p) => [p, '']),
+  `${hashes(level)} ${ABOUT.tree.title}: ${ABOUT.tree.tone}`, '',
+  ABOUT.tree.rows.map((r) => `- **${r.y}, ${r.t}.** ${r.d}`).join('\n'), '',
+  `${hashes(level)} ${ABOUT.beliefs.title}: ${ABOUT.beliefs.tone}`, '',
+  ABOUT.beliefs.rows.map(([t, d]) => `- **${t}.** ${d}`).join('\n'), '',
+  `${hashes(level)} ${ABOUT.who.title}`, '', `${ABOUT.who.text} [${SITE.author}](${SITE.authorUrl}).`,
+];
+
+/** The steps on /download, numbered. */
+export const installSteps = (): string => INSTALL_STEPS.map(([step, text], i) => `${i + 1}. **${step}.** ${text}`).join('\n');
+
 /** A feature page's parts and its reference rows, their headings at `level`. */
 export const featureSections = (page: FeaturePage, level: number): string[] => {
   const out: string[] = [];
@@ -169,8 +189,13 @@ export const llmsFull = async (): Promise<string> => [
   '', `## ${LEARN.heading}: ${LEARN.tone}`, '', LEARN.lead, '', `Source: ${abs(LEARN.path)}`,
   ...learnSections(3),
   ...faq(),
-  ...compareTables(2),
+  '', `## ${COMPARE.heading}`, '', COMPARE.lead, '', `Source: ${abs('/compare')}`,
+  ...compareIntro(),
+  ...compareTables(3),
   ...specs(),
+  '', `## ${ABOUT.heading}`, '', ABOUT.lead, '', `Source: ${abs(ABOUT.path)}`,
+  ...aboutSections(3),
+  '', `## ${DOWNLOAD_PAGE.heading}`, '', DOWNLOAD_PAGE.lead, '', `Source: ${abs(DOWNLOAD_PAGE.path)}`, '', installSteps(),
   ...footer(),
 ].join('\n');
 
@@ -250,7 +275,77 @@ export const compareMd = (): string => [
   ...facts(),
   '',
   '---',
+  ...compareIntro(),
   ...compareTables(2),
+  ...footer(),
+].join('\n');
+
+/** /about as Markdown. */
+export const aboutMd = (): string => [
+  `# ${ABOUT.heading}`,
+  '',
+  `> ${ABOUT.lead}`,
+  '',
+  `Source: ${abs(ABOUT.path)}`,
+  ...facts(),
+  '',
+  '---',
+  ...aboutSections(2),
+  ...footer(),
+].join('\n');
+
+/** /download as Markdown: where the app is, what it needs, and the steps. */
+export const downloadMd = (): string => [
+  `# ${DOWNLOAD_PAGE.heading}`,
+  '',
+  `> ${DOWNLOAD_PAGE.lead}`,
+  '',
+  `Source: ${abs(DOWNLOAD_PAGE.path)}`,
+  ...facts(),
+  `Changelog: ${abs('/updates.md')}`,
+  '',
+  '---',
+  '',
+  installSteps(),
+  '',
+  `More: [Install](${abs('/docs/install.md')}), [Start an agent](${abs('/docs/agents.md')})`,
+  ...footer(),
+].join('\n');
+
+/** /letter as Markdown. */
+export const letterMd = (): string => [
+  `# The ${SITE.name} letter`,
+  '',
+  `> ${LETTER.line}`,
+  '',
+  `Source: ${abs('/letter')}`,
+  '',
+  '---',
+  '',
+  `The form is on ${abs('/letter')}. Nothing is sent until the address is confirmed from a mail.`,
+  '',
+  '## What is kept',
+  '',
+  `${LETTER.kept} [Privacy](${abs('/privacy.md')}) has the rest.`,
+  '',
+  '## Without an address',
+  '',
+  `Every release is on the [changelog](${abs('/updates.md')}), which is also an [Atom feed](${abs('/feed.xml')}). ${SITE.name} updates itself either way.`,
+  ...footer(),
+].join('\n');
+
+/** A legal page (/privacy, /terms) as Markdown: the file it is written in. */
+export const legalMd = (entry: CollectionEntry<'legal'>): string => [
+  `# ${entry.data.title}`,
+  '',
+  `> ${entry.data.description}`,
+  '',
+  `Source: ${abs(`/${entry.id}`)}`,
+  `Updated: ${entry.data.updated.toISOString().slice(0, 10)}`,
+  '',
+  '---',
+  '',
+  (entry.body ?? '').trim(),
   ...footer(),
 ].join('\n');
 
