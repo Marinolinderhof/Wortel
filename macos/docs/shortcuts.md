@@ -145,7 +145,9 @@ split that split, whichever one has the keyboard, and the new split holds an
 empty tab that asks what goes there. ⌘D and ⇧⌘D split the one you're in and
 put a terminal there: a key does not ask. A split narrower than about 240
 points shows no split buttons, so its tabs have the room. ⌘D, a tab's
-right-click and a drag to an edge still split it.
+right-click and a drag to an edge still split it. A zoomed split (⇧⌘↩) shows
+none either: its row ends in one button, two arrows pointing in, that shows
+the other splits again.
 
 At the right end of the titlebar are two buttons, both about the session:
 what it is running, and **"…"** at the edge, which is the session itself
@@ -278,7 +280,8 @@ How to split:
 - ⌘D and ⇧⌘D, also in the Tab menu: a new terminal in a split beside or under
   the one you're in.
 - The two split buttons at the end of a split's row: that split, with an
-  empty tab in the new one that asks what goes there.
+  empty tab in the new one that asks what goes there. A zoomed split has
+  none.
 - A right-click on a tab, then Split Right or Split Down: that tab moves into
   a new split. The two items are there only when the tab is not the only one
   in its split.

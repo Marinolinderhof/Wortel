@@ -12,8 +12,9 @@ import SwiftUI
 /// the keyboard. Along the top of the window it is a titlebar row; lower
 /// down, a row on a page (`SplitLeafView`).
 ///
-/// Nothing at the trailing end until the split is zoomed: then one button
-/// says so, and puts the others back.
+/// At the trailing end, Split Right and Split Down while the row has room
+/// for them; while the split is zoomed, only the button that puts the
+/// others back.
 @MainActor
 final class PaneBar: ChromeBarView, LeafBar {
     let strip = SideTabStrip()
@@ -99,9 +100,16 @@ final class PaneBar: ChromeBarView, LeafBar {
 
     /// Show the split buttons while the row has room for them beside a tab,
     /// and keep the gap before them only while something is there.
+    ///
+    /// A zoomed split shows none: its row ends in the one button that shows
+    /// the others again, alone, so the way out is the only thing there.
+    /// (⌘D still splits it, and ends the zoom.) It keeps the same spacing
+    /// as every other button: an extra 8pt before the session's corner was
+    /// tried on 2026-11-30 and looked like a mistake.
     private func fitSplitButtons() {
+        let zoomed = !unzoom.isHidden
         let room = bounds.width - max(8, leadingClearance) - max(8, trailingClearance)
-        let hides = room < Self.roomForSplitButtons
+        let hides = zoomed || room < Self.roomForSplitButtons
         if splitRight.isHidden != hides {
             splitRight.isHidden = hides
             splitDown.isHidden = hides
@@ -156,6 +164,13 @@ final class PaneBar: ChromeBarView, LeafBar {
 /// The button a zoomed split's row shows, the only sign that there are others
 /// behind it: pressing it shows them all again. Hidden otherwise. Every row
 /// has one (`LeafBar.unzoom`).
+///
+/// A plain glyph button, as the window's corner has, filled only under the
+/// pointer. It was lit all the time until 2026-11-30, and then for an hour
+/// words and a key ("Show All Splits ⇧⌘↩"); the owner wanted neither: a
+/// fill that never goes reads as a stuck hover, and the words were "a label
+/// and shortcut", not a button like the others. The two arrows pointing in
+/// are the Mac's "make it small again". The key is in its tooltip.
 @MainActor
 final class ZoomedButton: HoverFillButton {
     init() {
@@ -169,7 +184,6 @@ final class ZoomedButton: HoverFillButton {
             width,
             heightAnchor.constraint(equalToConstant: Chrome.controlSize),
         ])
-        isSelected = true
         isHidden = true
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
