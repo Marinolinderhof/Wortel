@@ -143,7 +143,9 @@ Smaller choices, open to change in a phase's plan:
 - A mark's colour is given, from the system's colours, and its chip matches.
 - The header button and a shortcut turn it on, Esc turns it off.
 - Return copies and ends mark-up. A note is kept while its file or page stays
-  where it is, so turning mark-up on again finds it.
+  where it is, so turning mark-up on again finds it. (Since 2026-11-30 only
+  after Esc: a copied note is done with, and the next turn on starts a new
+  one. `docs/decisions.md`.)
 - Pictures and details files go in a folder an agent can read, and are
   removed after some days. Both the place and the number are the phase's to
   pick, with the reason.

@@ -937,6 +937,27 @@ final class MarkupTests: XCTestCase {
         XCTAssertEqual(pixels.at(x: 80, y: 260), .init(r: 0, g: 0, b: 255))
     }
 
+    func testAnOutlineRunsInsideWhereItsElementMeetsTheClip() {
+        let card = CGRect(x: 0, y: 0, width: 300, height: 100)
+        // Inside, away from every edge: just outside the element.
+        XCTAssertEqual(MarkDrawing.outlineRect(around: CGRect(x: 20, y: 20, width: 100, height: 40), within: card, width: 2),
+                       CGRect(x: 19, y: 19, width: 102, height: 42))
+        // The card's last row, flush with its bottom: that side runs just
+        // inside, the rest stay outside.
+        let row = CGRect(x: 20, y: 60, width: 260, height: 40)
+        let along = MarkDrawing.outlineRect(around: row, within: card, width: 2)
+        XCTAssertEqual(along, CGRect(x: 19, y: 59, width: 262, height: 40))
+        // So the whole stroke is inside the card.
+        XCTAssertLessThanOrEqual(along.maxY + 1, card.maxY)
+        // Flush on every side: all four inside.
+        XCTAssertEqual(MarkDrawing.outlineRect(around: card, within: card, width: 2), card.insetBy(dx: 1, dy: 1))
+        // Scrolled half out of the card: that side is left to be cut.
+        XCTAssertEqual(MarkDrawing.outlineRect(around: CGRect(x: 20, y: 80, width: 100, height: 40), within: card, width: 2).maxY,
+                       121)
+        // No clip at all: outside.
+        XCTAssertEqual(MarkDrawing.outlineRect(around: row, within: .infinite, width: 2), row.insetBy(dx: -1, dy: -1))
+    }
+
     func testAMarkOutsideWhatIsPicturedIsSaidToBeMissing() throws {
         // Two marks 30,000 apart in something 60,000 tall: the stretch
         // pictured is cut at 24 screens, and the second mark is past it.

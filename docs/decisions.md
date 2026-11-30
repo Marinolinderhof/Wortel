@@ -3773,3 +3773,17 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   ⌘0 do nothing after a pinch and could not work for an image, whose
   zoom has no type size to be a ratio of. The image zoom is not kept: a
   picture opened again opens fitted.
+- **2026-11-30. A copied note is done with.** Return or ⌘Return turns
+  mark-up off, and turning it on again starts a new note; Esc still keeps
+  it. This takes back "After a copy the note is still there" (2026-11-25),
+  which the owner chose so a note could be copied again or added to. In
+  use it came and went at random: a copied note holds no reload, so the
+  agent's edit that reloaded the page (a `file:` page, a dev server's full
+  reload) dropped it, and one that did not (CSS, a hot update) left it,
+  marks and all, over the fixed page. A reload held while marking up also
+  ran the moment the note was copied. The owner, asked, chose done over
+  kept-until-cleared, which would have meant finding every picked element
+  again on the reloaded page and old marks over the page that was fixed.
+  Dropped at the next turn on rather than at the copy, so the bar fades
+  out with what was sent in it; words typed while the copy was being made
+  keep the note (`macos/docs/architecture/mark-up.md`, "When it ends").
