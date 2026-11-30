@@ -23,16 +23,21 @@ import FileMain from '../../app/gen/FileMain.astro';
 import Changes from '../../app/gen/Changes.astro';
 import History from '../../app/gen/History.astro';
 import Files from '../../app/gen/Files.astro';
+import { chapters as names } from '../../data/site';
 interface Props {
   /** Which photo, and which part of it (Stage.astro). */
   photo?: string;
   at?: string;
   zoom?: number;
+  /** Other work for the window than the canvas's (Stage.astro). */
+  example?: object;
 }
-const { photo = 'lake', at = '20% 30%', zoom = 1.5 } = Astro.props;
-const chapters = ['Changes', 'History', 'Files', 'Preview'];
+const { photo = 'lake', at = '20% 30%', zoom = 1.5, example } = Astro.props;
+// The chapters are named by the steps under the film on /learn (LEARN in
+// data/site.ts), so a tab and its step are one word.
+const chapters = names('review');
 ---
-<Stage film="review" chapters={chapters} photo={photo} at={at} zoom={zoom} fold>
+<Stage film="review" chapters={chapters} photo={photo} at={at} zoom={zoom} example={example} fold>
   <Window data-rwin data-narrow>
     <div class="rv-slot rv-sb"><Sidebar /></div>
     <div class="rv-div rv-sbdiv"></div>
@@ -80,9 +85,8 @@ const chapters = ['Changes', 'History', 'Files', 'Preview'];
      out again on the way (README, Motion). */
   .rv-side .rv-pane { min-width: var(--col); width: 100%; justify-self: end; }
 
-  /* Keys show over the terminal, in the room it keeps clear above its prompt
-     (scripts/review.ts says where). */
-  .keys { translate: -50% -50%; }
+  /* Keys show in the band under the window, as every film's (site.css,
+     [data-keys]); a word key is a wider cap. */
   .keys kbd.wide { min-width: 96px; font-size: 15px; }
 
   /* Narrower than the stage's full width the sidebar folds, as the other

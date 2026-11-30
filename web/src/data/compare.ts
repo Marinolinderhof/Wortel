@@ -19,14 +19,31 @@
 // believes comparison pages, and it is also how you end up wrong in public
 // about someone else's software.
 //
-// Checked against, at the time of writing:
-//   Ghostty, iTerm2, tmux    their own docs and long-standing behaviour
-//   Warp                     docs.warp.dev (agent notifications, Rust/GPU client)
-//   cmux                     github.com/manaflow-ai/cmux README
-//   Conductor                conductor.build and its docs
-//   Emdash                   github.com/generalaction/emdash and emdash.ai
-//   Superset                 github.com/superset-sh/superset README
-//   herdr                    herdr.dev and its compare page
+// Checked against, on 2026-11-30 (every changed cell opened at its source):
+//   Ghostty      ghostty.org/docs (features/applescript, the 1.3.0 release
+//                notes) and the README of github.com/ghostty-org/ghostty
+//   iTerm2       iterm2.com: downloads.html (the changelog),
+//                documentation-restoration.html, claude-code-integration.html
+//   Warp         docs.warp.dev: code/code-review, agents/cli-agents/overview,
+//                terminal/sessions/session-restoration
+//   cmux         github.com/manaflow-ai/cmux README, cmux.com/docs/changelog.md
+//   Conductor    conductor.build: llms-full.txt (the cloud FAQ), docs/api,
+//                docs/reference/settings, docs/troubleshooting/issues, and the
+//                0.95.0 changelog (Electron)
+//   Emdash       emdash.com/docs (providers, tmux-sessions, contributing) and
+//                the README of github.com/generalaction/emdash. The desktop
+//                app is "Emdash Classic" since November 2026; the cells are
+//                about it, not the cloud product on the homepage
+//   Paradev      formerly Superset: superset.sh and github.com/superset-sh
+//                redirect to paradev.com and github.com/ParadevAI/Paradev.
+//                docs.paradev.com: keep-agents-running, agent-status, cli
+//   Herdr TUI    herdr.dev/tui and github.com/herdrdev/herdr (CHANGELOG.md).
+//                herdr.dev now leads with a native app, which this column
+//                does not describe: the cells are the terminal program's
+//   tmux         its man page and github.com/tmux/tmux
+//
+// A cell that rests on a product saying nothing ("You run git yourself") is
+// the long-standing behaviour of a terminal, not a published answer.
 //
 // HOUSE RULE, same as site.ts: no em dashes anywhere in copy.
 // ==========================================================================
@@ -53,9 +70,9 @@ export const APPS: App[] = [
   { key: 'warp', name: 'Warp', kind: 'Terminal with an agent in it' },
   { key: 'cmux', name: 'cmux', kind: 'Agent terminal on Ghostty' },
   { key: 'conductor', name: 'Conductor', kind: 'Agent manager' },
-  { key: 'emdash', name: 'Emdash', kind: 'Agent manager' },
-  { key: 'superset', name: 'Superset', kind: 'Agent manager' },
-  { key: 'herdr', name: 'herdr', kind: 'Agent runtime' },
+  { key: 'emdash', name: 'Emdash Classic', kind: 'Agent manager' },
+  { key: 'superset', name: 'Paradev', kind: 'Agent manager, formerly Superset' },
+  { key: 'herdr', name: 'Herdr TUI', kind: 'Agent runtime, in your terminal' },
   { key: 'tmux', name: 'tmux', kind: 'Terminal multiplexer' },
 ];
 
@@ -96,7 +113,7 @@ export const AXES: Axis[] = [
     q: 'A real terminal you type in',
     short: 'a real terminal',
     cells: {
-      wortel: { v: 'yes', note: 'Ghostty’s engine, unmodified' },
+      wortel: { v: 'yes', note: 'On Ghostty’s engine' },
       ghostty: { v: 'yes', note: 'The whole point' },
       iterm2: { v: 'yes', note: 'The whole point' },
       warp: { v: 'yes', note: 'A Rust, GPU rendered client' },
@@ -114,12 +131,12 @@ export const AXES: Axis[] = [
     short: 'fully native macOS',
     cells: {
       wortel: { v: 'yes', note: 'Swift, AppKit, SwiftUI, Metal' },
-      ghostty: { v: 'yes', note: 'Swift and AppKit on macOS' },
+      ghostty: { v: 'yes', note: 'Swift and SwiftUI on macOS' },
       iterm2: { v: 'yes', note: 'Objective-C and AppKit' },
       warp: { v: 'partial', note: 'Rust and GPU, drawn rather than AppKit' },
       cmux: { v: 'yes', note: 'Swift and AppKit' },
-      conductor: { v: 'unknown', note: 'A Mac app; the stack is not published' },
-      emdash: { v: 'no', note: 'Cross-platform desktop app' },
+      conductor: { v: 'no', note: 'Electron' },
+      emdash: { v: 'no', note: 'Electron' },
       superset: { v: 'no', note: 'Electron' },
       herdr: { v: 'no', note: 'A terminal user interface' },
       tmux: { v: 'no', note: 'A terminal user interface' },
@@ -130,14 +147,14 @@ export const AXES: Axis[] = [
     q: 'The work survives the window closing',
     short: 'survives quitting',
     cells: {
-      wortel: { v: 'yes', note: 'Shells run under a keeper process' },
+      wortel: { v: 'yes', note: 'A process outside the app holds the shells' },
       ghostty: { v: 'no', note: 'The shell is a child of the app' },
-      iterm2: { v: 'no', note: 'The shell is a child of the app' },
+      iterm2: { v: 'partial', note: 'Jobs survive a crash or an upgrade, not a quit' },
       warp: { v: 'no', note: 'The shell is a child of the app' },
-      cmux: { v: 'no', note: 'The shell is a child of the app' },
-      conductor: { v: 'unknown', note: 'Not published' },
-      emdash: { v: 'unknown', note: 'Not published' },
-      superset: { v: 'partial', note: 'Sessions survive a restart; processes not stated' },
+      cmux: { v: 'partial', note: 'The layout returns; live shells need its tmux mode' },
+      conductor: { v: 'partial', note: 'Local sessions end with the app; cloud ones run on' },
+      emdash: { v: 'partial', note: 'With tmux, which you turn on' },
+      superset: { v: 'yes', note: 'A background daemon owns the terminals' },
       herdr: { v: 'yes', note: 'The server owns the shells' },
       tmux: { v: 'yes', note: 'The server owns the shells' },
     },
@@ -147,7 +164,7 @@ export const AXES: Axis[] = [
     q: 'A git worktree per agent',
     short: 'a worktree per agent',
     cells: {
-      wortel: { v: 'yes', note: 'A session opens on a branch' },
+      wortel: { v: 'yes', note: 'A worktree session for each' },
       ghostty: { v: 'no', note: 'You run git yourself' },
       iterm2: { v: 'no', note: 'You run git yourself' },
       warp: { v: 'no', note: 'You run git yourself' },
@@ -155,7 +172,7 @@ export const AXES: Axis[] = [
       conductor: { v: 'yes', note: 'A workspace and a branch per task' },
       emdash: { v: 'yes', note: 'Its core idea' },
       superset: { v: 'yes', note: 'Its core idea' },
-      herdr: { v: 'no', note: 'Pairs with a tool that does' },
+      herdr: { v: 'partial', note: 'Opens worktrees on request' },
       tmux: { v: 'no', note: 'You run git yourself' },
     },
   },
@@ -165,15 +182,15 @@ export const AXES: Axis[] = [
     short: 'knows who is waiting',
     cells: {
       wortel: { v: 'yes', note: 'The agent says so, no guessing' },
-      ghostty: { v: 'no', note: 'A bell, at best' },
-      iterm2: { v: 'no', note: 'A bell, at best' },
-      warp: { v: 'yes', note: 'Agent notifications, on by default' },
+      ghostty: { v: 'no', note: 'A bell, or an alert when a command ends' },
+      iterm2: { v: 'yes', note: 'Session Status, for agents that report' },
+      warp: { v: 'yes', note: 'Agent notifications, after a one-time setup' },
       cmux: { v: 'yes', note: 'Rings, badges, a notification panel' },
-      conductor: { v: 'unknown', note: 'Not published' },
-      emdash: { v: 'unknown', note: 'Not published' },
+      conductor: { v: 'yes', note: 'The sidebar shows a session that needs input' },
+      emdash: { v: 'yes', note: 'Hooks report working, waiting or done' },
       superset: { v: 'yes', note: 'Indicators, chimes and a Dock badge' },
       herdr: { v: 'yes', note: 'Working, blocked or idle, per pane' },
-      tmux: { v: 'no', note: 'Nothing reads the pane' },
+      tmux: { v: 'no', note: 'Bell and activity flags, at best' },
     },
   },
   {
@@ -183,12 +200,12 @@ export const AXES: Axis[] = [
     cells: {
       wortel: { v: 'yes', note: 'Nothing is installed into any agent' },
       ghostty: { v: 'yes', note: 'Nothing to install' },
-      iterm2: { v: 'yes', note: 'Nothing to install' },
-      warp: { v: 'partial', note: 'Codex needs a line in its own config' },
+      iterm2: { v: 'partial', note: 'Optional hooks for Claude Code and Codex' },
+      warp: { v: 'partial', note: 'A plugin for Claude Code, a line for Codex' },
       cmux: { v: 'no', note: 'Writes hooks into each agent' },
       conductor: { v: 'unknown', note: 'Not published' },
-      emdash: { v: 'yes', note: 'Detects the CLIs you have installed' },
-      superset: { v: 'unknown', note: 'Not published' },
+      emdash: { v: 'no', note: 'Adds marked hooks to each agent’s config' },
+      superset: { v: 'no', note: 'Installs hooks into each agent’s config' },
       herdr: { v: 'partial', note: 'Prefers hooks, works without them' },
       tmux: { v: 'yes', note: 'Nothing to install' },
     },
@@ -200,9 +217,9 @@ export const AXES: Axis[] = [
     cells: {
       wortel: { v: 'yes', note: 'Changes, History, Files and previews' },
       ghostty: { v: 'no', note: 'Another app' },
-      iterm2: { v: 'no', note: 'Another app' },
-      warp: { v: 'no', note: 'Another app' },
-      cmux: { v: 'partial', note: 'Branch and PR status, not diffs' },
+      iterm2: { v: 'partial', note: 'A diff view, with its Claude Code integration' },
+      warp: { v: 'yes', note: 'A Code Review panel for git diffs' },
+      cmux: { v: 'partial', note: 'A diff viewer, and branch and PR status' },
       conductor: { v: 'yes', note: 'Review the diff, open a PR, merge' },
       emdash: { v: 'yes', note: 'Diffs, pull requests and CI checks' },
       superset: { v: 'yes', note: 'Inspect, comment on and edit the changes' },
@@ -216,13 +233,13 @@ export const AXES: Axis[] = [
     short: 'agents can drive it',
     cells: {
       wortel: { v: 'yes', note: 'A bundled wortel command, over a socket' },
-      ghostty: { v: 'partial', note: 'Some CLI actions, no session API' },
-      iterm2: { v: 'yes', note: 'A Python API and AppleScript' },
+      ghostty: { v: 'partial', note: 'AppleScript for windows, tabs and input' },
+      iterm2: { v: 'yes', note: 'A Python API' },
       warp: { v: 'unknown', note: 'Agent APIs; session control not published' },
       cmux: { v: 'yes', note: 'A CLI and a socket API' },
-      conductor: { v: 'yes', note: 'A Conductor API' },
+      conductor: { v: 'yes', note: 'An API and MCP, for cloud workspaces' },
       emdash: { v: 'unknown', note: 'Not published' },
-      superset: { v: 'yes', note: 'A superset binary and a TypeScript SDK' },
+      superset: { v: 'yes', note: 'A paradev command, an SDK and an MCP server' },
       herdr: { v: 'yes', note: 'The CLI is the API' },
       tmux: { v: 'yes', note: 'send-keys, and a full command set' },
     },
@@ -232,14 +249,14 @@ export const AXES: Axis[] = [
     q: 'Next to nothing to configure',
     short: 'next to nothing to configure',
     cells: {
-      wortel: { v: 'yes', note: 'Five settings. No config file' },
+      wortel: { v: 'yes', note: 'Six settings. No config file' },
       ghostty: { v: 'no', note: 'A config file, often a large one' },
       iterm2: { v: 'no', note: 'A large settings window' },
       warp: { v: 'no', note: 'Settings, themes and agent profiles' },
       cmux: { v: 'no', note: 'Reads your Ghostty config' },
-      conductor: { v: 'unknown', note: 'Not published' },
+      conductor: { v: 'partial', note: 'Settings in the app, no config file' },
       emdash: { v: 'partial', note: 'Detects your CLIs; providers to set up' },
-      superset: { v: 'partial', note: 'An optional .superset/config.json' },
+      superset: { v: 'partial', note: 'An optional .paradev/config.json' },
       herdr: { v: 'no', note: 'Config, plugins and keybinds' },
       tmux: { v: 'no', note: 'A .tmux.conf' },
     },
@@ -289,7 +306,7 @@ export const CATEGORIES: Category[] = [
   {
     key: 'terminals',
     kind: 'Terminal emulators',
-    what: 'A terminal, and nothing else',
+    what: 'A terminal for everything',
     examples: 'Ghostty, iTerm2, Kitty, Alacritty',
     useIf: 'Pick one if you run a single agent and want a terminal, nothing more. Ghostty is excellent, and Wortel runs its engine.',
   },
@@ -298,20 +315,20 @@ export const CATEGORIES: Category[] = [
     kind: 'Agent terminals',
     what: 'A terminal arranged for agents',
     examples: 'cmux, Warp',
-    useIf: 'Pick one if tab layout and notifications are the problem you actually have, and you want your own Ghostty config respected.',
+    useIf: 'Pick one if tab layout and notifications are the problem you have. cmux also reads your own Ghostty config.',
   },
   {
     key: 'managers',
-    kind: 'Agent manager apps',
+    kind: 'Agent managers',
     what: 'An app that runs agents for you',
-    examples: 'Conductor, Emdash, Superset',
+    examples: 'Conductor, Emdash, Paradev',
     useIf: 'Pick one if you want a task board, a review queue and a pull request at the end, and you do not mind the terminal being a panel inside it.',
   },
   {
     key: 'runtimes',
     kind: 'Multiplexers and runtimes',
     what: 'A server your terminal attaches to',
-    examples: 'tmux, Zellij, herdr',
+    examples: 'tmux, Zellij, Herdr',
     useIf: 'Pick one if the work has to outlive the machine you are sitting at, and you are happy driving it from a terminal you bring yourself.',
   },
 ];
@@ -320,14 +337,14 @@ export const COMPARE = {
   title: `${SITE.name} compared: Ghostty, Warp, cmux, Conductor and more`,
   description:
     `How ${SITE.name} compares with Ghostty, iTerm2 and Warp, with agent managers like ` +
-    `Conductor, Emdash and Superset, and with cmux, herdr and tmux, feature by feature.`,
+    `Conductor, Emdash and Paradev, and with cmux, Herdr and tmux, feature by feature.`,
   heading: 'Where Wortel sits',
   lead:
-    'Four kinds of tool have grown up around running coding agents, and they are not really competing for the same job. This is the map, with Wortel on it.',
+    'Four kinds of tool have grown up around running coding agents, and they are not competing for the same job. This is the map, with Wortel on it.',
 
   intro: [
     'If you run one agent at a time, a terminal is a terminal and you should use whichever you like. The moment there are four, three questions start to matter: which one is waiting on you, whether they are editing the same files, and what happens to them when you close the lid.',
-    'The manager apps answered the second one first, by giving each agent its own git worktree, and built review tools around that. The multiplexers answered the third, by owning the shells in a background server so the client can go away. The agent terminals answered the first, with rings and badges and notification panels. Wortel is the one that is a real terminal and answers all three.',
+    'The agent managers answered the second one first, by giving each agent its own git worktree, and built review tools around that. The multiplexers answered the third, by owning the shells in a background server so the client can go away. The agent terminals answered the first, with rings and badges and notification panels. Since then each kind has reached for the others’ answers, which is what the grid below is for. Wortel answers all three in a native terminal, and installs nothing into your agents to do it.',
   ],
 
   tableHeading: 'Compare, app by app',
@@ -335,5 +352,5 @@ export const COMPARE = {
     'Pick the apps to set beside Wortel. Every answer was read off that product’s own site, docs or repository.',
 
   caveat:
-    'These tools ship weekly and this page does not, so check anything that decides it for you. Where a product does not publish an answer the cell says "not published" rather than guessing: that is not a polite way of saying no. Corrections are welcome, and anything wrong here is a mistake rather than a position.',
+    'These tools ship weekly and this page does not, so check anything that decides it for you. Where a product does not publish an answer the cell says “not published” and does not guess: that is not a polite way of saying no. Corrections are welcome, and anything wrong here is a mistake, not a position.',
 } as const;

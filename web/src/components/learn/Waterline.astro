@@ -1,0 +1,209 @@
+---
+// The last part of /learn, and the name said out loud: wortel is root. A
+// flow on the dot grid (site.css, a flow), cut in two by the surface. Above
+// it, the app. Under it, the process that holds every terminal, and the
+// three shells it holds, each printing as it goes. What travels the wires
+// is what the shells print, on its way up to the app.
+//
+// A film in four chapters (scripts/film.ts), with the steps under it
+// following along (components/learn/Steps.astro):
+//   At work        the app and the shells, at work;
+//   Quit           ⌘Q, and the app goes, and its wire with it;
+//   Still at work  the shells print on, and two agents finish;
+//   Open again     the app comes back to them, as they are now.
+// The words are LEARN.waterline in data/site.ts. Not the app's window: a
+// diagram, in the site's own type (it was a sidebar on the lake, and a
+// sidebar that small read as a squashed app).
+import Stage from '../Stage.astro';
+import { LEARN } from '../../data/site';
+const W = LEARN.waterline;
+const chapters = W.steps.map((s) => s.name);
+const n = W.shells.length;
+/** A shell's session as the sidebar names it (LEARN.example). */
+const rows: Record<string, { name: string }> = LEARN.example.rows;
+const shown = (name: string) => rows[name]?.name ?? name;
+const state = { on: W.app.on, off: W.app.off, open: W.app.window[1], closed: W.app.window[2] };
+---
+<Stage film="roots" chapters={chapters} grid class="wl">
+  <div class="wlf" data-wlf data-nosnippet data-words={JSON.stringify(state)} data-shells={JSON.stringify(W.shells.map((s) => s.lines.length))}>
+    <svg class="wires" aria-hidden="true">
+      <path class="up" data-from="app" data-to="keeper" />
+      {W.shells.map((_, i) => <path data-from="keeper-out" data-to={`shell-${i}`} />)}
+    </svg>
+    <div class="packets" aria-hidden="true">
+      <i class="packet app-wire" data-on="keeper" style="--d:-0.6s"></i>
+      <i class="packet app-wire" data-on="keeper" style="--d:-1.8s"></i>
+      {W.shells.map((_, i) => <i class="packet" data-on={`shell-${i}`} data-of={i} style={`--d:${-i * 0.7}s;--t:${2.2 + i * 0.3}s`}></i>)}
+    </div>
+
+    <p class="lane above">{W.above}</p>
+    <div class="node app" data-app>
+      <header>
+        <img src="/icon-128.png" width="16" height="16" alt="" />
+        <span class="title">{W.app.name}</span>
+        <span class="end kind state"><i class="led" aria-hidden="true"></i><span data-app-state>{W.app.on}</span></span>
+      </header>
+      <dl>
+        <dt>{W.app.window[0]}</dt><dd data-app-window>{W.app.window[1]}</dd>
+        <dt>{W.app.sessions}</dt><dd>{n}</dd>
+        <dt>{W.app.done}</dt><dd data-app-done>0</dd>
+      </dl>
+      <p class="gone" data-gone>{W.gone}</p>
+      <i class="port out" data-port="app" aria-hidden="true"></i>
+    </div>
+
+    <div class="surface"><span class="lane below">{W.below}</span></div>
+
+    <div class="node keeper">
+      <i class="port" data-port="keeper" aria-hidden="true"></i>
+      <header><span class="title proc">{W.keeper.name}</span><span class="end kind">{W.keeper.kind}</span></header>
+      <dl>{W.keeper.rows.map(([t, d]) => <><dt>{t}</dt><dd>{d}</dd></>)}</dl>
+      <i class="port out" data-port="keeper-out" aria-hidden="true"></i>
+    </div>
+
+    <ul class="shells wapp" style={`--n:${n}`}>
+      {W.shells.map((s, i) => (
+        <li class="node shell" data-shell={i}>
+          <i class="port" data-port={`shell-${i}`} aria-hidden="true"></i>
+          <header>
+            <span class="title">{shown(s.name)}</span>
+            <span class="end shellstate"><span class="wave" aria-hidden="true"><i></i><i></i><i></i></span><span class="dot bg-chart-2" aria-hidden="true"></span></span>
+          </header>
+          <div class="body">
+            <p class="cmd">$ {s.agent}</p>
+            <ol class="printed" data-out>{s.lines.map((l) => <li data-off>{l}</li>)}</ol>
+          </div>
+        </li>
+      ))}
+    </ul>
+    <div class="keys glass" data-keys="quit" aria-hidden="true"><kbd>⌘</kbd><kbd>Q</kbd></div>
+  </div>
+</Stage>
+
+<script>
+  import { gsap } from 'gsap';
+  import { pressKeys, reduced } from '../../scripts/app';
+  import { film } from '../../scripts/film';
+  import { wires } from '../../scripts/wires';
+  const root = document.querySelector<HTMLElement>('[data-film="roots"]');
+  if (root) {
+    const flow = root.querySelector<HTMLElement>('[data-wlf]')!;
+    wires(flow);
+    // The words for the app's state, and how many lines each shell prints
+    // (data/site.ts is for the build only).
+    const STATE = JSON.parse(flow.dataset.words!) as { on: string; off: string; open: string; closed: string };
+    const LINES = JSON.parse(flow.dataset.shells!) as number[];
+    const app = flow.querySelector<HTMLElement>('[data-app]')!;
+    const appState = flow.querySelector<HTMLElement>('[data-app-state]')!;
+    const appWindow = flow.querySelector<HTMLElement>('[data-app-window]')!;
+    const appDone = flow.querySelector<HTMLElement>('[data-app-done]')!;
+    const gone = flow.querySelector<HTMLElement>('[data-gone]')!;
+    const quitKeys = flow.querySelector<HTMLElement>('[data-keys="quit"]')!;
+    const shells = Array.from(flow.querySelectorAll<HTMLElement>('[data-shell]'));
+    const packets = Array.from(flow.querySelectorAll<HTMLElement>('.packet[data-of]'));
+
+    // What each shell has printed by the end of each chapter: one line
+    // working, two when you quit, all four by the time you come back, but
+    // the third agent is still at it. A shell is done on its last line,
+    // unless it is the one still working.
+    const STILL = 2;
+    const printed = [[1, 1, 1], [2, 2, 2], [4, 4, 3], [4, 4, 3]];
+    const done = (shell: number, lines: number) => shell !== STILL && lines === LINES[shell];
+
+    const show = (chapter: number, animate: boolean) => {
+      const counts = printed[chapter];
+      shells.forEach((el, i) => {
+        const items = Array.from(el.querySelectorAll<HTMLElement>('[data-out] li'));
+        items.forEach((li, k) => {
+          // Off lines keep their room, so the film never changes height.
+          const was = li.hasAttribute('data-off');
+          const off = k >= counts[i];
+          li.toggleAttribute('data-off', off);
+          if (animate && was && !off) gsap.fromTo(li, { opacity: 0, y: 4 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out', delay: 0.3 + k * 0.05 + i * 0.4, clearProps: 'all' });
+        });
+        const finished = done(i, counts[i]);
+        el.toggleAttribute('data-done', finished);
+        // A shell that is done sends nothing more up the wire.
+        packets[i].hidden = finished;
+      });
+    };
+    /** The app, running or not. It knows what it saw: while it is gone, nothing. */
+    const running = (on: boolean, chapter: number, animate: boolean) => {
+      flow.toggleAttribute('data-quit', !on);
+      appState.textContent = on ? STATE.on : STATE.off;
+      appWindow.textContent = on ? STATE.open : STATE.closed;
+      if (on) appDone.textContent = String(printed[chapter].filter((c, i) => done(i, c)).length);
+      const d = animate && !reduced() ? 1 : 0;
+      gsap.to(app, { opacity: on ? 1 : 0.55, duration: 0.5 * d, ease: on ? 'power3.out' : 'power2.inOut', overwrite: true });
+      gsap.to(gone, { autoAlpha: on ? 0 : 1, duration: 0.4 * d, delay: on ? 0 : 0.3 * d, overwrite: true });
+    };
+    // The note's room is kept while it is away, so nothing under the film moves.
+    gsap.set(gone, { autoAlpha: 0 });
+
+    film(root, (f) => [
+      // Nothing changes in this one: long enough to read three rows, no longer.
+      { hold: 3, enter(animate) { running(true, 0, animate); show(0, animate); } },
+      {
+        hold: 4,
+        enter(animate) {
+          show(1, animate);
+          if (!animate || reduced()) { running(false, 1, false); return; }
+          // The keys first, then the app goes.
+          pressKeys(gsap.timeline(), quitKeys, 0, 1);
+          f.later(() => running(false, 1, true), 0.6);
+        },
+      },
+      { hold: 5, enter(animate) { running(false, 2, false); show(2, animate); } },
+      // The app is back in half a second; three more to see that it is.
+      { hold: 3.5, enter(animate) { show(3, false); running(true, 3, animate); } },
+    ], 2);
+  }
+</script>
+
+<style>
+  .wlf { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; padding-top: 8px; }
+  .lane.above { align-self: flex-start; margin: 0 0 16px; }
+  .app { width: min(336px, 100%); }
+  .app header img { flex: none; width: 16px; height: 16px; }
+  .state { display: inline-flex; align-items: center; gap: 8px; }
+  /* Running: the system's mint. Not running: an empty ring. */
+  .led { width: 7px; height: 7px; border-radius: 50%; background: #34c759; transition: background-color 300ms ease, box-shadow 300ms ease; }
+  [data-quit] .led { background: transparent; box-shadow: inset 0 0 0 1px var(--ink-3); }
+  [data-quit] .app { box-shadow: 0 0 0 1px var(--line-2); background: color-mix(in srgb, var(--fog-0) 50%, transparent); }
+  [data-quit] .app dd { color: var(--ink-3); }
+  .gone { margin: 0; padding: 0 16px; overflow: hidden; font-size: 13px; line-height: 16px; color: var(--ink); visibility: hidden; }
+  .gone::after { content: ''; display: block; height: 16px; }
+  /* The app's wire: gone with the app, a dashed line where it was. */
+  .wires .up { transition: opacity 300ms ease; }
+  [data-quit] .wires .up { stroke-dasharray: 2 4; opacity: 0.6; }
+  [data-quit] .packet.app-wire { display: none; }
+  .packet[hidden] { display: none; }
+
+  /* The surface: a line across the grid, the stage's edge to edge (its
+     padding is 48), and under it the lane's name. */
+  .surface { position: relative; align-self: stretch; height: 96px; }
+  .surface::before { content: ''; position: absolute; left: -48px; right: -48px; top: 32px; border-top: 1px dashed var(--line-2); }
+  .surface .lane { position: absolute; left: 0; top: 48px; }
+  .keeper { width: min(384px, 100%); }
+  .proc { font-family: var(--font-mono); font-size: 13px; }
+
+  .shells { list-style: none; margin: 64px 0 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 24px; background: none; }
+  .shell { background: var(--background); color: var(--foreground); }
+  .shell .body { display: flex; flex-direction: column; gap: 8px; padding: 16px; font: 500 12px/16px var(--font-mono); }
+  .shell p { margin: 0; }
+  .shell .cmd { color: var(--ink-3); }
+  .printed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .printed li[data-off] { visibility: hidden; }
+  .printed li { overflow-wrap: anywhere; }
+  .printed li:not(:last-child) { color: var(--ink-3); }
+  /* What travels up the wires: what the shells print, on its way to the app. */
+  .packet { animation-direction: reverse; }
+
+  @media (max-width: 760px) {
+    .app, .keeper { width: 100%; }
+    .surface::before { left: -16px; right: -16px; }
+    .keeper .port.out { left: 24px; }
+    .shells { margin-top: 48px; grid-template-columns: 1fr; gap: 16px; padding-left: 48px; }
+    .shells .port { --side: left; left: 0; top: 24px; }
+  }
+</style>

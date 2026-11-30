@@ -2016,6 +2016,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// ⌘/: the shortcut list, on the site because that is the one copy that
     /// is kept.
     @objc func showKeyboardShortcuts(_ sender: Any?) {
+        // The old one-page anchor on purpose: the live site has it, and the
+        // docs as pages send it on to /docs/shortcuts. A build that reaches
+        // people before the site is deployed (a beta) still lands on the list.
         NSWorkspace.shared.open(URL(string: "https://wortel.sh/docs#shortcuts")!)
     }
 

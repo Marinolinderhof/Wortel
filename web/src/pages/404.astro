@@ -14,23 +14,16 @@
 // noindex and no canonical: it is the answer for every bad URL at once, so it
 // is not a page of its own, and a search result pointing at it would be a bug.
 import Layout from '../layouts/Layout.astro';
-import { SITE } from '../data/site';
+import { SITE, NOT_FOUND } from '../data/site';
 
-const links: [string, string][] = [
-  ['/', 'What Wortel is'],
-  ['/docs', 'Commands and shortcuts'],
-  ['/updates', 'The changelog'],
-  ['/compare', 'How it compares'],
-];
+const { links } = NOT_FOUND;
 ---
-<Layout title={`Not found: ${SITE.name}`} description="There is no page at this address." path="/404" noindex bare>
+<Layout title={`Not found: ${SITE.name}`} description={NOT_FOUND.lead} path="/404" noindex bare>
   <script is:inline slot="head">if (location.search || location.hash) history.replaceState(null, '', location.pathname)</script>
   <header class="page phead" data-reveal-group>
     <img class="icon" src="/icon-256.png" width="96" height="96" alt="" data-reveal />
-    <h1 class="display" data-reveal>Nothing grows here.</h1>
-    <p class="lead" data-reveal>
-      There is no page at this address. It may have moved, or the link was mistyped.
-    </p>
+    <h1 class="display" data-reveal>{NOT_FOUND.heading}</h1>
+    <p class="lead" data-reveal>{NOT_FOUND.lead}</p>
     <div class="ctas" data-reveal>
       <a class="btn" href="/">Go to the homepage</a>
       <a class="btn ghost" href="/download#404">Download Wortel</a>

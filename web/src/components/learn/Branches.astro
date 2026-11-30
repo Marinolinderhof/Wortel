@@ -1,0 +1,165 @@
+---
+// Worktrees, drawn as a flow (site.css, a flow): the repository, and the
+// folders its branches grow into, one agent in each, wired to it by the
+// command that makes them. The wires draw themselves down when the picture
+// arrives (scripts/wires.ts draws them port to port). Then it moves, while
+// it is on screen: each agent is at work, and now and then one commits. Its
+// count goes up and the commit travels up the wire into the repository,
+// because that is where a worktree's commits are kept: one store of objects,
+// shared by every folder. The paths are the ones
+// Wortel makes (~/.wortel/worktrees/<repo>/<branch>, macos/Wortel/Git/
+// GitWorktree.swift); the words are LEARN.branches in data/site.ts.
+import { LEARN } from '../../data/site';
+const { kinds, terms, command, repo, trees, shared } = LEARN.branches;
+---
+<div class="roots-box">
+<figure class="flow roots" data-roots data-reveal data-nosnippet>
+  <svg class="wires" aria-hidden="true">
+    {trees.map((t) => <path data-from="repo" data-to={t.branch} pathLength="1" />)}
+  </svg>
+  <div class="packets" aria-hidden="true"></div>
+  <div class="node repo">
+    <header>
+      <i class="glyph" aria-hidden="true"></i><span class="title">{repo.branch}</span>
+      <span class="end kind">{kinds.repo}</span>
+    </header>
+    <dl><dt>{terms.path}</dt><dd>{repo.path}</dd><dt>{terms.who}</dt><dd>{repo.who}</dd></dl>
+    <i class="port out" data-port="repo" aria-hidden="true"></i>
+  </div>
+  <div class="split"><span class="tag">{command}</span></div>
+  <ul class="trees" style={`--n:${trees.length}`}>
+    {trees.map((t, i) => (
+      <li class="node" style={`--d:${0.6 + i * 0.12}s`} data-tree={t.branch}>
+        <i class="port" data-port={t.branch} aria-hidden="true"></i>
+        <header>
+          <i class="glyph" aria-hidden="true"></i><span class="title">{t.branch}</span>
+          <span class="end"><span class="kind">{kinds.tree}</span><span class="shellstate" aria-hidden="true"><span class="wave"><i></i><i></i><i></i></span></span></span>
+        </header>
+        <dl>
+          <dt>{terms.path}</dt><dd><span class="path">{t.path.slice(0, t.path.lastIndexOf('/') + 1)}</span><wbr /><span class="nw">{t.path.slice(t.path.lastIndexOf('/') + 1)}</span></dd><dt>{terms.who}</dt><dd>{t.who}</dd>
+          <dt>{terms.commits}</dt><dd data-commits>{t.commits}</dd>
+        </dl>
+      </li>
+    ))}
+  </ul>
+  <figcaption class="shared">{shared}</figcaption>
+</figure>
+</div>
+
+<script>
+  import { wires } from '../../scripts/wires';
+  import { reduced } from '../../scripts/app';
+  document.querySelectorAll<HTMLElement>('[data-roots]').forEach((root) => {
+    wires(root);
+    const packets = root.querySelector<HTMLElement>('.packets')!;
+    const repoPort = root.querySelector<HTMLElement>('[data-port="repo"]')!;
+    const trees = Array.from(root.querySelectorAll<HTMLElement>('[data-tree]'));
+    const start = trees.map((t) => t.querySelector<HTMLElement>('[data-commits]')!.textContent!);
+
+    /** One commit: the count goes up where it was made, and the commit
+     *  travels up the wire into the repository, which takes it in. */
+    const commit = (tree: HTMLElement) => {
+      const count = tree.querySelector<HTMLElement>('[data-commits]')!;
+      count.textContent = String(Number(count.textContent) + 1);
+      count.animate([{ color: 'var(--accent)' }, { color: 'var(--ink)' }], { duration: 900, easing: 'ease-out' });
+      const d = root.querySelector(`.wires path[data-to="${tree.dataset.tree}"]`)?.getAttribute('d');
+      if (!d) return;
+      const k = document.createElement('i');
+      k.className = 'packet once';
+      k.style.offsetPath = `path('${d}')`;
+      packets.append(k);
+      k.animate([
+        { offsetDistance: '100%', opacity: 0 },
+        { opacity: 1, offset: 0.12 },
+        { opacity: 1, offset: 0.88 },
+        { offsetDistance: '0%', opacity: 0 },
+      ], { duration: 1200, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' }).finished.then(() => {
+        k.remove();
+        repoPort.animate([{ scale: 1 }, { scale: 1.75 }, { scale: 1 }], { duration: 400, easing: 'ease-out' });
+      }, () => k.remove());
+    };
+
+    // Each agent commits at its own pace while the picture is on screen;
+    // off screen, nothing runs, and the counts go back to where they were.
+    const PACE = [3.4, 4.6, 5.8];
+    let timers: number[] = [];
+    const run = () => {
+      if (timers.length) return;
+      trees.forEach((t, i) => {
+        const next = (wait: number) => timers.push(window.setTimeout(() => { commit(t); next(PACE[i] * 1000); }, wait));
+        next(1600 + i * 1300);
+      });
+    };
+    const stop = () => {
+      timers.forEach(clearTimeout); timers = [];
+      packets.replaceChildren();
+      trees.forEach((t, i) => (t.querySelector<HTMLElement>('[data-commits]')!.textContent = start[i]));
+    };
+    if (reduced()) return;
+    new IntersectionObserver(([e]) => (e.isIntersecting ? run() : stop()), { threshold: 0.4 }).observe(root);
+  });
+</script>
+
+<style>
+  .roots { margin: 0; padding: 48px; display: flex; flex-direction: column; align-items: center; }
+  .repo { width: min(384px, 100%); }
+  /* The app's own branch mark (the sidebar's arrow.triangle.branch). */
+  .glyph { flex: none; width: 11px; height: 11px; background: var(--ink-3); -webkit-mask: url(/app/0084794371f21a82f249b93e2dd6c5a5.png) 0 0 / 100% 100%; mask: url(/app/0084794371f21a82f249b93e2dd6c5a5.png) 0 0 / 100% 100%; }
+  /* Between them, the command, beside the trunk and over the turn. */
+  .split { position: relative; width: 100%; height: 112px; }
+  .split .tag { position: absolute; left: calc(50% + 16px); top: 12px; }
+  .trees { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 24px; }
+  /* A commit on its way: once, not round and round as a stream is. */
+  .packets :global(.packet.once) { animation: none; opacity: 0; }
+  .nw { white-space: nowrap; }
+  /* The folder part may break at a slash on a narrow phone; the branch stays whole. */
+  .path { overflow-wrap: anywhere; }
+  .shared { align-self: flex-start; margin: 40px 0 0; font-size: 13px; line-height: 16px; color: var(--ink-3); }
+
+  /* The wires grow down when the picture arrives, then the folders come up. */
+  :global(.js) .roots[data-reveal] { translate: none; filter: none; }
+  :global(.js) .roots[data-reveal] .wires path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1000ms var(--ease-settle) 250ms; }
+  :global(.js) .roots[data-reveal]:global(.in) .wires path { stroke-dashoffset: 0; }
+  :global(.js) .roots[data-reveal] .split .tag { opacity: 0; transition: opacity 500ms var(--ease-out) 350ms; }
+  :global(.js) .roots[data-reveal]:global(.in) .split .tag { opacity: 1; }
+  :global(.js) .roots[data-reveal] .trees .node { opacity: 0; translate: 0 8px; transition: opacity 600ms var(--ease-out) var(--d), translate 800ms var(--ease-settle) var(--d); }
+  :global(.js) .roots[data-reveal]:global(.in) .trees .node { opacity: 1; translate: none; }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.js) .roots[data-reveal] .wires path { stroke-dashoffset: 0; transition: none; }
+    :global(.js) .roots[data-reveal] .trees .node { translate: none; transition: opacity 400ms ease var(--d); }
+  }
+
+  /* It asks the room it has, not the screen. Too narrow for three across
+     (the docs' column), the repository stands at the left with the command
+     under it, and the folders fan out in a column beside it. On a phone the
+     folders stack under it, and the trunk runs down at their left, into each
+     from the side. A folder's path breaks after its last slash when it must,
+     so the branch's name is a line of its own. */
+  .roots-box { container: roots / inline-size; }
+  @container roots (min-width: 561px) and (max-width: 760px) {
+    .roots {
+      padding: 32px; display: grid; grid-template-columns: 208px minmax(0, 1fr); column-gap: 64px;
+      grid-template-rows: 1fr auto auto 1fr auto;
+      grid-template-areas: '. trees' 'repo trees' 'split trees' '. trees' 'shared shared';
+    }
+    .repo { grid-area: repo; width: auto; }
+    .repo .port { left: 100%; top: 50%; }
+    .split { grid-area: split; height: auto; padding-top: 16px; }
+    .split .tag { position: static; }
+    .trees { grid-area: trees; grid-template-columns: 1fr; gap: 16px; }
+    .trees .port { --side: fan; left: 0; top: 50%; }
+    .shared { grid-area: shared; margin-top: 24px; }
+  }
+  @container roots (max-width: 560px) {
+    .roots { padding: 24px 16px; align-items: stretch; }
+    .repo { width: 100%; }
+    .repo .port { left: 24px; }
+    .split { height: 64px; }
+    .split .tag { left: 40px; top: 20px; }
+    .trees { grid-template-columns: 1fr; gap: 16px; padding-left: 48px; }
+    .trees .port { --side: left; left: 0; top: 50%; }
+    .shared { margin-top: 24px; }
+    /* On the narrowest phones a long branch name breaks too, inside its card. */
+    .nw { white-space: normal; overflow-wrap: anywhere; }
+  }
+</style>

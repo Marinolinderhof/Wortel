@@ -3644,6 +3644,105 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   and the claim is undone, so sending the form again tries again, which is
   what the "check your inbox" page already tells someone whose mail does not
   come. The cost: with Email Sending off, the form looks like it worked.
+- **2026-11-27. `/learn`: a guide in the order you need it, with its own
+  example work, ending under the surface.** Between the homepage (the point,
+  once), the feature pages (one feature in depth) and `/docs` (exact), there
+  was no page that walks a newcomer through Wortel in order. `/learn` is ten
+  parts, from the first agent to quitting, and the last part says the name
+  out loud: the window is above the surface, the process holding the shells
+  is below it, and quitting takes away only the window. Its pictures are the
+  homepage's five films (`StartFilm` and `AgentsFilm` were split out of the
+  homepage's sections for it) and five new ones: worktrees drawn as roots,
+  the real sidebar with what each signal means, one session driving another
+  with `wortel`, a keyboard you hold modifiers on, and the quit film. The
+  launch design rejected "a row of steps under the window" (2026-11-11
+  above); here the steps are the film's own chapters, follow it while it
+  plays and press it, because on a guide the steps are the point.
+  Tried and dropped (2026-11-29): one working day, each part at a time from
+  08:30 to 23:00. The owner did not like the times. And with the homepage's
+  films as they are, the page read as the homepage again: its windows now
+  work on an online shop (`LEARN.example`), passed to a stage as
+  `data-example` and applied by `Sidebar` in `scripts/app.ts`, which renames
+  only what is read, so every scene still finds rows by the canvas's names.
+  A film whose window shows a session's own work (a diff, the site's page)
+  keeps that session and its folder. The two pictures of what is
+  underneath (the worktrees, and the quit film) are flows on a dot grid,
+  nodes wired port to port (`.flow` in `site.css`, `scripts/wires.ts`): the
+  quit film was a 234-point sidebar on the lake, and a sidebar that small
+  read as a squashed app. Also tried and dropped: an index of the ten
+  parts under the opening, as a row of links (the owner did not like it;
+  the page reads top to bottom). Not done: a sticky index (no pinned
+  anything, 2026-10-08), taking keys from the browser on the keyboard (a key
+  pressed only lights its cap).
+- **2026-11-30. The docs are a page a subject, in Markdown, and ⌘K finds
+  anything on the site.** `/docs` was one long page drawn from
+  `DOCS_SECTIONS` in `site.ts`. It is now a front page (search, the tour,
+  every page by its group, the first keys to know) and fourteen pages in
+  `src/content/docs`, each with a cover of the real window where one helps,
+  a link back to its part of `/learn`, Copy as Markdown and Edit on GitHub.
+  Every shortcut is `/docs/shortcuts`, listed in full and filtered as you
+  type; the app's ⌘/ opens it. ⌘K is in every page's nav and searches every
+  page, docs section and shortcut (`/search.json`). Each docs page is also
+  Markdown at its address plus `.md`, in the sitemap and in the `llms`
+  files. A cover drops the sidebar where the subject is not the sidebar.
+- **2026-11-30. One line for what Wortel is: "a native macOS terminal for
+  coding agents".** The `<title>` said that, the Markdown an agent reads
+  opened with "A terminal for your agents. Any of them, side by side.", and
+  five descriptions each put it another way. The owner chose the line that
+  says what it is, for the title, the Markdown copies, the share card and
+  search. The hero keeps "Meet Wortel / A terminal for your agents". Weighed
+  and not chosen: the hero's line everywhere (the title would lose "native"
+  and "macOS"), and `product.md`'s "for working next to coding agents" (cut
+  off in a search result).
+- **2026-11-30. The long homepage text is kept for agents, under the page's
+  headings.** `SECTIONS` in `site.ts` was an older homepage of ten sections
+  that only `index.md`, `llms.txt` and `llms-full.txt` printed, one of them
+  "Sessions, not tabs". Retiring it was recommended; the owner chose to keep
+  a longer text for assistants. So each entry takes its heading, second
+  line, paragraph and link from `HOME`, in the page's order, and adds only
+  what it says beyond that: the two cannot carry different headings again.
+- **2026-11-30. The site does not say Ghostty's engine is "unmodified", and
+  names Ghostty less.** Ghostty is built from source with two additive
+  patches (`macos/GhosttyKit/Patches`), so "unmodified" and "exactly as it
+  ships" were not literally true. The claim is dropped and Under the hood
+  states the two additions once. The owner, the same day: Ghostty was being
+  made more important than it is, on every page through the footer's "Built
+  on Ghostty" and twelve times on the homepage. It is named where it
+  explains something (`voice.md`), and the footer line is gone. The licence
+  notices are where they were, in the Terms and `THIRD-PARTY-NOTICES.md`.
+- **2026-11-30. The films keep their pace.** Every film was timed at real
+  speed against a yardstick of 1 s plus 0.3 s a new word after a chapter's
+  last change. Nearly every chapter is short by it, because it counts every
+  word an agent prints. Offered: count only what a chapter is about and
+  lengthen about ten holds; apply it strictly; or only shorten the holds
+  that sit still. The owner chose the last. The quit film's "At work" went
+  from 4.5 s to 3 and "Open again" from 5.5 to 3.5. Nothing was lengthened.
+- **2026-11-30. Every page of the site has a Markdown copy, and `llms.txt`
+  is a map of them.** `/about`, `/download`, `/letter`, `/privacy` and
+  `/terms` had none. `llms.txt` lists every page once, grouped as the site
+  groups them, each linking its `.md` with a line that says what it answers.
+  Tested by giving a fresh agent only `curl`, `llms.txt` and what it links,
+  and ten newcomer's questions. A docs page, Settings, was added because
+  nothing a person could read said what the Settings rows are or what the
+  app sends.
+- **2026-11-30. `/compare` was read against every product again, and 25
+  cells changed.** The owner asked for it during the final pass. Three
+  helpers read each product's own site, docs and repository, and every
+  change was opened at its source before it was written
+  (`web/src/data/compare.ts`, the header lists the pages). What had moved:
+  Superset is Paradev, and its terminals now live under a background daemon;
+  Emdash's desktop app is Emdash Classic, on Electron, and adds hooks to each
+  agent's config; Conductor is on Electron and says its local sessions end
+  with the app; iTerm2 has Session Status and keeps jobs through a crash or
+  an upgrade; Warp has a Code Review panel; cmux has a diff viewer; Ghostty
+  has AppleScript; herdr has a native app beside the terminal program the
+  column describes, now "Herdr TUI". Seven "not published" cells have
+  published answers. So the page no longer says Wortel is "the one" that
+  answers all three questions, and the FAQ no longer says the difference from
+  the agent managers is what happens when you quit: Paradev keeps its
+  terminals too. What is still Wortel's alone in the grid is doing it in a
+  native terminal with nothing installed into an agent. The page has no date
+  on it; the header's is the one to move at the next read.
 
 ## Contributing
 
@@ -3787,3 +3886,17 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   Dropped at the next turn on rather than at the copy, so the bar fades
   out with what was sent in it; words typed while the copy was being made
   keep the note (`macos/docs/architecture/mark-up.md`, "When it ends").
+
+- **2026-11-29. Keys a film presses show in one place: under the window.**
+  Each film had placed its own: at the window's foot, in its middle, over
+  the split that has the keyboard, in the gap above a prompt, between a
+  page's buttons and its note bar. Each place was chosen to cover nothing,
+  and together they read as keys turning up anywhere. Now every stage with
+  keys keeps a band under its window as tall as the chapters' row above it
+  (96, a phone's 72), and the keys sit in its middle (`site.css`,
+  `[data-keys]`). The placing code in `panes.ts`, `review.ts`, `markup.ts`
+  and `surfaces.ts` and the room terminals kept clear for keys
+  (`data-reserve`) went with it. The caps were redrawn as caps (a face lit
+  from above, a ring, an edge under it that a press closes), the inline
+  `kbd` the same way, and a chord goes down a cap at a time, modifiers
+  first, and comes up together (`pressKeys`).

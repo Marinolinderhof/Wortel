@@ -20,7 +20,7 @@ const schema = [{
   inLanguage: 'en', dateModified: entry.data.updated.toISOString().slice(0, 10),
 }];
 ---
-<Layout title={`${entry.data.title}: ${SITE.name}`} description={entry.data.description} path={path} schema={schema} bare>
+<Layout title={`${entry.data.title}: ${SITE.name}`} description={entry.data.description} path={path} schema={schema} markdown={`${path}.md`} bare>
   <header class="page phead">
     <h1 class="display">{entry.data.title}</h1>
   </header>

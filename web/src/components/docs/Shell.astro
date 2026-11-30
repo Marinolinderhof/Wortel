@@ -1,0 +1,114 @@
+---
+// The frame every page of the docs stands in: the pages at the left, grouped,
+// with the tour first; the page in the middle; and what is on it at the
+// right, following along as you read. On a phone the pages fold into a menu
+// above the page, and what is on it goes. Search is the site's own (⌘K, in
+// the nav): the docs are in it a section at a time.
+//
+// The pages are the files in src/content/docs (data/docs.ts puts them in
+// order). Styles: styles/docs.css.
+import '../../styles/docs.css';
+import { grouped, docPath, type Doc } from '../../data/docs';
+import { DOCS } from '../../data/site';
+interface Props {
+  docs: Doc[];
+  /** The page on screen, by its id; none on the docs' front page. */
+  current?: string;
+  /** What is on the page, for the column at the right. */
+  toc?: { depth: number; slug: string; text: string }[];
+}
+const { docs, current, toc } = Astro.props;
+const groups = grouped(docs);
+const here = docs.find((d) => d.id === current);
+const shown = (toc ?? []).filter((h) => h.depth === 2 || h.depth === 3);
+const play = '<svg width="8" height="10" viewBox="0 0 8 10" aria-hidden="true"><path d="M1 1.2v7.6a.5.5 0 0 0 .8.4l5.6-3.8a.5.5 0 0 0 0-.8L1.8.8a.5.5 0 0 0-.8.4z" fill="currentColor"/></svg>';
+---
+<div class:list={['page', 'docs', { 'has-toc': shown.length > 1 }]}>
+  <aside class="docs-side">
+    <nav class="docs-nav" aria-label="Docs">
+      <ul class="docs-top">
+        <li><a class="docs-link" href="/docs" aria-current={!current ? 'page' : undefined}>Overview</a></li>
+        <li><a class="docs-link docs-tour" href={DOCS.tour.href}><span class="docs-tour-play"><Fragment set:html={play} /></span>The tour</a></li>
+      </ul>
+      {groups.map(({ group, docs }) => (
+        <div class="docs-group">
+          <p class="docs-group-name">{group}</p>
+          <ul>
+            {docs.map((d) => (
+              <li>
+                <a class="docs-link" href={docPath(d)} aria-current={d.id === current ? 'page' : undefined}>
+                  {d.data.title}{d.data.beta && <span class="docs-beta">Beta</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  </aside>
+
+  <div class="docs-main">
+    <!-- On a phone: the pages, folded, and search. -->
+    <div class="docs-mbar">
+      <details class="docs-menu">
+        <summary>
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 4h10M2 7h10M2 10h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <span>{here ? <><span class="docs-mbar-group">{here.data.group}</span> {here.data.title}</> : 'Overview'}</span>
+        </summary>
+        <nav aria-label="Docs, on a phone">
+          <ul class="docs-top">
+            <li><a class="docs-link" href="/docs" aria-current={!current ? 'page' : undefined}>Overview</a></li>
+            <li><a class="docs-link docs-tour" href={DOCS.tour.href}><span class="docs-tour-play"><Fragment set:html={play} /></span>The tour</a></li>
+          </ul>
+          {groups.map(({ group, docs }) => (
+            <div class="docs-group">
+              <p class="docs-group-name">{group}</p>
+              <ul>{docs.map((d) => <li><a class="docs-link" href={docPath(d)} aria-current={d.id === current ? 'page' : undefined}>{d.data.title}{d.data.beta && <span class="docs-beta">Beta</span>}</a></li>)}</ul>
+            </div>
+          ))}
+        </nav>
+      </details>
+    </div>
+    <slot />
+  </div>
+
+  {shown.length > 1 && (
+    <aside class="docs-toc" aria-label="On this page">
+      <p class="docs-toc-name">On this page</p>
+      <ul data-toc>
+        {shown.map((h) => <li class:list={[`d${h.depth}`]}><a href={`#${h.slug}`} data-for={h.slug}>{h.text}</a></li>)}
+      </ul>
+    </aside>
+  )}
+</div>
+
+<script>
+  // What is on the page: the heading you are reading is lit at the right.
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc] a'));
+  if (links.length) {
+    const heads = links.map((a) => document.getElementById(a.dataset.for!)).filter(Boolean) as HTMLElement[];
+    const light = () => {
+      // The last heading above a line a third down the screen.
+      const line = innerHeight / 3;
+      let on = heads[0];
+      for (const h of heads) if (h.getBoundingClientRect().top < line) on = h;
+      // At the foot of the page, the last one, even when it cannot reach the line.
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) on = heads[heads.length - 1];
+      links.forEach((a) => a.toggleAttribute('data-on', a.dataset.for === on?.id));
+    };
+    addEventListener('scroll', light, { passive: true });
+    addEventListener('resize', light);
+    light();
+  }
+  // A link to each heading, beside it, for the one you want to send someone.
+  for (const h of document.querySelectorAll<HTMLElement>('.docs-prose :is(h2, h3)[id]')) {
+    const a = document.createElement('a');
+    a.className = 'docs-hash';
+    a.href = `#${h.id}`;
+    a.setAttribute('aria-label', `Link to ${h.textContent}`);
+    a.textContent = '#';
+    h.append(a);
+  }
+  // The menu on a phone closes when a page in it is picked.
+  document.querySelectorAll('.docs-menu a').forEach((a) => a.addEventListener('click', () => a.closest('details')?.removeAttribute('open')));
+</script>

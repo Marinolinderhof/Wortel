@@ -25,8 +25,6 @@ const START: State[] = [{ side: 'none', file: false }, { side: 'changes', file: 
 const END: State[] = [{ side: 'changes', file: false }, { side: 'history', file: false }, { side: 'files', file: false }, { side: 'files', file: true }];
 /** From a key going down to the app answering, and how long a finished chapter is held. */
 const BEAT = 0.5, HELD = 2.4;
-/** The room the terminal keeps clear above its prompt for the keys shown there. */
-const ROOM = 95;
 
 export function initReview() {
   const root = document.querySelector<HTMLElement>('[data-film="review"]');
@@ -49,8 +47,6 @@ export function initReview() {
   // The preview brings its own row: it gains the same buttons the terminal's has.
   const buttons = (lead?.cloneNode(true) as DocumentFragment | undefined)?.firstElementChild as HTMLElement | null;
   if (buttons) { buttons.dataset.narrowOnly = ''; pane('file').querySelector('header[data-name="Main bar"]')!.prepend(buttons); }
-  const term = named(pane('terminal'), 'Terminal')!;
-  term.dataset.reserve = String(ROOM);
   // A file opened by picking it is a preview: its tab's title is in italics
   // until it is kept.
   pane('file').querySelector<HTMLElement>('[data-name="plan.md tab"] > span')?.classList.add('italic');
@@ -95,20 +91,11 @@ export function initReview() {
 
   // ---- hands ----------------------------------------------------------------------
   const pointer = new Pointer(box);
-  /** Keys show over the terminal, in the room it keeps clear above its prompt.
-   *  On a phone that is looking at the column, in the middle of what shows. */
-  const over = (k: HTMLElement) => {
-    const b = box.getBoundingClientRect();
-    if (phone.matches && view === 'side') { Object.assign(k.style, { left: `${b.width / 2}px`, top: `${b.height * 0.55}px` }); return; }
-    const t = main.getBoundingClientRect(), edge = named(term, 'Rule')!.getBoundingClientRect();
-    const left = Math.max(t.left, b.left), right = Math.min(t.right, b.right);
-    Object.assign(k.style, { left: `${(left + right) / 2 - b.left}px`, top: `${edge.top - b.top - ROOM / 2}px` });
-  };
   const shown: gsap.core.Timeline[] = [];
   const cut = () => {
     shown.splice(0).forEach((tl) => tl.kill());
     gsap.set(root.querySelectorAll('[data-keys]'), { opacity: 0 });
-    gsap.set(root.querySelectorAll('[data-keys] kbd'), { y: 0 });
+    gsap.set(root.querySelectorAll('[data-keys] kbd'), { y: 0, '--lift': 2 });
     gsap.killTweensOf(tree);
     pointer.hide();
   };
@@ -117,7 +104,7 @@ export function initReview() {
     const at = (fn: () => void, t: number) => f.later(fn, t);
     /** Press keys: they show and dip, the app answers a beat later, and they are gone as it does. */
     const chord = (name: string, t: number, act: () => void) => {
-      at(() => { over(keys(name)); const tl = gsap.timeline(); pressKeys(tl, keys(name), 0, 2); shown.push(tl); }, t);
+      at(() => { const tl = gsap.timeline(); pressKeys(tl, keys(name), 0, 2); shown.push(tl); }, t);
       at(() => { act(); shown.splice(0).forEach((tl) => tl.kill()); gsap.to(keys(name), { opacity: 0, duration: 0.15, ease: 'power2.out' }); }, t + BEAT);
       return t + BEAT;
     };

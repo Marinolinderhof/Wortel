@@ -1,54 +1,82 @@
 ---
-// /docs: the reference. Everything here comes from DOCS_SECTIONS in site.ts,
-// which llms-full.txt renders too. A section whose feature has a page of its
-// own (/layouts, /mark-up) links to it under its name, as the homepage's
-// sections do under their headings.
+// /docs: the docs' front page. Search over everything, the tour for whoever
+// is new, every page by its group, and the keys most worth knowing first.
+// The pages themselves are src/content/docs (pages/docs/[slug].astro).
 import Layout from '../layouts/Layout.astro';
-import Blocks from '../components/Blocks.astro';
+import Shell from '../components/docs/Shell.astro';
+import { SITE, DOCS, SHORTCUTS, chord } from '../data/site';
 import Beta from '../components/Beta.astro';
-import { inline } from '../data/inline';
-import { SITE, DOCS, DOCS_SECTIONS } from '../data/site';
+import { allDocs, grouped, docPath } from '../data/docs';
+
+const docs = await allDocs();
 const abs = (p: string) => new URL(p, SITE.url).href;
 const schema = [{
-  '@type': 'TechArticle', '@id': abs('/docs#article'), url: abs('/docs'), headline: DOCS.title,
+  '@type': 'CollectionPage', '@id': abs('/docs#page'), url: abs('/docs'), headline: DOCS.title,
   description: DOCS.description, isPartOf: { '@id': abs('/#website') }, about: { '@id': abs('/#app') }, inLanguage: 'en',
+  hasPart: docs.map((d) => ({ '@type': 'TechArticle', headline: d.data.title, url: abs(docPath(d)) })),
 }];
+/** The keys worth knowing on the first day. */
+const FIRST = ['⌘N', '⌥⇧⌘N', '⌥⇧⌘↓', '⌘P', '⇧⌘D', '⇧⌘M'];
+const first = FIRST.map((k) => SHORTCUTS.find((s) => s.keys === k)!);
+const caps = (k: string) => { const { mods, key } = chord(k); return [...Array.from(mods), key]; };
+const chevron = '<svg width="7" height="11" viewBox="0 0 7 11" aria-hidden="true"><path d="M1.5 1.5 5.5 5.5l-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 ---
-<Layout title={DOCS.title} description={DOCS.description} path="/docs" schema={schema} ogImage="/og/docs.png" markdown="/docs.md">
-  <header class="page phead" data-reveal-group>
-    <h1 class="display" data-reveal>{DOCS.heading}</h1>
-    <p class="lead" data-reveal>{DOCS.lead}</p>
-    <nav class="toc" aria-label="On this page" data-reveal>
-      {DOCS_SECTIONS.map((s) => <a href={`#${s.id}`}>{s.title}</a>)}
-    </nav>
-  </header>
-  <div class="page">
-    {DOCS_SECTIONS.map((s) => (
-      <section id={s.id} class="row12 read">
-        <div class="k stick">
-          <h2 class="h2">{s.title}</h2>
-          {s.beta && <Beta />}
-          {s.page && <a class="arrow" href={s.page[1]}>{s.page[0]}<svg width="7" height="11" viewBox="0 0 7 11" aria-hidden="true"><path d="M1.5 1.5 5.5 5.5l-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>}
+<Layout title={DOCS.title} description={DOCS.description} path="/docs" schema={schema} ogImage="/og/docs.png" markdown="/docs.md" bare>
+  {/* /docs was one page until 2026-11-30, and every released app opens
+      /docs#shortcuts for ⌘/. An old anchor goes to its page, at once. */}
+  <script is:inline slot="head">(function () { var to = Object.assign(Object.create(null), { shortcuts: 'shortcuts', command: 'cli', 'agent-detection': 'attention', 'new-sessions': 'agents', reminders: 'reminders', splits: 'splits', windows: 'windows', browser: 'browser', 'mark-up': 'mark-up', 'worktree-behaviour': 'worktrees', internals: 'internals' })[location.hash.slice(1)]; if (to) location.replace('/docs/' + to); })();</script>
+  <Shell docs={docs}>
+    <div class="docs-home">
+      <header class="docs-head">
+        <h1 class="docs-title big">{DOCS.heading} <span class="tone">{DOCS.tone}</span></h1>
+        <button type="button" class="docs-bigfind" data-search-open>
+          <svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m9.5 9.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <span>Search the docs, or a shortcut</span>
+          <span class="docs-find-keys" aria-hidden="true"><kbd>⌘</kbd><kbd>K</kbd></span>
+        </button>
+      </header>
+
+      <a class="docs-tourcard" href={DOCS.tour.href}>
+        <span class="docs-tourcard-photo" aria-hidden="true"></span>
+        <span class="docs-tourcard-play" aria-hidden="true"><svg width="10" height="12" viewBox="0 0 8 10"><path d="M1 1.2v7.6a.5.5 0 0 0 .8.4l5.6-3.8a.5.5 0 0 0 0-.8L1.8.8a.5.5 0 0 0-.8.4z" fill="currentColor"/></svg></span>
+        <span class="docs-tourcard-text">
+          <b>{DOCS.tour.title}</b>
+          <span>{DOCS.tour.text}</span>
+        </span>
+      </a>
+
+      <div class="docs-shelves">
+        {grouped(docs).map(({ group, docs }) => (
+          <section class="docs-shelf">
+            <h2 class="docs-shelf-name">{group}</h2>
+            <ul class="docs-rows">
+              {docs.map((d) => (
+                <li>
+                  <a href={docPath(d)}>
+                    <b>{d.data.title}{d.data.beta && <span class="docs-beta">Beta</span>}</b>
+                    <span>{d.data.description.replace(/\.$/, '')}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+
+      <section class="docs-shelf docs-keys">
+        <div class="docs-keys-head">
+          <h2 class="docs-shelf-name">The first keys to know</h2>
+          <a class="docs-allkeys" href="/docs/shortcuts">Every shortcut<Fragment set:html={chevron} /></a>
         </div>
-        <div class="v">
-          {s.lead && <p class="lead" set:html={inline(s.lead)} />}
-          <div class="prose"><Blocks blocks={s.blocks} /></div>
-        </div>
+        <ul class="docs-firstkeys">
+          {first.map((s) => (
+            <li>
+              <span class="chord">{caps(s.keys).map((g) => <kbd>{g}</kbd>)}</span>
+              <span>{s.does}{s.beta && <Beta />}</span>
+            </li>
+          ))}
+        </ul>
       </section>
-    ))}
-  </div>
+    </div>
+  </Shell>
 </Layout>
-<style>
-  .v .lead { margin-bottom: 24px; }
-  /* A link to the feature's page sits under the section's name on its own
-     line, and 16 under "Beta" where there is one. */
-  .k .arrow { display: flex; width: fit-content; margin-top: 16px; }
-  /* Beside the text, each section's name stays in view as you read. Stacked
-     on a narrow screen there is no such column, and the page is ten screens
-     long, so its sections are listed at the top instead. */
-  .toc { display: none; }
-  @media (max-width: 900px) {
-    .toc { display: flex; flex-direction: column; margin-top: 32px; border-bottom: 1px solid var(--line); }
-    .toc a { display: flex; align-items: center; min-height: 48px; padding-block: 8px; border-top: 1px solid var(--line); font-size: 15px; line-height: 24px; font-weight: 500; color: var(--ink); }
-  }
-</style>

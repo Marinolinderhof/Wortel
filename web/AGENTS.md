@@ -58,7 +58,8 @@ npm run build        # → dist/, with the local pixel tools stripped out
 **Copy**
 
 - All standing copy is in `src/data/site.ts` (and `src/data/compare.ts` for
-  `/compare`). Never in a template. The homepage's headings and paragraphs are
+  `/compare`), except the docs, which are Markdown, a file a page, in
+  `src/content/docs` (`content.config.ts` says how). Never in a template. The homepage's headings and paragraphs are
   `HOME` there. The page, `/docs`, the structured data and
   the `llms` files render from it, so they cannot drift.
 - Inside a sentence in `site.ts`, write what is typed, a path or a file name
@@ -66,10 +67,21 @@ npm run build        # → dist/, with the local pixel tools stripped out
   the first into code and the second into a key cap (`src/data/inline.ts`),
   and the Markdown files pass them through. `**bold**` works too. Anything
   that must be plain text, like the structured data, goes through `plain()`.
-- A docs section that holds more than one subject gets a small heading
-  between them (`{ h: '…' }`), not one long paragraph.
 - The homepage is the pitch. `/docs` is the manual. A paragraph that explains
-  how something works belongs on `/docs`.
+  how something works belongs on a page of `/docs`. `/learn` is the tour
+  between them: a part at a time, in the order you need it, each a film,
+  and each linking the docs page that says it exactly; a docs page links
+  back to its film. Say a thing once: the tour shows it, the docs state it.
+  Every shortcut is `SHORTCUTS` in `site.ts`, shown only on
+  `/docs/shortcuts` (the keyboard and the list). A part's steps under a film are that
+  film's chapters, in order, and the film's tabs are the steps' names
+  (`chapters()` in `site.ts`): write a step for what its chapter shows. Its
+  windows work on `LEARN.example`, not the homepage's sessions.
+- One line says what Wortel is (`LINE` in `site.ts`), one word names each
+  thing (`../docs/glossary.md`, "On the site"), and Ghostty is named only
+  where it explains something (`../docs/voice.md`).
+- `SECTIONS` is the homepage at length, for agents. It takes its headings and
+  paragraphs from `HOME`; add to its `blocks`, never a heading of its own.
 - No em-dashes anywhere that ships, HTML comments included.
 - On `/compare`, every claim is read off that product's own site, docs or
   repository, and "unknown" is a real answer.
@@ -88,10 +100,21 @@ npm run build        # → dist/, with the local pixel tools stripped out
   and call `foldable()` on it (`src/scripts/app.ts`). A film about more than
   one part of the window gets a wider window and pans to the part instead,
   as `panes.ts` and the agents in `scenes.ts` do. A line a script prints
-  must be able to wrap: no fixed height, no `whitespace-pre`.
+  must be able to wrap: no fixed height, no `whitespace-pre`. A window with
+  two panes beside its sidebar (the hero's terminal and Changes) also takes
+  `data-fold-early`: it folds the sidebar alone from 1199 down to the phone
+  width, where three columns left the terminal a few words wide.
 - Change a window's state through `src/scripts/app.ts`, not by touching markup.
 - It follows the page: light on the light page, dark at night. Check both.
 - Icons are exported from `../macos/Wortel/AppIcon.icon`. Never redrawn.
+- What the app does not show (how parts connect, what runs under the
+  window, what git does) is drawn as a flow, not as a window: nodes on a dot
+  grid wired port to port (`.flow` and `.node` in `site.css`, wires by
+  `src/scripts/wires.ts`), as `/learn` draws its worktrees and the quit film.
+  It moves: what travels between nodes runs along the wires (`.packet`),
+  and stops when the thing it stands for stops. A film of one is a `Stage`
+  with `grid` instead of a photo. Never a small or cut-down app window for
+  this: it reads as the app squashed.
 
 **Search and language models**
 
@@ -101,8 +124,11 @@ npm run build        # → dist/, with the local pixel tools stripped out
 - The app windows carry `data-nosnippet`: what they show is made-up work, and
   a search result must not quote it as the page's words.
 - A new page needs a title under about 60 characters, a description of about
-  150, a line in `src/pages/sitemap.xml.ts`, and a mention in
-  `src/pages/llms.txt.ts`. Run the build and read its `<head>`.
+  150, a line in `src/pages/sitemap.xml.ts`, a Markdown copy at its address
+  plus `.md` (`src/data/markdown.ts`), and its line in
+  `src/pages/llms.txt.ts`. A docs page gets all of that from its file: its
+  first paragraph is its description, so open with whole sentences that say
+  what the thing does for you. Run the build and read its `<head>`.
 - A claim on the page that is also in the structured data
   (`src/data/schema.ts`) changes in both.
 - Only what is in the first screen is fetched with the page. A stage below it
@@ -130,6 +156,8 @@ npm run build        # → dist/, with the local pixel tools stripped out
 - Nothing is tied to scroll except the photos' small drift. No pinned
   sections, no scroll snapping. Both were built and removed.
 - Reduced motion keeps fades and drops movement.
+- Keys a film presses show in one place, under the window, in the band a
+  stage with `[data-keys]` keeps there (`site.css`). Never placed per film.
 
 ## Checking your work
 

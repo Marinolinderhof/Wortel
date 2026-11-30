@@ -17,29 +17,25 @@
 // only gets the app onto the Mac.
 import Layout from '../layouts/Layout.astro';
 import LetterForm from '../components/LetterForm.astro';
-import { SITE, INSTALL_STEPS, LETTER } from '../data/site';
+import { SITE, INSTALL_STEPS, LETTER, DOWNLOAD_PAGE } from '../data/site';
 import { latestRelease } from '../data/release';
 import { photo } from '../data/photo';
 
 const latest = await latestRelease();
 
-const macOS = `macOS ${SITE.minMacOS} ${SITE.minMacOSName} or later`;
+const { macOS, title, description } = DOWNLOAD_PAGE;
 const abs = (p: string) => new URL(p, SITE.url).href;
-const title = `Download ${SITE.name} for macOS`;
-const description = `Download ${SITE.name}, the native macOS terminal for coding agents. Free, signed and notarized, one app for Apple silicon and Intel, ${macOS}.`;
 const schema = [{
   '@type': 'WebPage', '@id': abs('/download#webpage'), url: abs('/download'), name: title, description,
   isPartOf: { '@id': abs('/#website') }, about: { '@id': abs('/#app') }, inLanguage: 'en',
 }];
 
 ---
-<Layout title={title} description={description} path="/download" schema={schema} ogImage="/og/download.png" bare>
+<Layout title={title} description={description} path="/download" schema={schema} ogImage="/og/download.png" markdown="/download.md" bare>
   <header class="page phead" data-reveal-group>
     <img class="icon" src="/icon-256.png" width="96" height="96" alt="" data-reveal />
-    <h1 class="display" data-reveal>Download Wortel.</h1>
-    <p class="lead" data-reveal>
-      One app for every Mac on {macOS}, signed and notarized by Apple. It is free, and it keeps itself up to date.
-    </p>
+    <h1 class="display" data-reveal>{DOWNLOAD_PAGE.heading}</h1>
+    <p class="lead" data-reveal>{DOWNLOAD_PAGE.lead}</p>
     <div class="ctas" data-reveal>
       <a class="btn" href={SITE.download} data-get data-ph="download_clicked" data-ph-location="download" data-ph-version={latest?.version}>Download for macOS</a>
       <button class="btn" type="button" data-send hidden data-version={latest?.version}>Send to your Mac</button>
@@ -122,7 +118,7 @@ const schema = [{
     });
   }
 
-  const FROM = ['hero', 'nav', 'footer', '404'];
+  const FROM = ['hero', 'nav', 'footer', '404', 'learn', 'layouts', 'mark-up'];
   const start = () => {
     const from = location.hash.slice(1);
     if (!get || !FROM.includes(from)) return;

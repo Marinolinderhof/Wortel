@@ -1,7 +1,7 @@
 ---
 title: Privacy
 description: What Wortel and wortel.sh record, what they never record, and how to turn the app's reporting off.
-updated: 2026-11-26
+updated: 2026-11-30
 nav: Privacy
 order: 10
 ---
@@ -60,7 +60,7 @@ about the thing it happened to:
   normally or ended some other way (a crash, a hang or a force quit); and
   whether macOS allows it to show notifications
 - if the time before ended in a crash that macOS kept a report of: which kind
-  of crash it was, the version, whether the Mac is Apple Silicon or Intel, and
+  of crash it was, the version, whether the Mac is Apple silicon or Intel, and
   where in Wortel's own code it happened, as a number that only the build's
   own debug file can turn into a name. Never the report itself, nothing named
   in it, and nothing about other programs
@@ -88,9 +88,9 @@ about the thing it happened to:
   many marks it had (as a range) and a yes or no for whether any of them was a
   picked element (never what was marked, the address or the file, a word of
   the note, or anything in the pictures)
-- the command palette was used (⌘P or ⇧⌘P), and whether it ended with a session
-  picked, a command run, a file opened, or neither (never what was typed or
-  which session, command or file it was)
+- the command palette was used (⌘P, ⇧⌘P or ⌘Y), and whether it ended with a
+  session picked, a command run, a file opened, a prompt picked, or none of
+  them (never what was typed or which session, command, file or prompt it was)
 - a commit was made from the Changes pane, and whether its message was typed,
   drafted on your Mac and kept, or drafted and then edited (never the message,
   the files or the repository)
@@ -107,7 +107,8 @@ about the thing it happened to:
   Wortel showed its "update" warning, and which agent it was (never the
   version, and never what it was asked or where it ran)
 - an idle agent was put to sleep to free memory, which one from that same
-  list, and whether it was its time or the Mac running short of memory; and
+  list, and whether it was its time, the Mac running short of memory, or the
+  Mac changing between light and dark; and
   that one was brought back when its session was selected
 - a background session asked for attention, which kind of signal raised it,
   and which of those agents (if any) it came from
@@ -126,7 +127,7 @@ about the thing it happened to:
 - one last message when you turn reporting off, and then silence
 
 Each carries the app version, your macOS version to one decimal place, and
-whether the Mac is Apple Silicon or Intel. That is the whole list.
+whether the Mac is Apple silicon or Intel. That is the whole list.
 
 ### Who it says you are
 
@@ -158,7 +159,7 @@ one the switch above does not cover.
 ## The update server
 
 Wortel checks for updates through Sparkle, which asks
-`updates.wortel.sh/appcast.xml` roughly once a day and downloads an archive from
+`updates.wortel.sh/appcast.xml` every four hours while it is open, and downloads an archive from
 the same place when there is a new version. That is how the app stays current.
 
 Those requests are counted. For each one, the following is recorded:
@@ -184,7 +185,7 @@ wortel.sh uses PostHog, hosted in the EU, to count how the page is doing. It
 records page views, and four things worth naming: which download button was
 clicked, which release note was opened, whether anyone interacted with the
 demo window, and the version offered at the time. It also measures how quickly
-each page loaded and responded, so we know if the site is slow for anyone.
+each page loaded and responded, which shows whether the site is slow for anyone.
 
 **Nothing is stored on your device.** No cookies, no local storage, no session
 storage.
@@ -192,10 +193,10 @@ storage.
 To count visitors without storing anything, PostHog combines your IP address,
 your browser's user agent and the site's address with a secret that changes
 every day, and keeps only the scrambled result (a hash), never the parts. The
-same browser on the same day gives the same hash, so we can see how many people
+same browser on the same day gives the same hash, which shows how many people
 visited and how many pages each one read. The next day the secret changes and so
-does the hash, so a visit can never be linked to one on another day, and we
-cannot tell a returning reader from a new one.
+does the hash, so a visit can never be linked to one on another day, and a
+returning reader cannot be told from a new one.
 
 Analytics requests go to wortel.sh itself rather than to PostHog directly. That
 is done so the page adds no third-party origin and so an ad blocker does not

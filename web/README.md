@@ -315,7 +315,7 @@ before ended; only the loop back to the first is a cut. `scene(i)` in
 when) and its length, so a chapter's hold is never a number kept beside the
 script. The session is the one building the landing page ("Landing page
 hero", in `web`), the same one the mark-up film after it picks up.
-- **⇧⌘D**: the agent's terminal alone. ⇧⌘D is pressed and the window is
+- **Split** (⇧⌘D): the agent's terminal alone. ⇧⌘D is pressed and the window is
   two splits, the new one under it a shell in the session's folder (240 of
   the window's 704 tall, as a divider dragged down leaves it: at half, most
   of it was empty); `npm
@@ -330,11 +330,8 @@ hero", in `web`), the same one the mark-up film after it picks up.
   everything beside the sidebar with Show All Splits lit in its row, and
   ⇧⌘↩ again shows both splits. 2.6 s.
 
-Keys are shown the way the other films show them (`pressKeys`), but over the
-split that has the keyboard, in the largest gap in what its terminal shows,
-and they are gone as the app answers: they never sit on a line of text. The
-agent's terminal keeps five rows clear under its last line for them
-(`data-reserve`, which `fitTerminal()` in `scripts/app.ts` honours). What is
+Keys show where every film's do, in the band under the window
+(`[data-keys]`, `site.css`), a cap at a time (`pressKeys`). What is
 done with the mouse is done by the film's pointer (`Pointer` in
 `scripts/app.ts`: 0.7 s of travel), typing is 55 ms a character. With reduced
 motion the film is still on "Drag a tab" as it ends, both splits, and
@@ -355,8 +352,7 @@ ended, held 2.4 s on how it ends so there is time to read a pane:
 - **Preview**: the pointer picks `plan.md` in the tree and Space opens it in
   a preview tab in front of the terminal, its title in italics.
 
-Its keys show over the terminal, in the room it keeps clear above its prompt
-(`data-reserve`). On a phone the stage shows the session's split or the
+Its keys show in the band under the window, as every film's do. On a phone the stage shows the session's split or the
 column, each as wide as the stage, and pans between them; the tree scrolls to
 the plan's row first. With reduced motion it is still on Preview.
 
@@ -710,44 +706,51 @@ git ls-files --error-unmatch web/src/pages/compare.astro >/dev/null 2>&1 \
 
 ## Content & SEO
 
-The page is two things stacked: a fixed 100vh hero (the pixel-measured grid
-layout plus the Svelte app replica) and, below it, an ordinary scrolling
-document. Nothing in the hero may change length: the whole thing is snapped to
-a 36px grid, and the app window's anchor is derived from it.
-
 **No em dashes anywhere in copy.** Use a colon, a full stop, a semicolon or
-parentheses. The rule covers every string in `src/data/site.ts`, the templates,
-and any HTML comment that ships in the build (`is:inline` script comments and
-`<!-- -->` blocks are served verbatim, so they count). Check with:
+parentheses. The rule covers every string in `src/data/site.ts`, the docs'
+Markdown, the templates, and any HTML comment that ships in the build
+(`is:inline` script comments and `<!-- -->` blocks are served verbatim, so
+they count). `../scripts/check.sh web` fails on one. The rest of how the site
+writes is `../docs/voice.md`, and its one word for each thing is in
+`../docs/glossary.md`, "On the site".
 
-```sh
-npm run build && grep -rl '—' dist/ ; echo "exit 1 above = clean"
-```
+**Edit copy where it lives, never in a template.** `src/data/site.ts` holds
+the standing copy, `src/data/compare.ts` the comparison, `src/content/docs`
+the docs (a Markdown file a page) and `src/content/legal` the legal pages.
+The pages, the Markdown copies, the JSON-LD (`data/schema.ts`), `/llms.txt`,
+`/llms-full.txt` and the search index all render from those, so they cannot
+drift apart: an answer a model quotes out of `llms-full.txt` is the same
+sentence a visitor reads. `/about`, `/download`, the 404 and the footer keep
+their words in `site.ts` too (`ABOUT`, `DOWNLOAD_PAGE`, `NOT_FOUND`, `FOOT`).
 
-**Edit copy in `src/data/site.ts`, never in the templates.** The page, `/docs`,
-the JSON-LD (`SoftwareApplication` + `FAQPage` + `TechArticle`), `/llms.txt` and
-`/llms-full.txt` all render from that one module, so they cannot drift apart. An
-answer a model quotes out of `llms-full.txt` is the same sentence a visitor
-reads.
+**One line for what Wortel is.** `LINE` in `site.ts`: the `<title>`, the
+heading of every Markdown copy and the share card's alt. The hero's heading
+is `HOME.hero`.
 
 ### The homepage is the pitch; /docs is the manual
 
-`SECTIONS` is what someone deciding whether to download this needs, and nothing
-else. `DOCS_SECTIONS` is the reference: the `wortel` command table, the
-shortcuts, and the second and third pass at how a mechanism works. **When a
-paragraph starts explaining HOW rather than what it does for you, move it.**
+`HOME` is the page: a heading, its second line and one short paragraph a
+section, for someone deciding whether to download. **When a paragraph starts
+explaining HOW and not what it does for you, it belongs on a page of the
+docs.** `/learn` is the tour between the two, and a docs page links its part
+of the tour instead of retelling it.
 
-The landing page was 2,456 words and thirteen screens, and about half of that
-was reference material sitting below everything else. Nothing was deleted; it
-moved to a page that is linked, in the sitemap, in `llms.txt`, flattened into
-`llms-full.txt`, and can be landed on directly by a search for "wortel keyboard
-shortcuts", which a `#keyboard` anchor never really allowed.
+`SECTIONS` is the homepage at length, for agents: what `/index.md`,
+`/llms-full.txt` and the list in `/llms.txt` print. Each entry takes its
+heading, second line, paragraph and link from `HOME`, in the page's order,
+and adds only what it says beyond that, so the long form cannot carry a
+heading the page does not (`../docs/decisions.md`, 2026-11-30). Change a
+section's heading in `HOME` and both change.
 
-The FAQ stayed, as `<details>` rows in the right column of its section. Sixteen answers written to stand alone are
-the most quotable thing here and the source of the `FAQPage` node, so collapsing
-beats cutting: the text is in the HTML whether or not a row is open, so crawlers
-and screen readers still get every word, and it needs no JavaScript. They carry
-no `name` attribute on purpose, so more than one can be open at a time.
+The FAQ is `<details>` rows in the right column of its section: the answers
+are written to stand alone, are the source of the `FAQPage` node, and are in
+the HTML whether or not a row is open. They carry no `name` attribute on
+purpose, so more than one can be open at a time. A question about what only
+the beta has carries `beta: true`, like everything else that does.
+
+A film's chapter tabs are the names of the steps under it on `/learn`
+(`chapters()` in `site.ts`), on the homepage too. Rename a step and its tab
+follows.
 
 ## Adding a release to the changelog
 
@@ -838,11 +841,25 @@ version numbers, no release counts): social networks cache a card for days.
 
 ### Markdown for agents
 
-Besides `/llms.txt` and `/llms-full.txt`, the main pages exist as Markdown at
-the same path plus `.md`: `/index.md`, `/docs.md`, `/compare.md`,
-`/mark-up.md`, `/layouts.md`, `/updates.md`. Each page's `<head>` points at its own with
-`rel="alternate" type="text/markdown"` (the `markdown` prop on `Layout`). All of
-them, and `llms-full.txt`, render from `src/data/markdown.ts`.
+Every page has a Markdown copy at its own address plus `.md`: `/index.md`,
+`/learn.md`, `/docs.md` and `/docs/<page>.md`, `/layouts.md`, `/mark-up.md`,
+`/compare.md`, `/updates.md`, `/about.md`, `/download.md`, `/letter.md`,
+`/privacy.md` and `/terms.md`. Each page's `<head>` points at its own with
+`rel="alternate" type="text/markdown"` (the `markdown` prop on `Layout`).
+They render from `src/data/markdown.ts` (the docs' from `src/data/docs.ts`),
+which is the pages' own data, so a copy cannot say something its page does
+not.
+
+`/llms.txt` is the map: a summary, then every page once, grouped as the site
+groups them, each linking its `.md` with a line that says what it answers.
+`/llms-full.txt` is all of them in one file, except the changelog. A new
+page needs its `.md` route and its line in `src/pages/llms.txt.ts`.
+
+To check them as an agent would: give a fresh agent only `curl` against the
+dev server, tell it to read `/llms.txt` and the `.md` pages it links, and ask
+it what a newcomer asks (what it is, how to start an agent in every session,
+what happens on quit, what it sends home). Fix the source of every vague
+answer.
 
 ### Not found, and www
 

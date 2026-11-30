@@ -14,6 +14,7 @@ import AppContent from '../AppContent.astro';
 import Sidebar from '../../app/gen/Sidebar.astro';
 import NotePasted from '../../app/gen/NotePasted.astro';
 import MarkUpPage from '../../app/gen/MarkUpPage.astro';
+import { chapters as names } from '../../data/site';
 interface Props {
   /** In the first screen: its photo comes with the page (Stage.astro). */
   eager?: boolean;
@@ -23,11 +24,19 @@ interface Props {
       (public/img/page-wide-*.webp), with the marks placed for that picture
       (scripts/markup.ts). */
   bare?: boolean;
+  /** Which photo, and which part of it (Stage.astro). */
+  photo?: string;
+  at?: string;
+  zoom?: number;
+  /** Other work for the window than the canvas's (Stage.astro). */
+  example?: object;
 }
-const { eager = false, bare = false } = Astro.props;
-const chapters = ['Point', 'Say it', 'Copy', 'Paste'];
+const { eager = false, bare = false, photo = 'haze', at = '100% 40%', zoom = 1.8, example } = Astro.props;
+// The chapters are named by the steps under the film on /learn (LEARN in
+// data/site.ts), so a tab and its step are one word.
+const chapters = names('mark-up');
 ---
-<Stage film="markup" chapters={chapters} photo="haze" at="100% 40%" zoom={1.8} fold eager={eager}>
+<Stage film="markup" chapters={chapters} photo={photo} at={at} zoom={zoom} fold eager={eager} example={example}>
     <Window data-mwin data-narrow data-bare={bare ? '' : undefined}>
       <div class="mk-slot mk-sb"><Sidebar /></div>
       <div class="mk-div mk-sbdiv"></div>
@@ -123,6 +132,5 @@ const chapters = ['Point', 'Say it', 'Copy', 'Paste'];
 
   /* Keys float over the split they are pressed in (scripts/markup.ts sets
      where). */
-  .keys { translate: -50% 0; }
   .said span { height: 40px; padding: 0 8px; font: 500 15px/40px var(--font-sans); color: var(--ink); }
 </style>

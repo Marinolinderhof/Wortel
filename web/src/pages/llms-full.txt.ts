@@ -5,4 +5,4 @@
 import type { APIRoute } from 'astro';
 import { llmsFull, markdownResponse } from '../data/markdown';
 
-export const GET: APIRoute = () => markdownResponse(llmsFull());
+export const GET: APIRoute = async () => markdownResponse(await llmsFull());

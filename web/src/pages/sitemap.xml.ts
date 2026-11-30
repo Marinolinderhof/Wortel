@@ -65,7 +65,7 @@ const PAGES: { path: string; changefreq: string; priority: string; sources: stri
     path: '/download',
     changefreq: 'monthly',
     priority: '0.8',
-    sources: ['src/pages/download.astro'],
+    sources: ['src/data/site.ts', 'src/pages/download.astro'],
   },
   {
     path: '/letter',
@@ -77,13 +77,20 @@ const PAGES: { path: string; changefreq: string; priority: string; sources: stri
     path: '/about',
     changefreq: 'yearly',
     priority: '0.5',
-    sources: ['src/pages/about.astro'],
+    sources: ['src/data/site.ts', 'src/pages/about.astro'],
   },
   {
     path: '/compare',
     changefreq: 'monthly',
     priority: '0.7',
     sources: ['src/data/compare.ts', 'src/pages/compare.astro'],
+  },
+  {
+    // The guided day. Its words are LEARN in src/data/site.ts.
+    path: '/learn',
+    changefreq: 'monthly',
+    priority: '0.8',
+    sources: ['src/data/site.ts', 'src/pages/learn.astro', 'src/components/learn', 'src/components/films', 'src/scripts/learn.ts'],
   },
   {
     // A feature in depth. Its words are in src/data/site.ts with the rest.
@@ -99,12 +106,11 @@ const PAGES: { path: string; changefreq: string; priority: string; sources: stri
     sources: ['src/data/site.ts', 'src/pages/mark-up.astro', 'src/components/FeaturePage.astro', 'src/components/markup', 'src/components/films', 'src/scripts/markup.ts', 'src/scripts/surfaces.ts', 'src/scripts/plan.ts'],
   },
   {
-    // Shares src/data/site.ts with the homepage, so the two move together: the
-    // reference is written in the same module as the copy it was cut out of.
+    // The docs' front page: it lists every page, so it moves when one does.
     path: '/docs',
     changefreq: 'monthly',
     priority: '0.7',
-    sources: ['src/data/site.ts', 'src/pages/docs.astro'],
+    sources: ['src/content/docs', 'src/data/site.ts', 'src/pages/docs.astro'],
   },
 ];
 
@@ -145,6 +151,14 @@ export const GET: APIRoute = async () => {
       lastmod: iso(entry.data.date),
     })),
     ...legal,
+    // Each page of the docs, dated by its own file. The shortcuts page is
+    // written in site.ts (SHORTCUTS), so that file dates it too.
+    ...(await getCollection('docs')).map((entry) => ({
+      path: `/docs/${entry.id}`,
+      changefreq: 'monthly',
+      priority: '0.6',
+      lastmod: gitDate([`src/content/docs/${entry.id}.md`, ...(entry.data.insert ? ['src/data/site.ts'] : [])]) ?? BUILD_DATE,
+    })),
   ];
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>

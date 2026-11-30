@@ -227,27 +227,8 @@ export function initMarkup() {
   new ResizeObserver(() => { if (box.clientWidth !== seen) { seen = box.clientWidth; pan(onTerm, false); } }).observe(box);
 
   // ---- hands --------------------------------------------------------------------
-  // Keys pressed in a split go where they cover nothing that matters.
-  // Over the page: on the hero's photo, between the buttons and the note
-  // bar. Over the terminal, which its transcript fills to the prompt: just
-  // under the prompt, over the box's lower rule and the mode line.
-  const overPage = (k: HTMLElement) => {
-    const b = box.getBoundingClientRect(), p = page.getBoundingClientRect(), s = scale();
-    const h = k.offsetHeight || 56;
-    // The buttons end 10 over where the keys may start, and the photo
-    // starts 36 under that.
-    const link = shapes().get(mark1)!;
-    const below = p.top - b.top + (link.t + link.h + 10) * s, photo = below + 36 * s;
-    const above = bar.getBoundingClientRect().top - b.top + 8;
-    k.style.left = `${p.left - b.left + p.width / 2}px`;
-    k.style.top = `${Math.round(Math.max(below, Math.min((photo + above) / 2, above) - h / 2))}px`;
-  };
-  const overTerm = (k: HTMLElement) => {
-    const b = box.getBoundingClientRect(), r = termSplit.getBoundingClientRect(), q = term.prompt.getBoundingClientRect();
-    k.style.left = `${r.left - b.left + r.width / 2}px`;
-    k.style.top = `${Math.round(q.bottom - b.top + 2)}px`;
-  };
-  const press = (k: HTMLElement, place: (k: HTMLElement) => void, hold = 1.1) => { place(k); pressKeys(gsap.timeline(), k, 0, hold); };
+  // Keys show where every film shows them: under the window (site.css, .keys).
+  const press = (k: HTMLElement, hold = 1.1) => pressKeys(gsap.timeline(), k, 0, hold);
   const pointer = new Pointer(box);
   const hand = pointer.el;
   let handOut = false;
@@ -274,7 +255,7 @@ export function initMarkup() {
     for (const k of [keyMark, keyCopy, keyPaste, keySend, said]) {
       gsap.set(k, { opacity: 0 });
       const caps = Array.from(k.querySelectorAll('kbd'));
-      if (caps.length) { gsap.killTweensOf(caps); gsap.set(caps, { y: 0 }); }
+      if (caps.length) { gsap.killTweensOf(caps); gsap.set(caps, { y: 0, '--lift': 2 }); }
     }
     away();
   };
@@ -303,7 +284,7 @@ export function initMarkup() {
       show('clean');
       setNote(0, []);
       pan(false, true);
-      at(() => press(keyMark, overPage), 0);
+      at(() => press(keyMark), 0);
       at(() => {
         lit.hidden = false;
         placeholder.hidden = false;
@@ -365,7 +346,7 @@ export function initMarkup() {
     const copy = () => {
       show('written');
       pan(false, true);
-      at(() => press(keyCopy, overPage, 0.6), 0.3);
+      at(() => press(keyCopy, 0.6), 0.3);
       at(() => {
         // The marks, the bar and the lit fill go at once; the button says it copied.
         gsap.to([mark1, mark2, bar], { autoAlpha: 0, duration: 0.15, ease: 'power2.out' });
@@ -373,7 +354,7 @@ export function initMarkup() {
         pencil.hidden = true;
         copied.hidden = false;
       }, 0.3 + BEAT);
-      at(() => { overPage(said); gsap.fromTo(said, { opacity: 0, y: 8, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.25, ease: 'power2.out' }); }, 0.3 + BEAT + 0.15);
+      at(() => { gsap.fromTo(said, { opacity: 0, y: 8, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.25, ease: 'power2.out' }); }, 0.3 + BEAT + 0.15);
       at(() => {
         copied.hidden = true;
         pencil.hidden = false;
@@ -386,9 +367,9 @@ export function initMarkup() {
       show('clean');
       pan(true, true);
       const t = phone.matches ? 0.8 : 0.3;
-      at(() => press(keyPaste, overTerm), t);
+      at(() => press(keyPaste), t);
       at(() => prompt(PASTED), t + BEAT);
-      at(() => press(keySend, overTerm), t + 1.3);
+      at(() => press(keySend), t + 1.3);
       const sent = t + 1.3 + BEAT;
       at(() => {
         prompt('');

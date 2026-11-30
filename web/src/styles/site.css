@@ -30,6 +30,12 @@
    THE APP: every visual is the real app, generated from the Opmaak canvas
    (see app.css). It follows the page: light on the light page, dark at night.
 
+   THE PARTS UNDERNEATH: a picture of what is not on screen in the app (how
+   the pieces connect, what runs under the window) is never a made-up window
+   or a shrunken piece of one. It is a flow (.flow, below): nodes on a dot
+   grid, wired port to port, with what travels between them moving along
+   the wires.
+
    THE GRID: every margin, padding, gap and fixed height is a multiple of 8.
    Exempt: 1px hairlines, radii, font sizes and content-derived widths.
 
@@ -62,6 +68,13 @@
   --shadow-window: 0 32px 64px -16px rgb(40 38 28 / 0.36), 0 0 0 0.5px rgb(0 0 0 / 0.28);
   /* What lies over the lake so it sits back behind a window. */
   --lake-veil: linear-gradient(transparent, transparent);
+  /* A key cap: lit a little from above, its face a shade lighter at the
+     top, a hairline ring, and an edge under it that a press closes. */
+  --cap-top: #fff;
+  --cap-bottom: #f5f4f0;
+  --cap-shine: rgb(255 255 255 / 0.9);
+  --cap-ring: rgb(27 27 23 / 0.12);
+  --cap-edge: rgb(27 27 23 / 0.16);
 
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
@@ -98,6 +111,11 @@
     --nav: rgb(14 14 12 / 0.86);
     --shadow-window: 0 32px 64px -16px rgb(0 0 0 / 0.7), 0 0 0 0.5px rgb(0 0 0 / 0.9);
     --lake-veil: linear-gradient(rgb(10 10 9 / 0.5), rgb(10 10 9 / 0.5));
+    --cap-top: #2e2e2a;
+    --cap-bottom: #242421;
+    --cap-shine: rgb(255 255 255 / 0.08);
+    --cap-ring: rgb(236 235 230 / 0.1);
+    --cap-edge: rgb(0 0 0 / 0.6);
   }
 }
 @media (max-width: 640px) { :root { --gutter: 16px; --col-gap: 16px; } }
@@ -153,9 +171,10 @@ a { color: inherit; text-decoration: none; }
 .mono { font-family: var(--font-mono); font-size: 0.88em; }
 kbd {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 24px; height: 24px; padding: 0 6px;
+  min-width: 24px; height: 23px; margin-bottom: 1px; padding: 0 6px;
   font: 500 12px/1 var(--font-sans); color: var(--ink);
-  background: var(--fog-0); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 6px;
+  background: linear-gradient(var(--cap-top), var(--cap-bottom)); border-radius: 6px;
+  box-shadow: inset 0 0.5px 0 var(--cap-shine), 0 0 0 0.5px var(--cap-ring), 0 1px 0 var(--cap-edge);
 }
 /* "Beta": what only the beta has, while one is out (components/Beta.astro).
    The flags are `beta: true` in data/site.ts and come off when the beta
@@ -398,7 +417,8 @@ a, button, summary, select, [role="tab"] { touch-action: manipulation; }
    the labels (a pill of translucent white, dark words) clipped to the current
    tab, so a label changes exactly where the pill is while it slides, never as
    a separate fade. While the scene plays by itself the pill fills, under its
-   words, to show how long the chapter has left: with solid white at night,
+   words, to show how long the chapter has left (its leading edge rounded a
+   little, never cut straight): with solid white at night,
    and by day (where white would not show on the light bar) a shade darker. */
 .chapters { position: relative; display: flex; flex: 0 1 auto; min-width: 0; padding: 4px; border-radius: 999px; overflow-x: auto; scrollbar-width: none; }
 .chapters::-webkit-scrollbar { display: none; }
@@ -420,10 +440,12 @@ a, button, summary, select, [role="tab"] { touch-action: manipulation; }
 .thumb > span { position: relative; z-index: 1; flex: none; padding: 0 12px; font: 500 13px/32px var(--font-sans); white-space: nowrap; }
 .thumb::after {
   content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: var(--tw, 0px); transform: translateX(var(--tx, 0px));
-  background: linear-gradient(var(--fill), var(--fill)) no-repeat 0 0 / 0% 100%;
+  background: var(--fill); clip-path: inset(0 100% 0 0 round 8px);
   transition: transform 300ms var(--ease-out), width 300ms var(--ease-out);
 }
-.auto .thumb::after { background-size: 100% 100%; transition: transform 300ms var(--ease-out), width 300ms var(--ease-out), background-size var(--hold, 4s) linear; }
+/* The fill's leading edge is rounded a little, not cut straight. */
+.auto .thumb::after { animation: thumb-fill var(--hold, 4s) linear forwards; }
+@keyframes thumb-fill { to { clip-path: inset(0 0 0 0 round 8px); } }
 .thumb.still, .thumb.still::after { transition: none; }
 @media (prefers-color-scheme: dark) { .thumb { --pill: rgb(255 255 255 / 0.5); --fill: #fff; } }
 .own .thumb { opacity: 0; }
@@ -475,6 +497,19 @@ a, button, summary, select, [role="tab"] { touch-action: manipulation; }
   .win[data-narrow] :is([data-name="Build tab"], [data-name="plan.md tab"], [data-name="Tab divider"]),
   .win[data-narrow] header[data-name="Main bar"] [data-name="New Tab"] { display: none; }
 }
+/* A window with more than the sidebar and one pane beside it (the hero's:
+   a terminal and Changes) folds its sidebar sooner, below 1200, where the
+   three columns left the terminal a few words wide. It folds as the app
+   folds and as a phone's does (the traffic lights and Show Sidebar move to
+   the main bar), and keeps everything else. */
+@media (min-width: 761px) and (max-width: 1199px) {
+  .win[data-narrow][data-fold-early] :is([data-name="Sidebar slot"], [data-name="Sidebar slot"] + [data-name="Divider"]) { display: none; }
+  .win[data-narrow][data-fold-early] header[data-name="Main bar"] { padding-left: 78px; }
+  .win[data-narrow][data-fold-early] [data-narrow-only] { display: flex; }
+  .win[data-narrow][data-fold-early] [data-narrow-only][data-lead] { display: contents; }
+  /* As on a phone, Back and Forward give their room to the session's name. */
+  .win[data-narrow][data-fold-early] [data-lead] [data-name="Back and Forward"] { display: none; }
+}
 /* On the narrowest phones that still left the name one letter, between the
    traffic lights and the window's corner: there Show Sidebar goes as well. */
 @media (max-width: 359px) { .win[data-narrow] [data-narrow-only][data-lead] { display: none; } }
@@ -488,9 +523,27 @@ a, button, summary, select, [role="tab"] { touch-action: manipulation; }
 @media (max-width: 1000px) { .facts.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .facts, .facts.four { grid-template-columns: 1fr; gap: 24px; } }
 
-/* Keys pressed in a scene: a small cluster that appears while the app reacts. */
-.keys { position: absolute; z-index: 4; display: flex; gap: 4px; padding: 8px; border-radius: 14px; opacity: 0; pointer-events: none; }
-.keys kbd { height: 40px; min-width: 40px; padding: 0 8px; font-size: 17px; border-radius: 8px; }
+/* Keys pressed in a film: a small cluster that shows while the app reacts.
+   One place in every film, under the window, in the middle of a band the
+   stage keeps there as tall as the chapters' row above it (32 + 40 + 24),
+   so they never cover what the app does in answer. Their caps go down in
+   order, the modifiers first, and come up together (app.ts, pressKeys):
+   --lift is the edge under a cap, which a press closes. */
+.stage:has([data-keys]) { padding-bottom: 96px; }
+[data-keys] {
+  position: absolute; z-index: 4; left: 50%; top: calc(100% + 24px); translate: -50% 0;
+  display: flex; gap: 4px; padding: 4px; border-radius: 12px; opacity: 0; pointer-events: none;
+}
+[data-keys] kbd {
+  --lift: 2; height: 38px; min-width: 38px; margin-bottom: 2px; padding: 0 12px; font-size: 17px; border-radius: 8px;
+  box-shadow: inset 0 1px 0 var(--cap-shine), 0 0 0 0.5px var(--cap-ring), 0 calc(var(--lift) * 1px) 0 var(--cap-edge), 0 calc(var(--lift) * 1px + 1px) 4px rgb(0 0 0 / 0.08);
+}
+/* On a phone the band is as tall as the row above it there (16 + 40 + 16). */
+@media (max-width: 760px) {
+  .stage:has([data-keys]) { padding-bottom: 72px; }
+  [data-keys] { top: calc(100% + 16px); }
+  [data-keys] kbd { height: 30px; min-width: 30px; padding: 0 8px; font-size: 15px; border-radius: 7px; }
+}
 
 /* The pointer a film uses for what is done with the mouse (scripts/app.ts). */
 .pointer { position: absolute; left: 0; top: 0; z-index: 6; opacity: 0; pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35)); }
@@ -548,6 +601,74 @@ a, button, summary, select, [role="tab"] { touch-action: manipulation; }
   .js [data-reveal], .js .stage[data-reveal], .js .stage[data-reveal] > * { translate: none; filter: none; clip-path: none; transition: opacity 400ms ease; }
   .js .stage[data-reveal]::before { scale: none; }
 }
+
+/* ---- a flow: how the parts underneath connect ------------------------------
+   The style for every such picture (THE PARTS UNDERNEATH, above): reuse
+   these pieces rather than drawing another kind of diagram.
+   Not the app, so not a window: a diagram in the site's own type, drawn as a
+   flow on a dot grid (/learn: the worktrees, and what keeps the shells
+   running). Nodes are cards with a kind in mono over them, ports where a
+   wire meets them, and a wire is drawn port to port by scripts/wires.ts,
+   on the grid's own 16. What a node says about itself is a row of terms
+   and values, as a config would say it. */
+.flow {
+  --dot: color-mix(in srgb, var(--ink) 16%, transparent);
+  position: relative; isolation: isolate; border-radius: 20px;
+  background: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0) 7px 7px / 16px 16px, var(--fog-1);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+/* A stage can stand on the grid instead of a photo (Stage.astro, grid). */
+.stage.grid { background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 16%, transparent) 1px, transparent 0) 7px 7px / 16px 16px, var(--fog-1); }
+.stage.grid::before { display: none; }
+:is(.flow, .stage.grid) .wires { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+:is(.flow, .stage.grid) .wires path { fill: none; stroke: var(--ink-3); stroke-width: 1; }
+:is(.flow, .stage.grid) .packets { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+/* Something on its way along a wire. */
+:is(.flow, .stage.grid) .packet {
+  position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ink); offset-rotate: 0deg; offset-distance: 0%;
+  animation: packet var(--t, 2.4s) linear var(--d, 0s) infinite; opacity: 0;
+}
+@keyframes packet { 0% { offset-distance: 0%; opacity: 0; } 12%, 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :is(.flow, .stage.grid) .packet { display: none; } }
+.node {
+  position: relative; z-index: 1; display: flex; flex-direction: column; min-width: 0;
+  border-radius: 12px; background: var(--fog-0);
+  box-shadow: 0 0 0 1px var(--line-2), 0 8px 24px rgb(0 0 0 / 0.05);
+}
+.node > header {
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.node .kind { font: 500 11px/16px var(--font-mono); color: var(--ink-3); }
+.node .title { min-width: 0; font: 500 14px/24px var(--font-sans); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node .end { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.node dl { margin: 0; padding: 8px 16px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 16px; font: 500 12px/24px var(--font-mono); }
+.node dt { color: var(--ink-3); }
+.node dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+/* A port: where a wire meets the node. --side tells scripts/wires.ts which
+   way a wire comes into it: from above (top), or from the left (left). */
+.port {
+  --side: top;
+  position: absolute; z-index: 2; left: 50%; top: 0; width: 8px; height: 8px; margin: -4px 0 0 -4px;
+  border-radius: 50%; background: var(--fog-0); box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+.port.out { top: 100%; }
+/* A label on the grid: a step's command, or a lane's name. */
+/* A node's state, as the sidebar draws it (.shellstate): three dots in a
+   wave while working, a mint dot once done ([data-done] on the node). */
+.shellstate { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 16px; }
+.shellstate .wave { display: flex; gap: 2px; }
+.shellstate .wave i { width: 3px; height: 3px; border-radius: 50%; background: var(--ink-2); opacity: 0.35; animation: flow-wave 1.4s ease-in-out infinite; }
+.shellstate .wave i:nth-child(2) { animation-delay: 0.18s; }
+.shellstate .wave i:nth-child(3) { animation-delay: 0.36s; }
+@keyframes flow-wave { 50% { opacity: 1; } }
+.shellstate .dot { display: none; width: 7px; height: 7px; border-radius: 50%; }
+[data-done] .shellstate .wave { display: none; }
+[data-done] .shellstate .dot { display: block; }
+@media (prefers-reduced-motion: reduce) { .shellstate .wave i { animation: none; opacity: 0.6; } }
+:is(.flow, .stage.grid) .tag { position: relative; z-index: 1; display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; font: 500 12px/24px var(--font-mono); color: var(--ink-2); background: var(--fog-1); box-shadow: 0 0 0 1px var(--line-2); }
+:is(.flow, .stage.grid) .lane { font: 500 11px/16px var(--font-mono); color: var(--ink-3); }
 
 /* ---- prose: Markdown and long-form copy ---------------------------------- */
 .prose { font-size: 16px; line-height: 28px; color: var(--ink-2); }

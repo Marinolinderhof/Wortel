@@ -9,13 +9,13 @@
 // through as they are, so one string serves both. Anything that is plain text
 // (the structured data, a meta description) goes through plain().
 
-const KEYS = /^(?:[⌘⌥⇧⌃]+(?:Tab|[^\s⌘⌥⇧⌃]))$/u;
+const KEYS = /^(?:[⌘⌥⇧⌃]+(?:Tab|Return|[^\s⌘⌥⇧⌃]))$/u;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** One string as HTML, for set:html. */
 export const inline = (s: string): string =>
   esc(s)
-    .replace(/`([^`]+)`/g, (_, c: string) => (KEYS.test(c) ? `<kbd>${c}</kbd>` : `<code>${c}</code>`))
+    .replace(/`([^`]+)`/g, (_, c: string) => (KEYS.test(c) ? `<kbd>${c.replace('Return', '↩')}</kbd>` : `<code>${c}</code>`))
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 
 /** The same string with the marks taken off. */

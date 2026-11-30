@@ -3,4 +3,4 @@
 import type { APIRoute } from 'astro';
 import { docsMd, markdownResponse } from '../data/markdown';
 
-export const GET: APIRoute = () => markdownResponse(docsMd());
+export const GET: APIRoute = async () => markdownResponse(await docsMd());
