@@ -25,7 +25,7 @@ const terms = (s: (typeof SHORTCUTS)[number]) =>
       <h2 id={topicId(t)}>{t}</h2>
       <ul class="sc-rows">
         {SHORTCUTS.filter((s) => s.topic === t).map((s) => (
-          <li data-terms={terms(s)} data-key={chord(s.keys).key.toLowerCase()}>
+          <li data-terms={terms(s)} data-key={chord(s.keys).key.toLowerCase()} data-mods={chord(s.keys).mods}>
             <span class="sc-what">{s.does}{s.where && <span class="sc-where">{s.where}</span>}{s.beta && <Beta />}</span>
             <span class="chord">{caps(s.keys).map((g) => <kbd class:list={{ word: g.length > 1 }}>{g}</kbd>)}</span>
           </li>
@@ -51,9 +51,14 @@ const terms = (s: (typeof SHORTCUTS)[number]) =>
       rows.forEach((r) => {
         const terms = r.dataset.terms!.split(/\s+/);
         const key = r.dataset.key!;
-        const one = (w: string) => /^[a-z0-9]$/.test(w)
-          ? key === w || (/\d/.test(w) && key === '1…9')
-          : terms.some((t) => t.startsWith(w));
+        const mods = r.dataset.mods!;
+        // Modifier glyphs alone ("⇧⌘") are a set the row's chord holds all of;
+        // a glyph chord ("⌘d") is the chord; one letter or digit is the key.
+        const one = (w: string) => /^[⌃⌥⇧⌘]+$/.test(w)
+          ? Array.from(w).every((g) => mods.includes(g))
+          : /^[a-z0-9]$/.test(w)
+            ? key === w || (/^[1-9]$/.test(w) && key === '1…9')
+            : terms.some((t) => t.startsWith(w));
         r.hidden = !words.every(one);
       });
       topics.forEach((t) => (t.hidden = !t.querySelector('li:not([hidden])')));

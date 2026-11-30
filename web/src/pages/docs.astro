@@ -5,6 +5,7 @@
 import Layout from '../layouts/Layout.astro';
 import Shell from '../components/docs/Shell.astro';
 import { SITE, DOCS, SHORTCUTS, chord } from '../data/site';
+import Beta from '../components/Beta.astro';
 import { allDocs, grouped, docPath } from '../data/docs';
 
 const docs = await allDocs();
@@ -23,11 +24,11 @@ const chevron = '<svg width="7" height="11" viewBox="0 0 7 11" aria-hidden="true
 <Layout title={DOCS.title} description={DOCS.description} path="/docs" schema={schema} ogImage="/og/docs.png" markdown="/docs.md" bare>
   {/* /docs was one page until 2026-11-30, and every released app opens
       /docs#shortcuts for ⌘/. An old anchor goes to its page, at once. */}
-  <script is:inline slot="head">(function () { var to = { shortcuts: 'shortcuts', command: 'cli', 'agent-detection': 'attention', 'new-sessions': 'agents', reminders: 'reminders', splits: 'splits', windows: 'windows', browser: 'browser', 'mark-up': 'mark-up', 'worktree-behaviour': 'worktrees', internals: 'internals' }[location.hash.slice(1)]; if (to) location.replace('/docs/' + to); })();</script>
+  <script is:inline slot="head">(function () { var to = Object.assign(Object.create(null), { shortcuts: 'shortcuts', command: 'cli', 'agent-detection': 'attention', 'new-sessions': 'agents', reminders: 'reminders', splits: 'splits', windows: 'windows', browser: 'browser', 'mark-up': 'mark-up', 'worktree-behaviour': 'worktrees', internals: 'internals' })[location.hash.slice(1)]; if (to) location.replace('/docs/' + to); })();</script>
   <Shell docs={docs}>
     <div class="docs-home">
       <header class="docs-head">
-        <h1 class="docs-title big">{DOCS.heading}<span class="tone">{DOCS.tone}</span></h1>
+        <h1 class="docs-title big">{DOCS.heading} <span class="tone">{DOCS.tone}</span></h1>
         <button type="button" class="docs-bigfind" data-search-open>
           <svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m9.5 9.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           <span>Search the docs, or a shortcut</span>
@@ -71,7 +72,7 @@ const chevron = '<svg width="7" height="11" viewBox="0 0 7 11" aria-hidden="true
           {first.map((s) => (
             <li>
               <span class="chord">{caps(s.keys).map((g) => <kbd>{g}</kbd>)}</span>
-              <span>{s.does}</span>
+              <span>{s.does}{s.beta && <Beta />}</span>
             </li>
           ))}
         </ul>

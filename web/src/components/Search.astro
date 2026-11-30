@@ -29,7 +29,13 @@ import { SEARCH } from '../data/site';
     let index: Hit[] | null = null;
     let shown: Hit[] = [];
     let at = 0;
-    const load = async () => { index ??= await fetch('/search.json').then((r) => (r.ok ? r.json() : [])).catch(() => []); return index!; };
+    // Kept only once it loads: a failed load is tried again at the next open.
+    let failed = false;
+    const load = async () => {
+      if (index) return index;
+      try { const r = await fetch('/search.json'); if (!r.ok) throw r.status; index = await r.json(); failed = false; } catch { failed = true; }
+      return index;
+    };
     const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     /** The words of the query marked where they are found. */
     // In one pass over the text, never over HTML already marked: a second
@@ -73,7 +79,10 @@ import { SEARCH } from '../data/site';
     const draw = () => {
       const q = input.value.trim().toLowerCase();
       const words = q.split(/\s+/).filter(Boolean);
-      if (!index) return;
+      if (!index) {
+        if (failed) list.innerHTML = '<li class="hit-none">Search could not load. Close it and try again.</li>';
+        return;
+      }
       shown = words.length
         ? index.map((h) => [h, score(h, words)] as const).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([h]) => h)
         // Nothing typed yet: the pages, then the docs' pages.
@@ -110,12 +119,18 @@ import { SEARCH } from '../data/site';
     };
     input.addEventListener('input', draw);
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown') { e.preventDefault(); pick(at + 1); }
+      // Esc closes at once: a search field would otherwise only clear itself first.
+      if (e.key === 'Escape') { e.preventDefault(); dlg.close(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); pick(at + 1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); pick(at - 1); }
       else if (e.key === 'Enter') { const a = list.querySelectorAll<HTMLAnchorElement>('[role="option"] a')[at]; if (a) { e.preventDefault(); dlg.close(); location.href = a.href; } }
     });
     // A click outside the box closes it; a picked result closes it on its way.
-    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    // A press that starts in the box and lets go outside it (selecting the
+    // query) is not a click outside.
+    let downOn: EventTarget | null = null;
+    dlg.addEventListener('pointerdown', (e) => { downOn = e.target; });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg && downOn === dlg) dlg.close(); });
     list.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) dlg.close(); });
     document.querySelectorAll('[data-search-open]').forEach((b) => b.addEventListener('click', open));
     addEventListener('keydown', (e) => {

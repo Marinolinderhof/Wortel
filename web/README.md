@@ -330,11 +330,8 @@ hero", in `web`), the same one the mark-up film after it picks up.
   everything beside the sidebar with Show All Splits lit in its row, and
   ⇧⌘↩ again shows both splits. 2.6 s.
 
-Keys are shown the way the other films show them (`pressKeys`), but over the
-split that has the keyboard, in the largest gap in what its terminal shows,
-and they are gone as the app answers: they never sit on a line of text. The
-agent's terminal keeps five rows clear under its last line for them
-(`data-reserve`, which `fitTerminal()` in `scripts/app.ts` honours). What is
+Keys show where every film's do, in the band under the window
+(`[data-keys]`, `site.css`), a cap at a time (`pressKeys`). What is
 done with the mouse is done by the film's pointer (`Pointer` in
 `scripts/app.ts`: 0.7 s of travel), typing is 55 ms a character. With reduced
 motion the film is still on "Drag a tab" as it ends, both splits, and
@@ -355,8 +352,7 @@ ended, held 2.4 s on how it ends so there is time to read a pane:
 - **Preview**: the pointer picks `plan.md` in the tree and Space opens it in
   a preview tab in front of the terminal, its title in italics.
 
-Its keys show over the terminal, in the room it keeps clear above its prompt
-(`data-reserve`). On a phone the stage shows the session's split or the
+Its keys show in the band under the window, as every film's do. On a phone the stage shows the session's split or the
 column, each as wide as the stage, and pans between them; the tree scrolls to
 the plan's row first. With reduced motion it is still on Preview.
 

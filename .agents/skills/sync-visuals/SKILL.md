@@ -308,8 +308,9 @@ them, and a regenerated window has to survive each one.
 ## 5. The words
 
 For everything in step 1 that someone would look up: is it on wortel.sh/docs,
-and is what the homepage says still true? `web/src/data/site.ts` holds the
-command table, the shortcuts table, `DOCS_SECTIONS` and the FAQ. Leave out what
+and is what the homepage says still true? The docs are a page a subject in
+`web/src/content/docs/` (`cli.md` has the commands); `web/src/data/site.ts`
+holds `SHORTCUTS`, the homepage and the FAQ. Leave out what
 has not shipped: the site describes the released app, and the release skill
 adds the rest at release time. If a value in `Chrome.swift` changed, its row in
 `DESIGN.md` changes too.

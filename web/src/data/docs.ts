@@ -114,7 +114,7 @@ export async function docSearch() {
     hits.push({ t: d.data.title, g: `Docs · ${d.data.group}`, u: docPath(d), x: plain(`${d.data.description}. ${intro}`), ...(d.data.beta ? { b: 1 as const } : {}) });
     for (const part of parts) {
       const [head, ...rest] = part.split('\n');
-      hits.push({ t: d.data.title, h: head.trim(), g: `Docs · ${d.data.group}`, u: `${docPath(d)}#${slug.get(head.trim()) ?? ''}`, x: plain(rest.join('\n')) });
+      hits.push({ t: d.data.title, h: head.trim(), g: `Docs · ${d.data.group}`, u: `${docPath(d)}#${slug.get(head.trim()) ?? ''}`, x: plain(rest.join('\n')), ...(d.data.beta ? { b: 1 as const } : {}) });
     }
   }
   return hits;

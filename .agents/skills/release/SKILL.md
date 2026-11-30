@@ -29,8 +29,9 @@ All commands run from `macos/`.
    note is refused before anything is built.
 3. **What's new is on wortel.sh/docs.** For each feature in the note that
    someone would look up (a menu item, a shortcut, a `wortel` verb, a change
-   to how something behaves), check `web/src/data/site.ts`: the command table,
-   the shortcuts table, `DOCS_SECTIONS` and the FAQ. Add what's missing or now
+   to how something behaves), check its page in `web/src/content/docs/`
+   (`cli.md` for a `wortel` verb), and `SHORTCUTS` and the FAQ in
+   `web/src/data/site.ts`. Add what's missing or now
    untrue, in its own commit before the release, since `--publish` redeploys
    the site. A new verb also belongs in `macos/docs/wortel-command.md`.
    2026.47.1 shipped Remind Me with no word of it on /docs.

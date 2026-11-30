@@ -171,7 +171,7 @@ export type Tile = {
 
 export const BENTO: { tiles: Tile[] } = {
   tiles: [
-    { scene: 'hero', label: 'A real terminal, in every session', body: 'Every session is a real terminal in a native Mac app: Swift, AppKit and Metal, with no web view.' },
+    { scene: 'hero', label: 'A real terminal, in every session', body: 'Every session is a real terminal in a native Mac app: Swift, AppKit and Metal, with no web view under the terminal.' },
     { scene: 'worktree', label: 'A worktree per agent', body: 'A worktree session has a branch and a folder of its own, so several agents share one repository without colliding.' },
     { scene: 'palette', label: 'Every command on ⇧⌘P', body: 'A command palette on ⇧⌘P runs any command, and ⌘P goes to any session by name, or any file in its project.' },
     { scene: 'splits', label: 'Splits, each with its own tabs', body: 'Everything beside the sidebar is made of splits, and every split has its own row of tabs: a terminal, a browser, a file, your changes.' },
@@ -278,7 +278,7 @@ const long = (id: string, head: Head, blocks: Block[]): Section => ({
 export const SECTIONS: Section[] = [
   long('what-is-wortel', HOME.hero, [
     { p: 'Most agent apps are a chat window with a small terminal inside, and an ordinary terminal runs your agents but does not keep track of them. Wortel is a terminal first, and the rest of the window is arranged around it: a sidebar of named sessions, a worktree for each agent, the diff of what each one did, and shells that keep running when you quit.' },
-    { p: 'It is a native Mac app, written in Swift and AppKit, with no web view. Open it and the work is where you left it: every session still named, still in its own folder. There is no layout to build first.' },
+    { p: 'It is a native Mac app, written in Swift and AppKit, with no web view under the terminal. Open it and the work is where you left it: every session still named, still in its own folder. There is no layout to build first.' },
     { p: 'Free and open source, signed and notarized, for macOS ' + SITE.minMacOS + ' ' + SITE.minMacOSName + ' or later on Apple silicon and Intel. Wortel is Dutch for root.' },
   ]),
   long('splits', HOME.window, [
@@ -940,12 +940,13 @@ export const SHORTCUTS: Shortcut[] = [
     ['⇧⌘T', 'Reopen closed tab'],
     ['⇧⌘]', 'Next tab'],
     ['⇧⌘[', 'Previous tab'],
+    ['⌥⌘1…9', 'A tab of the row you are in, by its place'],
     ['⌃Tab', 'Next tab'],
     ['⌃⇧Tab', 'Previous tab'],
     ['⌘D', 'Split right, with a new terminal', B],
     ['⇧⌘D', 'Split down, with a new terminal', B],
-    ['⌘J', 'The terminal below, making one if there is none'],
-    ['⌃`', 'The terminal below, and back'],
+    ['⌘J', 'The terminal below, making one if there is none, and back'],
+    ['⌃`', 'The terminal below, making one if there is none, and back'],
     ['⌃⇧`', 'New terminal tab under the main terminal'],
     ['⌘]', 'Focus the next split'],
     ['⌘[', 'Focus the previous split'],
@@ -965,19 +966,22 @@ export const SHORTCUTS: Shortcut[] = [
     ['⇧⌘C', 'Show Changes', B],
     ['⇧⌘H', 'Show History', B],
     ['⇧⌘F', 'Show Files', B],
-    ['⌃⇧G', 'Changes, History or Files, whichever you used last'],
+    ['⌃⇧G', 'Changes or History, whichever you used last, or close it'],
     ['⌥⌘L', 'Focus the list in Changes, History or Files'],
   ]),
   ...S('Browser and mark-up', [
     ['⇧⌘B', 'New browser tab', B],
     ['⌘L', 'Browser: address field'],
     ['⌘R', 'Browser: reload'],
+    ['⇧⌘R', 'Reload, skipping the cache', { where: 'In a browser tab' }],
+    ['⌥⌘I', 'Show the web inspector', { where: 'In a browser tab' }],
     ['⌘[', 'Back', { where: 'In a browser tab' }],
     ['⌘]', 'Forward', { where: 'In a browser tab' }],
     ['⌥⌘U', 'Browser: a page from a file, its source and back', B],
     ['⌘F', 'Find in a file or a page'],
     ['⌘G', 'Next match'],
     ['⇧⌘G', 'Previous match'],
+    ['⌘E', 'Find what is selected in a page', { where: 'In a browser tab' }],
     ['⇧⌘M', 'Mark up the page or file in front, and stop', B],
     ['Return', 'Copy the note, and stop', { where: 'While marking up', beta: true }],
     ['⌘Return', 'Put the note in the agent’s prompt, and stop', { where: 'While marking up', beta: true }],
@@ -995,6 +999,7 @@ export const SHORTCUTS: Shortcut[] = [
   ]),
   ...S('The app', [
     ['⇧⌘N', 'New window'],
+    ['⌃⌥⌘.', 'Show or hide Wortel, from any app'],
     ['⌃⌘F', 'Full screen'],
     ['⌘,', 'Settings'],
     ['⌘/', 'List every shortcut'],
@@ -1203,7 +1208,7 @@ const FAQ_AUTHORED: (Beta & { q: string; a: string })[] = [
   },
   {
     q: 'What are the system requirements?',
-    a: 'macOS ' + SITE.minMacOS + ' ' + SITE.minMacOSName + ' or later, on an Apple silicon or Intel Mac. Wortel is a signed and notarized native app. It does not come with an agent: install Claude Code, Codex, Pi or another one the way its own site says, and it runs in any session. Worktrees, and Changes, History and Files, need git, which comes with Apple’s command line tools. On a Mac without them Wortel says so and opens Apple’s installer for you.',
+    a: 'macOS ' + SITE.minMacOS + ' ' + SITE.minMacOSName + ' or later, on an Apple silicon or Intel Mac. Wortel is a signed and notarized native app. It does not come with an agent: install Claude Code, Codex, Pi or another one the way its own site says, and it runs in any session. Worktrees, Changes and History need git, which comes with Apple’s command line tools. On a Mac without them Wortel says so and opens Apple’s installer for you.',
   },
   {
     q: 'Does Wortel read my existing shell configuration?',
@@ -1229,11 +1234,14 @@ const FAQ_AUTHORED: (Beta & { q: string; a: string })[] = [
  */
 export const FAQ = [...FAQ_AUTHORED].sort((a, b) => a.q.length - b.q.length);
 
+/** A question's address on the homepage: ⌘K links to it, and the page opens it. */
+export const faqId = (q: string) => 'q-' + q.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 // ---- specs ----------------------------------------------------------------
 export const SPECS: [string, string][] = [
   ['Platform', 'macOS ' + SITE.minMacOS + ' ' + SITE.minMacOSName + ' or later, on Apple silicon and Intel'],
   ['Engine', 'libghostty: Ghostty’s VT parser, Metal renderer and glyph atlas'],
-  ['Built with', 'Swift, AppKit and SwiftUI. Native, with no web view'],
+  ['Built with', 'Swift, AppKit and SwiftUI. Native, with no web view under the terminal'],
   ['Sessions', 'Held by a small process outside the app: they outlive it'],
   ['Repositories', 'A git worktree for each agent, on its own branch'],
   ['Scripting', 'A wortel command inside the app, on every session’s PATH, no installer'],

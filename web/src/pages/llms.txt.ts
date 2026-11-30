@@ -30,7 +30,7 @@ export const GET: APIRoute = async () => {
 
 ${SITE.name} is ${SITE.title.split(': ')[1]}. An agent is one more command in a session, each agent can have its own git worktree, a dot in the sidebar says which one needs you, and the shells keep running when you quit. It is free and open source (GPL-3.0-or-later), for macOS ${SITE.minMacOS} ${SITE.minMacOSName} or later on Apple silicon and Intel. "Wortel" is Dutch for root.
 
-Every page of ${SITE.url} is listed below once, as Markdown. The page a person reads is at the same address without \`.md\`. [llms-full.txt](${abs('/llms-full.txt')}) is all of them in one file, except the changelog.
+Every page of ${SITE.url} is listed below once, as Markdown. The page a person reads is at the same address without \`.md\`. [llms-full.txt](${abs('/llms-full.txt')}) is the site in one file: everything but the changelog, the letter and the legal pages.
 
 ## Start
 
@@ -55,7 +55,7 @@ ${FEATURE_PAGES.map((p) => `- [${p.name}](${md(p.path)})${beta(p)}: ${p.blurb} I
 
 ## Compare
 
-- [${COMPARE.heading}](${md('/compare')}): ${SITE.name} beside ${others.slice(0, -1).join(', ')} and ${others.at(-1)}, app by app, on ${AXES.length} questions: what kind of tool each is, whether the work survives the window closing, a worktree for each agent, knowing which agent is waiting, whether it touches an agent's config, diffs in the same window, whether agents can drive it, and how much there is to configure. Every answer was read off that product's own site, docs or repository, and where one is not published the cell says so.
+- [${COMPARE.heading}](${md('/compare')}): ${SITE.name} beside ${others.slice(0, -1).join(', ')} and ${others.at(-1)}, app by app, on ${AXES.length} questions, among them: what kind of tool each is, whether it is a real terminal and native, whether the work survives the window closing, a worktree for each agent, knowing which agent is waiting, whether it touches an agent's config, diffs in the same window, whether agents can drive it, and how much there is to configure. Every answer was read off that product's own site, docs or repository, and where one is not published the cell says so.
 
 ## Changelog
 
@@ -73,7 +73,7 @@ ${FEATURE_PAGES.map((p) => `- [${p.name}](${md(p.path)})${beta(p)}: ${p.blurb} I
 
 - ${SITE.name} is free. There is no paid tier and no account.
 - It is open source under the GNU GPL, version 3 or later. The source is at ${SITE.repo}.
-- It is a native Mac app, in Swift, AppKit and SwiftUI. There is no web view.
+- It is a native Mac app, in Swift, AppKit and SwiftUI. The terminal is not a web view; only the browser tab is one.
 - It has no themes, no plugins and no config file of yours, on purpose, and Settings has six rows. These were declined, not left out.
 - It has splits and tabs${beta(HOME.window)}: everything beside the sidebar is made of splits, each with a row of tabs (a terminal, a browser, a file, Changes, History, Files). A description that says it has no split panes is from before they were added.
 - It has no integration per agent, on purpose. Agents that report their own state (Claude Code, Codex, Pi, opencode and others) show it in the sidebar, and the \`wortel\` command on every session's \`PATH\` lets any agent, hook or script drive the app.

@@ -6,7 +6,7 @@
 // /search.json and fetched the first time search opens.
 import { getCollection } from 'astro:content';
 import { publicRelease, compareVersions } from '../content.config';
-import { SITE, HOME, LEARN, FEATURE_PAGES, DOCS, FAQ, SEARCH, SHORTCUTS, INSTALL_STEPS } from './site';
+import { SITE, HOME, LEARN, FEATURE_PAGES, DOCS, FAQ, SEARCH, SHORTCUTS, INSTALL_STEPS, faqId } from './site';
 import { COMPARE } from './compare';
 import { plain as inline } from './inline';
 import { docSearch } from './docs';
@@ -25,13 +25,14 @@ const words = (s?: string) => inline(s ?? '');
 
 export async function siteIndex(): Promise<Hit[]> {
   const hits: Hit[] = [];
-  const page = (t: string, u: string, x: string) => hits.push({ t, g: 'Page', u, x: words(x) });
+  const beta = (b?: { beta?: true }) => (b?.beta ? { b: 1 as const } : {});
+  const page = (t: string, u: string, x: string, b?: { beta?: true }) => hits.push({ t, g: 'Page', u, x: words(x), ...beta(b) });
 
   // The pages, by the name the nav and the footer give them.
   page('Home', '/', SITE.description);
   page(LEARN.heading, LEARN.path, `${LEARN.tone}. ${LEARN.lead}`);
   page(DOCS.heading, '/docs', `${DOCS.tone}. ${DOCS.description}`);
-  for (const p of FEATURE_PAGES) page(p.name, p.path, `${p.blurb} ${p.lead}`);
+  for (const p of FEATURE_PAGES) page(p.name, p.path, `${p.blurb} ${p.lead}`, p);
   page('Compare', '/compare', `${COMPARE.heading}. ${COMPARE.lead}`);
   for (const [t, u, x] of SEARCH.pages) page(t, u, x);
   page('Download', '/download', INSTALL_STEPS.map(([a, b]) => `${a}. ${b}`).join(' '));
@@ -40,13 +41,13 @@ export async function siteIndex(): Promise<Hit[]> {
   // The homepage's parts, and what it answers.
   for (const [key, id] of HOME_AT) {
     const h = HOME[key] as { title: string; tone?: string; body?: string };
-    hits.push({ t: 'Home', h: h.title, g: 'Home', u: `/#${id}`, x: words(`${h.tone ?? ''}. ${h.body ?? ''}`) });
+    hits.push({ t: 'Home', h: h.title, g: 'Home', u: `/#${id}`, x: words(`${h.tone ?? ''}. ${h.body ?? ''}`), ...beta(h as { beta?: true }) });
   }
-  for (const f of FAQ) hits.push({ t: f.q, g: 'Question', u: '/#faq', x: words(f.a) });
+  for (const f of FAQ) hits.push({ t: f.q, g: 'Question', u: `/#${faqId(f.q)}`, x: words(f.a), ...beta(f) });
 
   // The tour, a part at a time, and the feature pages' parts.
   for (const p of LEARN.parts) hits.push({ t: LEARN.heading, h: p.title, g: 'Tour', u: `${LEARN.path}#${p.id}`, x: words(`${p.tone}. ${p.body ?? ''}`), ...(p.beta ? { b: 1 as const } : {}) });
-  for (const fp of FEATURE_PAGES) for (const p of fp.parts) hits.push({ t: fp.name, h: p.title, g: fp.name, u: `${fp.path}#${p.id}`, x: words(`${p.tone ?? ''}. ${p.body ?? ''}`) });
+  for (const fp of FEATURE_PAGES) for (const p of fp.parts) hits.push({ t: fp.name, h: p.title, g: fp.name, u: `${fp.path}#${p.id}`, x: words(`${p.tone ?? ''}. ${p.body ?? ''}`), ...beta(fp) });
 
   // The docs, and every shortcut.
   hits.push(...(await docSearch()));

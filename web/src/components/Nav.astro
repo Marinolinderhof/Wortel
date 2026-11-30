@@ -97,6 +97,9 @@ const links = [
     .acts { order: 3; margin-left: 0; }
     .menu { order: 4; }
   }
+  /* Under 360 the row is too narrow for all five: the source is in the menu
+     and the footer, and the menu button stays on screen. */
+  @media (max-width: 359px) { .gh { display: none; } }
   /* Under a finger the menu's rows are taller. */
   @media (pointer: coarse) { .sheet a { height: 48px; } }
 </style>

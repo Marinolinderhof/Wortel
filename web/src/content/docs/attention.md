@@ -15,11 +15,11 @@ Agents report their own state through the Program Status Protocol, an open stand
 
 ## An agent that does not report
 
-It shows nothing: no dots while it works, and no dot when its turn ends. Wortel used to guess those from the title and the screen, and stopped: a guess that is right most of the time is a false alarm the rest of it. A version too old to report is marked in the sidebar with the version it needs.
+Wortel shows no status of its own for it: it does not guess when the agent is working or when its turn ends. A bell or a notification the program sends itself still raises a dot and a banner. Wortel used to guess the rest from the title and the screen, and stopped: a guess that is right most of the time is a false alarm the rest of it. A version too old to report is marked in the sidebar with the version it needs.
 
 ## Notifications
 
-A notification arrives only for a session out of sight, and it is the news itself: the start of the agent’s question, or of its answer. It never arrives for the session in front of you, or for an answer you have already read.
+A notification arrives for a session out of sight, and it is the news itself: the start of the agent’s question, or of its answer. While you are at the Mac it never arrives for the session in front of you; after a minute away it does, since you are not looking. It never arrives for an answer you have already read.
 
 ## What is never done
 

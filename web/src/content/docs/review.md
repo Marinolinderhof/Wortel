@@ -16,7 +16,7 @@ When an agent says it is done, what it did is one key away: the diff, the commit
 | History | The commits, with their branch graph | `⇧⌘H` |
 | Files | The project as a tree. Drag a row into the terminal and its path lands at the prompt | `⇧⌘F` |
 
-`⌥⌘L` puts the keyboard in the list of whichever is in front, and `⌃⇧G` opens the one you used last. The diff under the Changes list can be put away from View ▸ Show Diff in Changes.
+`⌥⌘L` puts the keyboard in the list of whichever is in front, and `⌃⇧G` opens Changes or History, whichever you used last, and closes it again. The diff under the Changes list can be put away from View ▸ Show Diff in Changes.
 
 ## Previewing a file
 

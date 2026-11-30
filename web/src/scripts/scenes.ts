@@ -86,7 +86,11 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="agents"]')) 
   const tail = home.slice(home.findIndex((l) => l.dataset.name === 'Claude'));
   const worked = home.find((l) => l.dataset.name === 'Worked')!;
   let busy: HTMLElement | null = null;
-  const settle = () => { if (busy) term.idle(); busy = null; tail.forEach((l) => (l.hidden = false)); };
+  // The turn as it was drawn, kept once: streaming empties a line and refills
+  // it on timers, which a tab or a step pressed mid-chapter cancels.
+  const whole = new Map(tail.map((l) => [l, l.innerHTML] as const));
+  const restore = () => tail.forEach((l) => { l.innerHTML = whole.get(l)!; });
+  const settle = () => { if (busy) term.idle(); busy = null; restore(); tail.forEach((l) => (l.hidden = false)); };
 
   // The session that wants you, and its question.
   let question: HTMLElement[] = [];
@@ -228,7 +232,8 @@ for (const v of document.querySelectorAll<HTMLElement>('[data-film="agents"]')) 
           // Play the session's last stretch back as it happened: its words
           // stream in, each tool's dot blinks while it runs and its result
           // follows, the status line says what it is doing, and its clock runs.
-          const texts = new Map(tail.map((l) => [l, l.innerHTML] as const));
+          restore();
+          const texts = whole;
           tail.forEach((l) => (l.hidden = true));
           busy = term.status('Thinking…', '9s');
           const said = busy.children[1] as HTMLElement, clock = busy.lastElementChild!;

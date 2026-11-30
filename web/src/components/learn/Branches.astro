@@ -36,7 +36,7 @@ const { kinds, terms, command, repo, trees, shared } = LEARN.branches;
           <span class="end"><span class="kind">{kinds.tree}</span><span class="shellstate" aria-hidden="true"><span class="wave"><i></i><i></i><i></i></span></span></span>
         </header>
         <dl>
-          <dt>{terms.path}</dt><dd><span class="nw">{t.path.slice(0, t.path.lastIndexOf('/') + 1)}</span><wbr /><span class="nw">{t.path.slice(t.path.lastIndexOf('/') + 1)}</span></dd><dt>{terms.who}</dt><dd>{t.who}</dd>
+          <dt>{terms.path}</dt><dd><span class="path">{t.path.slice(0, t.path.lastIndexOf('/') + 1)}</span><wbr /><span class="nw">{t.path.slice(t.path.lastIndexOf('/') + 1)}</span></dd><dt>{terms.who}</dt><dd>{t.who}</dd>
           <dt>{terms.commits}</dt><dd data-commits>{t.commits}</dd>
         </dl>
       </li>
@@ -112,6 +112,8 @@ const { kinds, terms, command, repo, trees, shared } = LEARN.branches;
   /* A commit on its way: once, not round and round as a stream is. */
   .packets :global(.packet.once) { animation: none; opacity: 0; }
   .nw { white-space: nowrap; }
+  /* The folder part may break at a slash on a narrow phone; the branch stays whole. */
+  .path { overflow-wrap: anywhere; }
   .shared { align-self: flex-start; margin: 40px 0 0; font-size: 13px; line-height: 16px; color: var(--ink-3); }
 
   /* The wires grow down when the picture arrives, then the folders come up. */
@@ -157,5 +159,7 @@ const { kinds, terms, command, repo, trees, shared } = LEARN.branches;
     .trees { grid-template-columns: 1fr; gap: 16px; padding-left: 48px; }
     .trees .port { --side: left; left: 0; top: 50%; }
     .shared { margin-top: 24px; }
+    /* On the narrowest phones a long branch name breaks too, inside its card. */
+    .nw { white-space: normal; overflow-wrap: anywhere; }
   }
 </style>

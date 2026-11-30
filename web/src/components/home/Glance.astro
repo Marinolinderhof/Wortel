@@ -3,20 +3,31 @@
 // (Section.astro, aside). What Wortel is made of is in the bento above
 // (Bento.astro).
 import Section from '../Section.astro';
-import { FAQ, HOME } from '../../data/site';
+import { FAQ, HOME, faqId } from '../../data/site';
 import { inline } from '../../data/inline';
 import Beta from '../Beta.astro';
 ---
 <Section id="faq" aside {...HOME.questions}>
   <div class="list">
     {FAQ.map((f) => (
-      <details>
+      <details id={faqId(f.q)}>
         <summary><span>{f.q}{f.beta && <Beta />}</span><i aria-hidden="true"></i></summary>
         <p class="body" set:html={inline(f.a)} />
       </details>
     ))}
   </div>
 </Section>
+
+<script>
+  // A question asked for by its address (from ⌘K, or a link) opens, and is
+  // brought into view: closed, the answer the link quoted would not show.
+  const ask = () => {
+    const d = location.hash.startsWith('#q-') ? document.getElementById(location.hash.slice(1)) : null;
+    if (d instanceof HTMLDetailsElement) { d.open = true; d.scrollIntoView({ block: 'center' }); }
+  };
+  ask();
+  addEventListener('hashchange', ask);
+</script>
 
 <style>
   .list { display: flex; flex-direction: column; }

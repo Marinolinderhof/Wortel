@@ -45,7 +45,7 @@ const schema = [{
     <article class="docs-article">
       <header class="docs-head">
         <p class="docs-crumb"><span>{d.group}</span>{d.beta && <Beta />}</p>
-        <h1 class="docs-title">{d.title}<span class="tone">{d.description.replace(/\.$/, '')}</span></h1>
+        <h1 class="docs-title">{d.title} <span class="tone">{d.description.replace(/\.$/, '')}</span></h1>
         <!-- Where else to read it, at the left; what to do with the page, at the right. -->
         <div class="docs-actions">
           {(tour || d.page) && (

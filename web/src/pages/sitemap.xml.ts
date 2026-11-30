@@ -65,7 +65,7 @@ const PAGES: { path: string; changefreq: string; priority: string; sources: stri
     path: '/download',
     changefreq: 'monthly',
     priority: '0.8',
-    sources: ['src/pages/download.astro'],
+    sources: ['src/data/site.ts', 'src/pages/download.astro'],
   },
   {
     path: '/letter',
@@ -77,7 +77,7 @@ const PAGES: { path: string; changefreq: string; priority: string; sources: stri
     path: '/about',
     changefreq: 'yearly',
     priority: '0.5',
-    sources: ['src/pages/about.astro'],
+    sources: ['src/data/site.ts', 'src/pages/about.astro'],
   },
   {
     path: '/compare',
@@ -110,7 +110,7 @@ const PAGES: { path: string; changefreq: string; priority: string; sources: stri
     path: '/docs',
     changefreq: 'monthly',
     priority: '0.7',
-    sources: ['src/content/docs', 'src/pages/docs.astro'],
+    sources: ['src/content/docs', 'src/data/site.ts', 'src/pages/docs.astro'],
   },
 ];
 

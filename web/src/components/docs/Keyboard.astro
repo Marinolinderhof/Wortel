@@ -149,14 +149,17 @@ const expand = (k: string) => (/^\d…\d$/.test(k) ? Array.from({ length: +k[2] 
       setTimeout(() => c.removeAttribute('data-down'), 180);
       if (c.dataset.key) point(c.dataset.key);
     };
+    // Not what is typed into a field (the filter under it), and a key only
+    // with a modifier held: that is what the picture is of.
+    const typing = (e: KeyboardEvent) => !!(e.target as HTMLElement).closest?.('input, textarea, [contenteditable]');
     window.addEventListener('keydown', (e) => {
-      if (!onScreen) return;
+      if (!onScreen || typing(e)) return;
       physical = fromEvent(e);
       show();
-      if (!['Meta', 'Shift', 'Alt', 'Control'].includes(e.key)) flash(e.code);
+      if (physical.size && !['Meta', 'Shift', 'Alt', 'Control'].includes(e.key)) flash(e.code);
     });
     window.addEventListener('keyup', (e) => {
-      if (!onScreen) return;
+      if (!onScreen || typing(e)) return;
       physical = fromEvent(e);
       show();
     });
