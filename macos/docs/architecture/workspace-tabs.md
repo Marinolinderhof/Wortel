@@ -212,7 +212,8 @@ One file tab per session can be the **preview tab** (`WorkspaceTabs.peek`,
 with an italic title, which the next one replaces in place
 (`showPeek`, through `GitPanelModel.showPeek` and `AppDelegate`'s `.peek`
 placement); a double-click in the list opens it too. A double-click on the
-file it already shows, in the list or on the tab (`keep`), moving it, or
+file it already shows, in the list or on the tab (`keep`; on any other
+tab a double-click zooms its split, `GitPanelModel.doubleClick`), moving it, or
 Open in the row's menu
 makes it an ordinary tab. It never opens in the row of the list it was
 picked in (`peekRegion`), and a click follows only while a file is in
@@ -929,8 +930,9 @@ The keyboard:
   after each `file`, the split you were in kept, and each ⌘W closed the
   file. The same run with the old hand-back put the keyboard in the main
   row and ⌘W closed the session.
-- Zoomed (`toggleZoom`, ⇧⌘↩, a double-click on a row that is not in the
-  titlebar), the tree view gives one leaf the whole area and hides the rest.
+- Zoomed (`toggleZoom`, ⇧⌘↩, a double-click on a tab that is not the
+  preview tab, `GitPanelModel.doubleClick`, or on the empty part of a row
+  that is not in the titlebar), the tree view gives one leaf the whole area and hides the rest.
   ⇧⌘↩ from the column or the strip zooms that one. The hidden rows answer
   nil to `activeTab(in:)`, and the main terminal behind a zoomed split
   counts as covered, so it gives up the keyboard

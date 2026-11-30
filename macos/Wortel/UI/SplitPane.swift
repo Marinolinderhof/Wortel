@@ -124,7 +124,7 @@ final class PaneBar: ChromeBarView, LeafBar {
         strip.onSelect = { [weak git] tab in git?.bringForward(tab, in: region) }
         strip.onClose = { [weak git] tab in git?.requestClose(tab) }
         strip.onCloseOthers = { [weak git] keep in git?.closeOthers(keeping: keep) }
-        strip.onKeep = { [weak git] tab in git?.keep(tab) }
+        strip.onDoubleClick = { [weak git] tab in git?.doubleClick(tab, in: region) }
         strip.onMove = { [weak git] tab, destination in git?.move(tab, to: destination, at: .max) }
         strip.onSplit = { [weak git] tab, edge in git?.split(region, on: edge, with: tab) }
         strip.preview = { [weak home] tab in TitleBarController.preview(for: tab, in: home?.selected) }
