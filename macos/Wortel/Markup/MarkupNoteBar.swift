@@ -532,6 +532,12 @@ private final class NoteActionButton: NSButton {
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool { false }
     override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsetsZero }
+    /// Drawn in its own colours, not blended with the window's glass under
+    /// it: the key, in a system label colour, drew dark grey on the dark
+    /// button in the app (measured 79 to 88 on a fill of 85 in a screenshot)
+    /// and right in a window with no glass, beside a glyph that did not
+    /// blend. `TruncationAwareField` went dark on dark the same way.
+    override var allowsVibrancy: Bool { false }
 
     /// Where the spinner goes while busy: the key's place, so the word
     /// stays; the middle when there is no key to stand in for.
