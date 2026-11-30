@@ -92,7 +92,10 @@ npm run build        # → dist/, with the local pixel tools stripped out
   and call `foldable()` on it (`src/scripts/app.ts`). A film about more than
   one part of the window gets a wider window and pans to the part instead,
   as `panes.ts` and the agents in `scenes.ts` do. A line a script prints
-  must be able to wrap: no fixed height, no `whitespace-pre`.
+  must be able to wrap: no fixed height, no `whitespace-pre`. A window with
+  two panes beside its sidebar (the hero's terminal and Changes) also takes
+  `data-fold-early`: it folds the sidebar alone from 1199 down to the phone
+  width, where three columns left the terminal a few words wide.
 - Change a window's state through `src/scripts/app.ts`, not by touching markup.
 - It follows the page: light on the light page, dark at night. Check both.
 - Icons are exported from `../macos/Wortel/AppIcon.icon`. Never redrawn.

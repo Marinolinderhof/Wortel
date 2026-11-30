@@ -484,6 +484,19 @@ a, button, summary, select, [role="tab"] { touch-action: manipulation; }
   .win[data-narrow] :is([data-name="Build tab"], [data-name="plan.md tab"], [data-name="Tab divider"]),
   .win[data-narrow] header[data-name="Main bar"] [data-name="New Tab"] { display: none; }
 }
+/* A window with more than the sidebar and one pane beside it (the hero's:
+   a terminal and Changes) folds its sidebar sooner, below 1200, where the
+   three columns left the terminal a few words wide. It folds as the app
+   folds and as a phone's does (the traffic lights and Show Sidebar move to
+   the main bar), and keeps everything else. */
+@media (min-width: 761px) and (max-width: 1199px) {
+  .win[data-narrow][data-fold-early] :is([data-name="Sidebar slot"], [data-name="Sidebar slot"] + [data-name="Divider"]) { display: none; }
+  .win[data-narrow][data-fold-early] header[data-name="Main bar"] { padding-left: 78px; }
+  .win[data-narrow][data-fold-early] [data-narrow-only] { display: flex; }
+  .win[data-narrow][data-fold-early] [data-narrow-only][data-lead] { display: contents; }
+  /* As on a phone, Back and Forward give their room to the session's name. */
+  .win[data-narrow][data-fold-early] [data-lead] [data-name="Back and Forward"] { display: none; }
+}
 /* On the narrowest phones that still left the name one letter, between the
    traffic lights and the window's corner: there Show Sidebar goes as well. */
 @media (max-width: 359px) { .win[data-narrow] [data-narrow-only][data-lead] { display: none; } }
