@@ -38,7 +38,7 @@ never asks what it is over.
 | A page | `WKWebView`; WebKit scrolls it in another process | `WebMarkupSurface`: an element, as the page's script reports it |
 | Source, Diff | `DiffView`: an `NSScrollView` over an `NSTableView`, fixed row height | `LinesMarkupSurface`: a row |
 | Rendered Markdown | A SwiftUI `ScrollView` over a `LazyVStack` | `BlocksMarkupSurface`: a block |
-| An image, an SVG | `NSImageView`, scaled down to fit, no scrolling | `ImageMarkupSurface`: the picture |
+| An image, an SVG | `NSImageView`, scaled down to fit, in a scroll view a pinch magnifies (`ZoomingImageView`) | `ImageMarkupSurface`: the picture |
 | A PDF | PDFKit's `PDFView` (`PDFPreview`): its own scroll view, zoomed by magnification | `PDFMarkupSurface`: a page, or a picked line of its text |
 | A font, an archive | `QLPreviewView`, closed to us | None. No button there |
 
@@ -63,7 +63,7 @@ mark on a file was tied to anything (found by the owner's hand,
 `PreviewContent` mounts it). The tests hold every adapter by its protocol
 now. Since 2026-11-26 the protocol has no extension at all: an adapter
 with nothing to do for a requirement says so in a line (`attach(to:)` over
-a page, `reveal` over an image), every adapter answers the sixteen in the
+a page), every adapter answers the sixteen in the
 order the protocol lists them, and one left out does not compile.
 
 ## Where things are
@@ -375,7 +375,10 @@ and stopped following its scroll. Found in review, shown in
   (`ViewPicture.tiles`). As wide as the view, so one very long line does
   not shrink the rest.
 - **An image** (`ImageMarkupSurface`). Every mark is in the picture's own
-  points; only a resize moves it. A mark's picture is cut from the file's
+  points; a resize moves it, and so does a pinch or a scroll, heard on the
+  scroll view's clip view (since 2026-11-30, when images learned to zoom).
+  Zoomed, a mark shows only inside the scroll view, and a chip scrolls the
+  picture to its mark. A mark's picture is cut from the file's
   own pixels, not from the screen: a screenshot shown at half its size
   gives four times what the screen has. An SVG is drawn at twice its
   size.
@@ -524,9 +527,11 @@ None of it is in mark-up's pictures, which are of the PDF.
 
 **The preview** (`PDFPreview`) fits the pages to the width, never past
 twice their size (a wide window fitted a letter page 2.7 times over),
-times the previews' type size over its default, so ⌘+ and ⌘− zoom it with
-every other preview. A pinch zooms too, and is kept through a rebuild
-until the width changes. It reads the file whole off the main thread and
+times its own zoom (`PictureZoom`, since 2026-11-30): ⌘+ and ⌘− step from
+the scale on screen, ⌘0 fits again. A pinch is any scale that is not the
+last one Wortel set; it is taken into the zoom at a resize, and kept as
+the same scale through a rebuild. Before, a pinch was any scale that was
+not the fit, and PDFKit's drift as the margins changed passed for one. It reads the file whole off the main thread and
 never maps it: the next build truncates it. A read that is no PDF leaves
 the last good one on screen, or, for a first read, waits for the next
 write: pdfTeX writes the catalog last, and a truncated PDF opened at no

@@ -213,9 +213,9 @@ final class PreviewWindowController: NSWindowController, NSWindowDelegate {
     // preview. Nothing new is bound, and the terminal keeps its own ⌘+ exactly
     // as before: the menu item simply acts on the window you're looking at.
 
-    @objc func increaseFontSize(_ sender: Any?) { settings.increase() }
-    @objc func decreaseFontSize(_ sender: Any?) { settings.decrease() }
-    @objc func resetFontSize(_ sender: Any?) { settings.reset() }
+    @objc func increaseFontSize(_ sender: Any?) { settings.zoom(by: 1, in: file) }
+    @objc func decreaseFontSize(_ sender: Any?) { settings.zoom(by: -1, in: file) }
+    @objc func resetFontSize(_ sender: Any?) { settings.zoom(by: 0, in: file) }
 
     // MARK: - Select All and Copy
     //

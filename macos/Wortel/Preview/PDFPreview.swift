@@ -25,8 +25,6 @@ import SwiftUI
 /// cut point (measured in review, 2026-11-27).
 struct PDFPreview: View {
     @Bindable var document: PreviewDocument
-    /// ⌘+ and ⌘−, as the ratio of the previews' type size to its default.
-    let zoom: CGFloat
     @Bindable var find: PreviewFind
     /// Where mark-up finds this PDF (`MarkupViews`).
     var markup: MarkupViews?
@@ -45,7 +43,7 @@ struct PDFPreview: View {
         } else {
             // The version read here, so the file read again is this view's
             // to hear, whoever holds it.
-            PDFPreviewView(url: document.url, version: document.contentVersion, zoom: zoom, document: document, find: find,
+            PDFPreviewView(url: document.url, version: document.contentVersion, document: document, find: find,
                            focusedMatch: find.focusedLine, query: find.query, reveal: document.lineReveal,
                            markup: markup, isMarkingUp: isMarkingUp, onLink: onLink)
         }
@@ -56,7 +54,6 @@ struct PDFPreview: View {
 private struct PDFPreviewView: NSViewRepresentable {
     let url: URL
     let version: Int
-    let zoom: CGFloat
     let document: PreviewDocument
     let find: PreviewFind
     /// Read here so a step through the matches updates the view.
@@ -77,7 +74,7 @@ private struct PDFPreviewView: NSViewRepresentable {
         coordinator.find = find
         coordinator.markup = markup
         coordinator.onLink = onLink
-        coordinator.zoom = zoom
+        document.picture = coordinator
         view.delegate = coordinator
         // A tab made again opens where it was read: the page and how far
         // down it, which `onTopLine` has been noting all along.
@@ -98,10 +95,7 @@ private struct PDFPreviewView: NSViewRepresentable {
         markup?.sign(pdf: view)
         find.search(by: coordinator) { [weak coordinator] in coordinator?.search($0, scrolling: true) }
         if coordinator.loaded != version { coordinator.load(url, version: version) }
-        if coordinator.zoom != zoom {
-            coordinator.zoom = zoom
-            coordinator.fit(keepingPlace: true)
-        }
+        document.picture = coordinator
         coordinator.show(match: focusedMatch, of: query)
         if let reveal {
             coordinator.go(toPage: reveal.line - 1)
@@ -337,7 +331,7 @@ enum PageShadow {
 }
 
 @MainActor
-final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayViewProvider {
+final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayViewProvider, PictureZoom {
     /// Each page's edges, drawn again when the zoom changes their size.
     private let edges = NSHashTable<PageEdge>.weakObjects()
 
@@ -374,7 +368,15 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
     weak var find: PreviewFind?
     var markup: MarkupViews?
     var onLink: ((URL) -> Void)?
+    /// How far past the fit this view is zoomed: 1 is the fit. ⌘+ ⌘− move
+    /// it, ⌘0 puts it back, and a pinch is taken into it (`keepPinch`), so
+    /// a resize and the file read again keep it. This view's own, as a
+    /// picture's is (`PictureZoom`).
     var zoom: CGFloat = 1
+    /// The fit and the scale Wortel last set: a scale since that is not
+    /// it was a pinch, measured against that fit.
+    private var lastFit: CGFloat = 0
+    private var lastScale: CGFloat = 0
     /// The version of the file on screen, or being read.
     private(set) var loaded: Int?
     /// Where to open once a document is in: a tab made again.
@@ -442,15 +444,19 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
         // (measured 2026-11-29).
         let place = first ? (pending ?? PDFPlace(page: 0, down: 0)) : self.place()
         pending = nil
-        // Zoomed by hand (a pinch), as against the fit for the pages it had.
-        let pinched = first ? nil : abs(view.scaleFactor - fitted) > 0.001 ? view.scaleFactor : nil
         self.data = data
         searchable = nil
         if first { setUp(view) }
+        // Pinched: the same scale on the new pages. Otherwise the fit for
+        // them, times the zoom the keys set. A pinch is a scale that is not
+        // the last one Wortel set; before 2026-11-30 it was one that was not
+        // the fit, and PDFKit's own drift as margins changed passed for one.
+        let pinched = keepPinch() ? view.scaleFactor : nil
         view.document = pdf
         view.layoutDocumentView()
         if let pinched {
             view.scaleFactor = pinched
+            lastScale = view.scaleFactor
         } else {
             fit(keepingPlace: false)
         }
@@ -526,13 +532,40 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
 
     // MARK: - Size
 
-    /// The scale that fits the pages to the width, at the default type size.
-    private var fitted: CGFloat {
+    /// The scale that fits the pages to the width, never past `largest`.
+    private var fit: CGFloat {
         guard let view else { return 1 }
         // PDFKit's own answer for the size it is at now, which is the width
         // of the widest page with its margin, in continuous mode.
         let fit = view.scaleFactorForSizeToFit
-        return min(fit > 0 ? fit : 1, Self.largest) * zoom
+        return min(fit > 0 ? fit : 1, Self.largest)
+    }
+
+    /// The fit, times the zoom.
+    private var fitted: CGFloat { fit * zoom }
+
+    /// ⌘+ and ⌘− a step from the scale on screen, a pinch's included, and
+    /// ⌘0 the fit again. Within PDFKit's own bounds, the ones a pinch has.
+    func zoom(by step: Int) {
+        guard let view, view.document != nil else { return }
+        if step == 0 {
+            zoom = 1
+        } else {
+            let target = view.scaleFactor * pow(PictureZoomStep.factor, CGFloat(step))
+            zoom = min(max(target, view.minScaleFactor), view.maxScaleFactor) / fit
+        }
+        fit(keepingPlace: true)
+    }
+
+    /// A scale that is not the one Wortel set was a pinch: taken into the
+    /// zoom, against the fit it was made at, before the pages are fitted
+    /// again.
+    @discardableResult
+    private func keepPinch() -> Bool {
+        guard let view, view.document != nil, lastFit > 0,
+              abs(view.scaleFactor - lastScale) > 0.001 else { return false }
+        zoom = view.scaleFactor / lastFit
+        return true
     }
 
     /// Fit the pages to the width, times the zoom.
@@ -540,9 +573,12 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
         guard let view, view.document != nil else { return }
         let place = keepingPlace ? self.place() : nil
         fittedWidth = view.bounds.width
-        let scale = fitted
+        let fit = self.fit
+        let scale = fit * zoom
         view.pageBreakMargins = Self.margins(at: scale)
         view.scaleFactor = scale
+        lastFit = fit
+        lastScale = view.scaleFactor
         if let place { go(to: place) }
     }
 
@@ -561,6 +597,7 @@ final class PDFPreviewCoordinator: NSObject, PDFViewDelegate, PDFPageOverlayView
     /// A new width fits the pages again: a split dragged, a window resized.
     private func resized() {
         guard let view, view.document != nil, abs(view.bounds.width - fittedWidth) > 0.5 else { return }
+        keepPinch()
         fit(keepingPlace: true)
     }
 

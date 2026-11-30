@@ -1985,11 +1985,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         // what is sized, not the page hidden under it (found in review).
         if let page = keyboardBrowserPage, page.shownSource == nil { return page.zoom(by: step) }
         guard frontPreview else { return }
-        switch step {
-        case 1: previewTabs.settings.increase()
-        case -1: previewTabs.settings.decrease()
-        default: previewTabs.settings.reset()
+        // A picture zooms itself; text moves the shared type size.
+        previewTabs.settings.zoom(by: step, in: frontPreviewDocument)
+    }
+
+    /// The document of the preview `frontPreview` finds in front, when it
+    /// has been made.
+    private var frontPreviewDocument: PreviewDocument? {
+        for tab in frontRegions.compactMap({ gitPanel.activeTab(in: $0) }) {
+            if let path = tab.filePath { return previewTabs.existingDocument(for: path) }
+            if let id = tab.browserID { return BrowserTabs.shared.existingPage(for: id)?.shownSource?.document }
         }
+        return nil
     }
 
     /// Whether a preview is in front, as find picks one: of the area

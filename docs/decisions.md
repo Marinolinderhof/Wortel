@@ -3765,3 +3765,11 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   Only an agent that reports what it is doing (OSC 7501) gets the note
   typed in: another's question cannot be seen with its session in front,
   and the note could answer it. The rest get a copy and no button.
+
+- **2026-11-30. A picture zooms on its own; text zooms together.** A pinch
+  and ⌘+ ⌘− ⌘0 move one thing per preview: the shared type size over text,
+  that view's own zoom over a PDF or an image, as Preview, Safari and
+  every image viewer do. A PDF used to follow the type size, which made
+  ⌘0 do nothing after a pinch and could not work for an image, whose
+  zoom has no type size to be a ratio of. The image zoom is not kept: a
+  picture opened again opens fitted.

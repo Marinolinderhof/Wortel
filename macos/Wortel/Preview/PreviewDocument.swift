@@ -173,6 +173,21 @@ final class PreviewDocument {
     /// A PDF: drawn by `PDFPreview`, whatever mode the window was opened in.
     var isPDF: Bool { PreviewMode.isPDF(url) }
 
+    /// The view showing this file as a picture (a PDF, an image, an SVG's
+    /// picture), which zooms on its own: a pinch and ⌘+ ⌘− ⌘0 move that
+    /// view's zoom, not the type size (`PreviewSettings.zoom`). Set by the
+    /// view as it is made; weak, so a view gone with its tab leaves nil.
+    @ObservationIgnored weak var picture: (any PictureZoom)?
+
+    /// The picture view, while the file is shown as one. A view left over
+    /// from Rendered mode of an SVG is not, once Source is chosen.
+    var shownPicture: (any PictureZoom)? {
+        guard let picture else { return nil }
+        if isPDF { return pdfUnreadable ? nil : picture }
+        if isBinary { return PreviewMode.isImage(url) ? picture : nil }
+        return mode == .rendered && PreviewMode.isSVG(url) ? picture : nil
+    }
+
     /// A PDF that PDFKit will not open (locked, damaged, or no PDF at all),
     /// shown by Quick Look: nothing to search or mark up there. Set by
     /// `PDFPreview`, and cleared when the file is written again, which may

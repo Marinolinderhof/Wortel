@@ -31,8 +31,7 @@ struct PreviewContent: View {
                 // Drawn by Wortel, so it can be searched, zoomed and marked
                 // up (`PDFPreview`). Before its first read too: a PDF never
                 // flashes up as an empty text file.
-                PDFPreview(document: document, zoom: settings.fontSize / PreviewSettings.defaultFontSize,
-                           find: find, markup: markup?.views,
+                PDFPreview(document: document, find: find, markup: markup?.views,
                            isMarkingUp: markup.map { isEnabled && $0.isShown(over: document) } ?? false,
                            onLink: onPDFLink)
             } else if document.isBinary {
@@ -41,19 +40,27 @@ struct PreviewContent: View {
                 // window, which turns a 16pt icon into a wall of blur.
                 if PreviewMode.isImage(document.url) {
                     // The image keeps its size; the space around it is the
-                    // view's. Without the frame the whole tab shrinks to the
-                    // picture and its header floats down to mid-column with it.
-                    ImagePreview(url: document.url, version: document.contentVersion, markup: markup?.views)
+                    // view's, and a pinch zooms into it. Without the frame the
+                    // whole tab shrinks to the picture and its header floats
+                    // down to mid-column with it.
+                    ImagePreview(url: document.url, version: document.contentVersion,
+                                 markup: markup?.views, document: document)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     QuickLook(url: document.url)
                 }
             } else {
-                switch document.mode {
-                case .source: source
-                case .diff: diff
-                case .rendered: rendered
+                Group {
+                    switch document.mode {
+                    case .source: source
+                    case .diff: diff
+                    case .rendered: rendered
+                    }
                 }
+                // A pinch is ⌘+ and ⌘− on the trackpad. A PDF pinches by
+                // itself (PDFKit); text has a size, so the pinch moves it.
+                // An SVG's picture zooms by itself (`ZoomingImageView`).
+                .background(PreviewPinch(settings: settings, isActive: isEnabled && !showsPicture))
             }
         }
         // The marks and the note, over the content and under the find bar.
@@ -89,6 +96,11 @@ struct PreviewContent: View {
                 findFocused = true
             }
         }
+    }
+
+    /// Rendered mode of an SVG: a picture, not text.
+    private var showsPicture: Bool {
+        document.mode == .rendered && PreviewMode.isSVG(document.url)
     }
 
     /// What ⌘F searches: the lines the window is actually showing. Rendered
@@ -161,7 +173,8 @@ struct PreviewContent: View {
         if PreviewMode.isSVG(document.url) {
             // The picture the code makes. NSImage renders SVG as vector, so it's
             // sharp at any size rather than a bitmap of one.
-            ImagePreview(url: document.url, version: document.contentVersion, markup: markup?.views)
+            ImagePreview(url: document.url, version: document.contentVersion,
+                         markup: markup?.views, document: document)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if document.blocks.isEmpty {
             empty("Empty document")
@@ -231,96 +244,120 @@ struct PreviewContent: View {
     }
 }
 
-/// An image at its own size.
-///
-/// `.scaleProportionallyDown` is the whole point: it fits an image too big for
-/// the window and leaves everything else exactly as authored. A 16×16 icon
-/// should look like a 16×16 icon — blown up to 700pt it tells you nothing about
-/// itself except that it's blurry.
-///
-/// A transparent PNG on a transparent background is an invisible PNG, so the
-/// picture gets a backing. Resolved again whenever the appearance changes: a
-/// `cgColor` is a fixed colour, and one taken when the view was made kept the
-/// light backing after the Mac went dark.
-private final class BackedImageView: NSImageView {
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        applyBacking()
-    }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        applyBacking()
-    }
-
-    private func applyBacking() {
-        wantsLayer = true
-        effectiveAppearance.performAsCurrentDrawingAppearance {
-            layer?.backgroundColor = NSColor.textBackgroundColor.withAlphaComponent(0.5).cgColor
-        }
-    }
-}
-
 private struct ImagePreview: NSViewRepresentable {
     let url: URL
     /// Changes only when the file does — see `PreviewDocument.contentVersion`.
     let version: Int
     /// Where mark-up finds this picture (`MarkupViews`).
     var markup: MarkupViews?
+    /// Told this view is what ⌘+ ⌘− ⌘0 zoom (`PreviewDocument.picture`).
+    var document: PreviewDocument?
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     final class Coordinator { var loaded: Int? }
 
-    func makeNSView(context: Context) -> NSImageView {
-        let view = BackedImageView()
-        view.imageScaling = .scaleProportionallyDown
-        view.imageAlignment = .alignCenter
-        // An image view resists being made smaller than its image. Left at the
-        // default it wins that argument and the picture is clipped by the window
-        // rather than fitted to it.
-        for axis in [NSLayoutConstraint.Orientation.horizontal, .vertical] {
-            view.setContentCompressionResistancePriority(.defaultLow, for: axis)
-            view.setContentHuggingPriority(.defaultLow, for: axis)
-        }
-        view.image = NSImage(contentsOf: url)
+    func makeNSView(context: Context) -> ZoomingImageView {
+        let view = ZoomingImageView()
+        view.picture.image = NSImage(contentsOf: url)
+        view.arrange()
         context.coordinator.loaded = version
         register(view)
         return view
     }
 
-    func updateNSView(_ view: NSImageView, context: Context) {
+    func updateNSView(_ view: ZoomingImageView, context: Context) {
         register(view)
         // Re-read rather than trusting NSImage's URL cache — an agent rewriting
         // an icon has to redraw here — but only when the file actually moved.
+        // The zoom stays: it is the reader's, not the file's.
         guard context.coordinator.loaded != version else { return }
         context.coordinator.loaded = version
-        view.image = NSImage(contentsOf: url)
+        view.picture.image = NSImage(contentsOf: url)
+        view.arrange()
         markup?.changed()
     }
 
-    private func register(_ view: NSImageView) {
-        markup?.sign(view)
-    }
-
-    /// Fit if it's too big, natural size if it isn't.
-    ///
-    /// `.scaleProportionallyDown` already says that, and says it about the
-    /// *drawing* — but the view still asks for its image's full size, and an
-    /// `NSViewRepresentable` that asks for more than it's offered simply
-    /// overflows. So the size has to be negotiated here: never above 1, so a
-    /// 16pt icon stays a 16pt icon, and clamped to whichever axis runs out
-    /// first, so a wide screenshot fits the width and a tall one the height.
-    func sizeThatFits(
-        _ proposal: ProposedViewSize, nsView: NSImageView, context: Context
-    ) -> CGSize? {
-        guard let natural = nsView.image?.size,
-              natural.width > 0, natural.height > 0 else { return nil }
-        let available = CGSize(width: proposal.width ?? natural.width,
-                               height: proposal.height ?? natural.height)
-        let factor = min(1, available.width / natural.width, available.height / natural.height)
-        return CGSize(width: (natural.width * factor).rounded(),
-                      height: (natural.height * factor).rounded())
+    private func register(_ view: ZoomingImageView) {
+        markup?.sign(view.picture)
+        document?.picture = view
     }
 }
 
+/// A trackpad pinch over a text preview, as the type size.
+///
+/// The text views are a table (`DiffView`) and a SwiftUI scroll view
+/// (`MarkdownView`), and neither hears a magnify event: it climbs the
+/// responder chain and is dropped. So the pinch is taken before it is sent,
+/// for this view's window and only inside its frame, which is the frame of
+/// the text it sits behind. The size is the one ⌘+ sets, whole points, so
+/// a pinch and the keys never disagree and every window follows.
+private struct PreviewPinch: NSViewRepresentable {
+    let settings: PreviewSettings
+    /// False for a tab kept built behind the one in front: it has a frame
+    /// on screen too, under the one being read.
+    let isActive: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        context.coordinator.view = view
+        context.coordinator.settings = settings
+        context.coordinator.isActive = isActive
+        context.coordinator.start()
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        context.coordinator.settings = settings
+        context.coordinator.isActive = isActive
+    }
+
+    static func dismantleNSView(_ view: NSView, coordinator: Coordinator) {
+        coordinator.stop()
+    }
+
+    @MainActor
+    final class Coordinator {
+        weak var view: NSView?
+        var settings: PreviewSettings?
+        var isActive = false
+        private var monitor: Any?
+        /// The size when this pinch began, and how far it has opened since.
+        private var from: CGFloat = 0
+        private var opened: CGFloat = 0
+        private var pinching = false
+
+        func start() {
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .magnify) { [weak self] event in
+                self?.handle(event) ?? event
+            }
+        }
+
+        func stop() {
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+        }
+
+        private func handle(_ event: NSEvent) -> NSEvent? {
+            guard let settings else { return event }
+            // The rest of a pinch that began here stays here, wherever
+            // the pointer has gone since.
+            if !pinching {
+                guard event.phase == .began, isActive, let view, let window = view.window,
+                      event.window === window, !view.isHiddenOrHasHiddenAncestor,
+                      view.bounds.contains(view.convert(event.locationInWindow, from: nil))
+                else { return event }
+                pinching = true
+                from = settings.fontSize
+                opened = 0
+            }
+            opened += event.magnification
+            let size = (from * (1 + opened)).rounded()
+            if size != settings.fontSize { settings.fontSize = size }
+            if event.phase == .ended || event.phase == .cancelled { pinching = false }
+            return nil
+        }
+    }
+}

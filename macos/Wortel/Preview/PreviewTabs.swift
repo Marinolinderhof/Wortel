@@ -111,6 +111,9 @@ final class PreviewTabs {
         return (entry.document, entry.find)
     }
 
+    /// A file's document if its tab has made one, without making it.
+    func existingDocument(for path: String) -> PreviewDocument? { documents[path]?.document }
+
     /// Mark-up for a file's tab: its document's, made with it.
     func markup(for path: String) -> MarkupSession? {
         _ = document(for: path)

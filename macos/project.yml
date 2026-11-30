@@ -506,6 +506,9 @@ targets:
       # The font-size clamp, which is a `didSet` that assigns to its own
       # property — correct here, and one edit away from unbounded recursion.
       - path: Wortel/Preview/PreviewSettings.swift
+      # A picture's zoom: fitted at 1, a step from where it is, centred
+      # where it doesn't fill the view. AppKit only.
+      - path: Wortel/Preview/ZoomingImageView.swift
       # AppKit only, and the requirement it has to meet — surviving AppKit's own
       # copyWithZone: when the toolbar builds its `»` menu — is invisible at
       # every call site and crashed the app when it went unmet. A menu item copy

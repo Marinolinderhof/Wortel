@@ -40,4 +40,29 @@ final class PreviewSettings {
     func increase() { fontSize += 1 }
     func decrease() { fontSize -= 1 }
     func reset() { fontSize = Self.defaultFontSize }
+
+    /// ⌘+ (1), ⌘− (-1) and ⌘0 (0) on a preview of `document`. A picture
+    /// (a PDF, an image) zooms on its own, the zoom a pinch moves, and ⌘0
+    /// fits it again; text moves this type size, which every preview shares.
+    func zoom(by step: Int, in document: PreviewDocument?) {
+        if let picture = document?.shownPicture { return picture.zoom(by: step) }
+        switch step {
+        case 1: increase()
+        case -1: decrease()
+        default: reset()
+        }
+    }
+}
+
+/// A preview that shows a picture and zooms it itself, as a pinch does:
+/// one step in (1) or out (-1), or back to the fit (0).
+@MainActor
+protocol PictureZoom: AnyObject {
+    func zoom(by step: Int)
+}
+
+enum PictureZoomStep {
+    /// How much one ⌘+ zooms in: a quarter, so five steps are about three
+    /// times, and a pinch does the rest.
+    static let factor: CGFloat = 1.25
 }

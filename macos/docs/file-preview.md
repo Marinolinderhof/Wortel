@@ -94,12 +94,34 @@ archives — still goes to Quick Look, which knows more formats than we ever wil
 **A PDF is Wortel's own view** (`PDFPreview`, PDFKit), since 2026-11-27. Quick
 Look showed it well and was closed to the app: no mark-up, no ⌘F, no ⌘+, and a
 PDF an agent built again opened back on page 1. Now the pages scroll one under
-the other, fitted to the width and never past twice their size, ⌘+ and ⌘−
-zoom them with the other previews, ⌘F searches their words, and a PDF built
+the other, fitted to the width and never past twice their size, a pinch and
+⌘+ ⌘− zoom them (see below), ⌘F searches their words, and a PDF built
 again stays on the page and the point that were at the top. A PDF is a PDF
 whatever is in it: an uncompressed one is text from end to end and is never
 shown as lines. One PDFKit cannot open (locked, damaged) still goes to Quick
 Look. The details are in `docs/architecture/mark-up.md` ("A PDF").
+
+**A pinch and ⌘+ ⌘− ⌘0 zoom every preview** (2026-11-30), and they move the
+same thing:
+
+- **Text** (Source, Diff, Rendered) has a type size, shared by every preview
+  and remembered. The keys move it a point a step, and so does a pinch, a whole
+  point at a time. Neither text view hears a magnify event (a table and a
+  SwiftUI scroll view), so `PreviewPinch` takes it before it is sent, in its
+  own window and inside the text's frame, and keeps the rest of a pinch that
+  began there.
+- **A picture** (a PDF, an image, an SVG's picture) zooms on its own, as in
+  Preview: the pinch is the view's own (PDFKit's, or `ZoomingImageView`'s
+  magnification), ⌘+ and ⌘− step a quarter from wherever it is, and ⌘0 fits
+  it again. Not kept with the tab. The keys find it through
+  `PreviewDocument.picture`, which the view sets (`PreviewSettings.zoom`).
+- **An image** zooms from its fit (1) to eight times that. What scrolls is the
+  picture and nothing round it, in any direction (no axis lock), and an axis
+  it does not fill keeps it centred (`CenteringClipView`). Mark-up's marks grow and scroll with it.
+- **A PDF** keeps its zoom through a resize and a rebuild, a pinch's included.
+
+Until then a PDF zoomed with the type size, so ⌘0 after a pinch did nothing
+when the size was at its default, and an image did not zoom at all.
 
 **An SVG gets both modes**, and it's the only file type where that's genuinely
 true: it is text you edit *and* a picture you look at, so ⌘1 shows the picture
