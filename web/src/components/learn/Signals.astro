@@ -115,13 +115,16 @@ import { LEARN } from '../../data/site';
     .sig > :global(div:first-child), .key { grid-column: 1 / -1; }
     .key { margin-top: 32px; }
   }
-  .sig :global(.sig-stage) { padding: 48px; }
-  /* The window keeps its own width and runs off the stage at the right,
-     fading as it goes: the sidebar is what this is about, the session is
-     there so it is the app and not a list. */
+  /* --pr is the stage's padding at the right, where the window leaves it. */
+  .sig :global(.sig-stage) { padding: 48px; container-type: inline-size; --pr: 48px; }
+  /* The window keeps its own width with its sidebar (234, and the divider)
+     in the middle of the stage, and runs off the stage at the right, fading
+     to nothing at the stage's edge: the sidebar is what this is about, the
+     session is there so it is the app and not a list. */
   .sig :global(.stage .win.sig-win) {
-    width: 760px; max-width: none;
-    -webkit-mask-image: linear-gradient(to right, #000 320px, transparent 560px); mask-image: linear-gradient(to right, #000 320px, transparent 560px);
+    width: 760px; max-width: none; margin-left: calc(50% - 117px);
+    --fade: linear-gradient(to right, #000 248px, transparent calc(50cqw + 117px + var(--pr)));
+    -webkit-mask-image: var(--fade); mask-image: var(--fade);
   }
   /* The session steps back: without its colour (Claude's mark is the
      loudest thing in it) and under a veil of its own background, so it
@@ -129,7 +132,7 @@ import { LEARN } from '../../data/site';
   .sig :global(.sig-win [data-end]) { position: relative; filter: grayscale(1); }
   .sig :global(.sig-win [data-end])::after { content: ''; position: absolute; inset: 0; z-index: 10; pointer-events: none; background: color-mix(in srgb, var(--background) 60%, transparent); }
   .sig :global(.sig-stage .set) { align-items: flex-start; }
-  @media (max-width: 760px) { .sig :global(.sig-stage) { padding: 32px 0 32px 16px; } }
+  @media (max-width: 760px) { .sig :global(.sig-stage) { padding: 32px 0; --pr: 0px; } }
   .sig :global(.sig-win [data-name="Sidebar"]) { height: 496px; }
 
   .item {
