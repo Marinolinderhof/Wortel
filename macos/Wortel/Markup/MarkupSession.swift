@@ -6,8 +6,9 @@ import Observation
 /// One per page, file tab and preview window, beside its find. It holds no
 /// view. The layer over the preview (`MarkupOverlayView`) comes and goes
 /// with the tab; this stays, so a note is still there when the tab comes
-/// back, and when mark-up is turned on again after Esc or a copy. It ends
-/// when what it was made over goes elsewhere (`end`).
+/// back, and when mark-up is turned on again after Esc. It ends when what
+/// it was made over goes elsewhere (`end`), and once it is copied, at the
+/// next `turnOn`.
 ///
 /// **The note's text is what says which marks exist.** A mark is a chip in
 /// the text, so deleting the chip removes the mark, and undoing that brings
@@ -117,6 +118,9 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
     /// Edits to the note, and how many of them the last copy had in it.
     @ObservationIgnored private var edits = 0
     @ObservationIgnored private var editsCopied = 0
+    /// The note was copied or put in the agent's prompt, as it is: it has
+    /// been used, and mark-up turned on again starts a new one (`turnOn`).
+    @ObservationIgnored private var sent = false
 
     /// The folders of notes that are still open, which the sweep leaves.
     private static var open: Set<String> = []
@@ -143,15 +147,22 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
         if isOn { turnOff() } else { turnOn() }
     }
 
+    /// After a copy, on a new note: the one copied was used.
     func turnOn() {
         guard !isOn else { return }
+        // Kept after a copy until a load of the page dropped it, which is
+        // whether the agent's edit reloaded the page: the note was there or
+        // gone at random (the owner, 2026-11-30). Dropped here and not at
+        // the copy, so the bar fading out still shows what was sent.
+        if sent { end() }
         isOn = true
         justCopied = false
         Telemetry.capture(.markupStarted(where: place))
         onChange()
     }
 
-    /// Esc, the header's button, or a copy: out of mark-up, the note kept.
+    /// Esc, the header's button, or a copy: out of mark-up, the note kept
+    /// (a copied one until mark-up is next turned on).
     func turnOff() {
         guard isOn else { return }
         isOn = false
@@ -187,6 +198,7 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
         text.setAttributedString(NSAttributedString())
         edits = 0
         editsCopied = 0
+        sent = false
         marks = []
         pageChanged = false
         everyLayer { $0.marksChanged() }
@@ -400,8 +412,10 @@ final class MarkupSession: NSObject, NSTextStorageDelegate {
         // and the clipboard may hold a newer one by now.
         guard isCopying, number == copyNumber else { return }
         isCopying = false
-        // What was typed while the pictures were written is not in this copy.
+        // What was typed while the pictures were written is not in this copy,
+        // and keeps the note for the next time mark-up is on.
         editsCopied = edits
+        sent = edits == self.edits
         // Asked now, not at the key: in the second the pictures took, the
         // agent may have started asking something.
         // Not after Esc or the header's button turned mark-up off while

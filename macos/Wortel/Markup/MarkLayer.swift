@@ -71,7 +71,7 @@ final class MarkLayer: CALayer {
         let box = placement.box(of: mark.shape)
         switch mark.shape {
         case .thing:
-            let rect = box.insetBy(dx: -MarkDrawing.outline / 2, dy: -MarkDrawing.outline / 2)
+            let rect = MarkDrawing.outlineRect(around: box, within: clip, width: MarkDrawing.outline)
             var transform = offset
             shape.path = CGPath(roundedRect: rect,
                                 cornerWidth: min(MarkDrawing.outlineRadius, rect.width / 2),

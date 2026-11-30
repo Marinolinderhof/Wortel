@@ -515,6 +515,31 @@ final class MarkupOverlayTests: XCTestCase {
                          charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: code)!
     }
 
+    /// ⌘C a few words of the note, move the caret, ⌘V them there: through
+    /// the window, as a key equivalent reaches the note in the app.
+    func testWordsAreCopiedAndPastedWithinTheNote() throws {
+        let general = NSPasteboard.general, was = general.string(forType: .string)
+        defer {
+            general.clearContents()
+            if let was { general.setString(was, forType: .string) }
+        }
+        let overlay = mount()
+        let text = overlay.noteBar.textView
+        window.makeFirstResponder(text)
+        text.insertText("make it bigger", replacementRange: NSRange(location: 0, length: 0))
+        text.setSelectedRange(NSRange(location: 8, length: 6))
+        func command(_ letter: String, _ code: UInt16) -> NSEvent {
+            NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command], timestamp: 1,
+                             windowNumber: window.windowNumber, context: nil, characters: letter,
+                             charactersIgnoringModifiers: letter, isARepeat: false, keyCode: code)!
+        }
+        XCTAssertTrue(window.performKeyEquivalent(with: command("c", 8)))
+        XCTAssertEqual(general.string(forType: .string), "bigger")
+        text.setSelectedRange(NSRange(location: 0, length: 0))
+        XCTAssertTrue(window.performKeyEquivalent(with: command("v", 9)))
+        XCTAssertEqual(session.text.string, "biggermake it bigger")
+    }
+
     /// The buttons say a copy is under way the moment it starts. Nothing
     /// told the bar, so Copy stayed as it was for the second a page's
     /// picture takes, and its spinner never showed.

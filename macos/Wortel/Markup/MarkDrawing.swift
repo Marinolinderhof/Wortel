@@ -13,6 +13,32 @@ enum MarkDrawing {
     /// The outline around a picked element.
     static let outline: CGFloat = 2
     static let outlineRadius: CGFloat = 4
+
+    /// The rectangle a picked element's outline is stroked along, `width`
+    /// wide: just outside the element, so it covers none of it. Except on a
+    /// side where the element meets the edge of what it may show in
+    /// (`clip`): there the outline outside is cut off whole, so that side
+    /// runs just inside. The last row of a card that clips, a header flush
+    /// with the window: their outline lost a side (the owner, 2026-11-30).
+    /// A side the element reaches past the edge by is left to be cut: it
+    /// goes on out of sight, and the cut says so.
+    static func outlineRect(around box: CGRect, within clip: CGRect, width: CGFloat) -> CGRect {
+        let half = width / 2
+        var minX = box.minX - half, minY = box.minY - half, maxX = box.maxX + half, maxY = box.maxY + half
+        guard !clip.isNull, !clip.isInfinite else {
+            return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+        }
+        // Half a point of slack: an edge measured by a page is fractional.
+        let slack: CGFloat = 0.5
+        if box.minX >= clip.minX - slack, minX - half < clip.minX { minX = max(minX, clip.minX + half) }
+        if box.minY >= clip.minY - slack, minY - half < clip.minY { minY = max(minY, clip.minY + half) }
+        if box.maxX <= clip.maxX + slack, maxX + half > clip.maxX { maxX = min(maxX, clip.maxX - half) }
+        if box.maxY <= clip.maxY + slack, maxY + half > clip.maxY { maxY = min(maxY, clip.maxY - half) }
+        // Something too small to hold an outline inside: as it was.
+        guard maxX > minX, maxY > minY else { return box.insetBy(dx: -half, dy: -half) }
+        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
+
     /// The badge with the mark's number.
     /// 20, up from 16: at 16 the number was too small to read at a glance
     /// across a page, which is the one thing a badge is for.
@@ -121,8 +147,8 @@ enum MarkDrawing {
         context.setLineJoin(.round)
         switch mark.shape {
         case .thing:
-            let rect = CGRect(x: box.minX, y: height - box.maxY, width: box.width, height: box.height)
-                .insetBy(dx: -outline * unit / 2, dy: -outline * unit / 2)
+            let along = outlineRect(around: box, within: placement.clip, width: outline * unit)
+            let rect = CGRect(x: along.minX, y: height - along.maxY, width: along.width, height: along.height)
             context.setLineWidth(outline * unit)
             context.addPath(CGPath(roundedRect: rect,
                                    cornerWidth: min(outlineRadius * unit, rect.width / 2),

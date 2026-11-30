@@ -694,8 +694,17 @@ new `url`, never as a load (measured 2026-11-26), and a docs site
 rewrites the fragment as the page scrolls past its headings: without
 this, scrolling with mark-up on ended it. A new path or query ends it.
 
-Esc and a copy only turn it off (`turnOff`): the note is kept, and turning
-mark-up on again finds it. ⌘A then ⌫ in the note clears it.
+Esc only turns it off (`turnOff`): the note is kept, and turning mark-up on
+again finds it. ⌘A then ⌫ in the note clears it. A copy (Return or
+⌘Return) turns it off too, and the note is done with: turning mark-up on
+again starts a new one (`sent`, dropped in `turnOn`). Not dropped at the
+copy itself, which would empty the bar and take the marks while the layer
+is still fading out. Words typed while the pictures were being written
+were not in the copy, and keep the note. Until 2026-11-30 a copied note
+was kept until the page loaded again, and a copied note holds no reload,
+so whether it was there next time was whether the agent's edit had
+reloaded the page (a `file:` page, a dev server's full reload) or not
+(CSS, a hot update): it came and went at random to the person.
 
 Turned off over a page, the layer fades out (`leave`) and is in its window
 for that moment, taking no click (`isLeaving`: no hit, no press). A click
@@ -972,6 +981,13 @@ those are the terminal's in `wortel.conf` and not on the menu. Return in
 the note copies, ⇧Return and ⌥Return make a line, Esc goes back one step (see
 "The tools"). Pasting is plain text only, and Writing Tools are off: both
 would put a chip in the text with no mark behind it, or take one out.
+`NoteTextView.paste` reads the words off the clipboard and types them in
+itself, as one edit. Until 2026-11-30 it handed over to the system's
+`pasteAsPlainText`, which with `.string` the only type the note reads
+does nothing at all (the same mismatch as for drops, below): ⌘V, Edit ▸
+Paste and the context menu's Paste put nothing in the note (the owner's
+report; measured in a bare text view, and shown through the window in
+`MarkupOverlayTests`).
 
 Nothing can be dropped into the note, which is what keeps a chip from
 being dragged into words. A text view takes a drop only in a type it both
@@ -1019,7 +1035,13 @@ it stays on the bottom edge. Every pin was
 lifted to the bar's height at first, and with a few lines in the note,
 pins left and right of the bar hung in the middle of the page, at no
 edge at all (the owner, 2026-11-29). Only the ink is cut off where its content is (`MarkLayer`
-cuts a sublayer of its own); a badge is always whole. Where what the mark
+cuts a sublayer of its own); a badge is always whole. A picked element's
+outline is drawn just outside it, so on a side where the element meets
+the edge it is cut off at (the last row of a card that clips, a header
+flush with the window) the whole stroke was outside and that side
+vanished: there it runs just inside instead (`MarkDrawing.outlineRect`,
+the owner's report, 2026-11-30). A side the element goes on past the
+edge by is still cut, which says it goes on. Where what the mark
 may show in is too small to hold it, 37pt each way for a pin and 20pt for
 a circle, the badge stands in as much of the view round it as it takes,
 above the bar where there is room (`MarkBadge.spot`, `seen`). A mark in a

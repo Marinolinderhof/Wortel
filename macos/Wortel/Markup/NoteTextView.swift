@@ -237,7 +237,20 @@ final class NoteTextView: NSTextView {
 
     // Words only, in and out. A chip pasted back from the clipboard would
     // be a picture with no mark behind it.
-    override func paste(_ sender: Any?) { pasteAsPlainText(sender) }
+    //
+    // Read and typed in here, as one edit ⌘Z takes back. It was
+    // `pasteAsPlainText`, which does nothing at all in a text view whose
+    // readable types are `.string` alone (measured 2026-11-30): no ⌘V, no
+    // Paste in the menu, worked in the note (the owner's report).
+    override func paste(_ sender: Any?) {
+        guard let words = NSPasteboard.general.string(forType: .string), !words.isEmpty else { return }
+        breakUndoCoalescing()
+        insertText(words, replacementRange: selectedRange())
+        breakUndoCoalescing()
+    }
+
+    override func pasteAsPlainText(_ sender: Any?) { paste(sender) }
+    override func pasteAsRichText(_ sender: Any?) { paste(sender) }
 
     override var readablePasteboardTypes: [NSPasteboard.PasteboardType] { [.string] }
 

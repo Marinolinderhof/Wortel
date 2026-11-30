@@ -156,15 +156,16 @@ final class MarkupSessionTests: XCTestCase {
         XCTAssertFalse(session.isOn)
         XCTAssertFalse(session.hasUncopied)
 
-        // Added to after the copy: that part has not been copied.
+        // Turned on again, the copied note is gone: a new one.
         session.turnOn()
-        session.text.append(NSAttributedString(string: " please"))
+        XCTAssertFalse(session.hasNote)
+        session.add(mark(session.takeNumber()))
         XCTAssertTrue(session.hasUncopied)
+
+        // A drawing moved is a change to the note.
         session.copyNote()
         settle()
         XCTAssertFalse(session.hasUncopied)
-
-        // A drawing moved is a change to the note.
         session.replace(mark(1))
         XCTAssertTrue(session.hasUncopied)
 
@@ -176,6 +177,44 @@ final class MarkupSessionTests: XCTestCase {
         // hold no reload: "it reloads when you copy" would never come true.
         session.text.append(NSAttributedString(string: "just words"))
         XCTAssertFalse(session.hasUncopied)
+    }
+
+    /// A copied note was used: mark-up turned on again starts a new one,
+    /// whether or not the page loaded again meanwhile. Esc keeps it.
+    func testACopiedNoteIsGoneWhenMarkUpIsNextTurnedOn() {
+        let session = session()
+        session.turnOn()
+        session.add(mark(session.takeNumber()))
+        session.text.append(NSAttributedString(string: " bigger"))
+        session.turnOff()
+        session.turnOn()
+        XCTAssertEqual(session.marks.count, 1, "Esc keeps the note")
+
+        session.copyNote()
+        settle()
+        XCTAssertFalse(session.isOn)
+        // Still there while off: the bar fading out shows what was sent.
+        XCTAssertTrue(session.hasNote)
+        session.turnOn()
+        XCTAssertTrue(session.isOn)
+        XCTAssertFalse(session.hasNote)
+        XCTAssertEqual(session.takeNumber(), 1)
+    }
+
+    /// Words typed while the pictures were written were not sent: the note
+    /// stays for them.
+    func testANoteTypedIntoDuringItsCopyIsKept() {
+        let session = session()
+        let surface = HeldSurface()
+        session.surface = surface
+        session.turnOn()
+        session.add(mark(session.takeNumber()))
+        session.copyNote()
+        session.text.append(NSAttributedString(string: " and this"))
+        surface.replies[0](nil)
+        settle()
+        session.turnOn()
+        XCTAssertTrue(session.text.string.contains("and this"))
     }
 
     func testWhatIsTypedWhileACopyIsMadeIsNotCountedAsCopied() {
