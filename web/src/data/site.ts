@@ -1166,11 +1166,11 @@ const FAQ_AUTHORED: (Beta & { q: string; a: string })[] = [
     a: 'Wortel has no themes, no plugins and no AI chat box of its own, and its settings are six rows. What it has is built around running coding agents: named sessions that come back on launch and switch on a click, a git worktree for each agent so several can work on one repository at once, shells that keep running after you quit the app, Changes, History and Files beside the terminal, and a dot and a notification when an agent out of sight needs you.',
   },
   {
-    q: 'How is Wortel different from Conductor, Emdash or Superset?',
-    a: 'Those are agent managers: a window holding worktrees, diffs and a review queue, with a terminal as a detail inside it. Wortel is the terminal, and the worktrees and diffs are in it. The practical difference is what happens when you quit. Wortel’s shells run under a separate process, so an agent in the middle of a task keeps working whether or not the app is open, and what you type into is a real terminal, not a box in a form.',
+    q: 'How is Wortel different from Conductor, Emdash or Paradev?',
+    a: 'Those are agent managers: a window holding worktrees, diffs and a review queue, with the terminal as a panel inside it. Wortel is the terminal, and the worktrees and diffs are in it. It is a native Mac app where those three are built on Electron, and it installs nothing into your agents, where Emdash and Paradev (formerly Superset) add hooks to each agent’s config. wortel.sh/compare sets them side by side, answer by answer.',
   },
   {
-    q: 'How is Wortel different from herdr, tmux or Zellij?',
+    q: 'How is Wortel different from Herdr, tmux or Zellij?',
     a: 'Those are multiplexers: a background server plus a client that runs inside whatever terminal you already supply. Wortel is the terminal, and it holds sessions the same way, under a process outside the app, so quitting Wortel does not stop them. What it adds is the part a multiplexer has no window for: the diff of what an agent did, the commit history with its branch graph, the project’s files, previews, and a worktree for each agent, all beside the terminal and not in another tool.',
   },
   {

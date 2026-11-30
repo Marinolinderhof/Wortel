@@ -34,7 +34,7 @@ Every page of ${SITE.url} is listed below once, as Markdown. The page a person r
 
 ## Start
 
-- [${SITE.name}](${md('/index')}): what it is and what it does, in ${SECTIONS.length} sections (${SECTIONS.map((s) => lower(s.title) + beta(s)).join(', ')}), then ${FAQ.length} questions answered: how it differs from Ghostty, iTerm2, Warp and Kitty, from agent managers like Conductor, Emdash and Superset, and from tmux, what it runs on, and what it sends.
+- [${SITE.name}](${md('/index')}): what it is and what it does, in ${SECTIONS.length} sections (${SECTIONS.map((s) => lower(s.title) + beta(s)).join(', ')}), then ${FAQ.length} questions answered: how it differs from Ghostty, iTerm2, Warp and Kitty, from agent managers like Conductor, Emdash and Paradev, and from tmux, what it runs on, and what it sends.
 - [Download](${md(DOWNLOAD_PAGE.path)}): where the app is, what it needs, and the ${INSTALL_STEPS.length} steps from the ${DOWNLOAD_IS_DMG ? 'disk image' : 'zip'} to a running agent.
 - [Latest signed build](${SITE.download}): ${DOWNLOAD_IS_DMG ? 'a disk image (.dmg)' : 'a zip'} of Wortel.app, always the newest release.
 
