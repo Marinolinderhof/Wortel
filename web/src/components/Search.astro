@@ -60,6 +60,11 @@ import { SEARCH } from '../data/site';
         if (new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(title)) s += 4;
       }
       if (!h.h && !h.k) s += 2; // a page above its sections
+      // The keys themselves, typed: that shortcut, before the pages about it.
+      if (h.k && words.join('') === h.k.toLowerCase()) s += 12;
+      // A release note says what changed once. The page that says what is true
+      // now comes before it, so a note counts for a quarter.
+      if (h.g.startsWith('Changelog')) s = 1 + (s - 1) / 4;
       return s;
     };
     const draw = () => {

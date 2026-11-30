@@ -14,7 +14,9 @@ It is inside the app, asks for no admin prompt, speaks to the running app over a
 | Command | What it does |
 | --- | --- |
 | `wortel open <path>` | Opens a file in a tab, an .html file as a page |
-| `wortel new --branch <name>` | A session, in its own worktree |
+| `wortel new` | A session, in the folder it was run in |
+| `wortel new -- <command>` | The same, running a command: an agent, with its task |
+| `wortel new --branch <name>` | A worktree session on that branch |
 | `wortel new --branch <name> --from <ref>` | Forks the new branch from something else |
 | `wortel rename <name>` | Renames the session it was run in |
 | `wortel notify <text>` | This session wants you |
@@ -46,5 +48,7 @@ wortel read Gift --lines 2
 - `wortel read` prints what is on its screen, for the agent that asked. `--lines` says how many.
 
 ## Where a new session goes
+
+Without `--`, a new session is a shell, whatever Settings says new sessions start with: that setting is for the sessions you start by hand, and a script says what it wants run.
 
 `wortel new` files its session by where the command was run, not by what is selected: in the folder that covers its directory, right after the session that ran it. Closing the new session takes you back there.

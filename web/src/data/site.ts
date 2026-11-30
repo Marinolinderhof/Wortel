@@ -1146,7 +1146,7 @@ const FAQ_AUTHORED: (Beta & { q: string; a: string })[] = [
   },
   {
     q: 'Is Wortel free?',
-    a: 'Yes. Wortel is free for any use, with no account and no paid tier. It is a download for macOS ' + SITE.minMacOS + ' or later, and it updates itself.',
+    a: 'Yes. Wortel is free for any use: no price, no account and no paid tier. It is a download for macOS ' + SITE.minMacOS + ' or later, and it updates itself.',
   },
   {
     q: 'Is Wortel open source?',

@@ -96,7 +96,7 @@ export const AXES: Axis[] = [
     q: 'A real terminal you type in',
     short: 'a real terminal',
     cells: {
-      wortel: { v: 'yes', note: 'Ghostty’s engine, unmodified' },
+      wortel: { v: 'yes', note: 'On Ghostty’s engine' },
       ghostty: { v: 'yes', note: 'The whole point' },
       iterm2: { v: 'yes', note: 'The whole point' },
       warp: { v: 'yes', note: 'A Rust, GPU rendered client' },
@@ -232,7 +232,7 @@ export const AXES: Axis[] = [
     q: 'Next to nothing to configure',
     short: 'next to nothing to configure',
     cells: {
-      wortel: { v: 'yes', note: 'Five settings. No config file' },
+      wortel: { v: 'yes', note: 'Six settings. No config file' },
       ghostty: { v: 'no', note: 'A config file, often a large one' },
       iterm2: { v: 'no', note: 'A large settings window' },
       warp: { v: 'no', note: 'Settings, themes and agent profiles' },

@@ -17,8 +17,12 @@ Agents report their own state through the Program Status Protocol, an open stand
 
 It shows nothing: no dots while it works, and no dot when its turn ends. Wortel used to guess those from the title and the screen, and stopped: a guess that is right most of the time is a false alarm the rest of it. A version too old to report is marked in the sidebar with the version it needs.
 
+## Notifications
+
+A notification arrives only for a session out of sight, and it is the news itself: the start of the agent’s question, or of its answer. It never arrives for the session in front of you, or for an answer you have already read.
+
 ## What is never done
 
-Nothing is written into any agent’s configuration, and a notification never arrives for the session in front of you.
+Nothing is written into any agent’s configuration.
 
 > A session can ask for you from a script too: `wortel notify <text>` raises it, as a build that finishes might. [The wortel command](/docs/cli).

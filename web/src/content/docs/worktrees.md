@@ -23,6 +23,6 @@ A new branch forks from the repository’s default branch, not from wherever you
 
 ## Closing one
 
-Closing it `⇧⌘W` keeps the worktree, the branch and the agent’s conversation, and `⌘P` brings the session back. A worktree with nothing in it worth keeping, clean and with its commits already somewhere else, goes to the Trash instead.
+Closing it `⇧⌘W` archives the session: the worktree, the branch and the agent’s conversation are kept, and `⌘P` brings it back. A worktree with nothing in it worth keeping, clean and with its commits already somewhere else, goes to the Trash instead.
 
 An agent that is done can close its own session, and its worktree with it, with `wortel close`.
