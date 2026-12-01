@@ -184,7 +184,7 @@ private struct SettingsTabButton: View {
     }
 }
 
-/// General: light or dark, what a new session starts, and what the window
+/// General: what a new session starts, light or dark, and what the window
 /// shows.
 private struct GeneralRows: View {
     let state: SettingsTabState
@@ -192,17 +192,17 @@ private struct GeneralRows: View {
 
     var body: some View {
         SettingsBox {
-            AppearanceRow(settings: settings)
+            CommandRow(state: state, command: settings.newSessionCommand)
         }
         SettingsBox {
-            CommandRow(state: state, command: settings.newSessionCommand)
+            AppearanceRow(settings: settings)
         }
         SettingsBox {
             SwitchRow(title: "Commit box", note: "The message field in Source Control.",
                       isOn: $settings.showsCommitBox)
             Hairline()
-            SwitchRow(title: "Open servers in your browser", note: "Instead of a tab beside the terminal.",
-                      isOn: $settings.opensServersInDefaultBrowser)
+            SwitchRow(title: "Open local servers in Wortel", note: "Other links open in your browser.",
+                      isOn: $settings.opensServersInApp)
         }
     }
 }
