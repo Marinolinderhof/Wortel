@@ -57,6 +57,14 @@ final class AppSettings {
         didSet { defaults.set(opensServersInDefaultBrowser, forKey: Self.serversKey) }
     }
 
+    /// The same choice the way Settings says it: "Open local servers in
+    /// Wortel", on unless turned off. The key stays the browser one, so a
+    /// choice made before the row was reworded carries over.
+    var opensServersInApp: Bool {
+        get { !opensServersInDefaultBrowser }
+        set { opensServersInDefaultBrowser = !newValue }
+    }
+
     /// What a new session's shell is given to run, as written in Settings
     /// (New sessions start with): `claude`, `claude --model opus`, any
     /// command. Empty for a plain terminal, which is how it starts out. Kept

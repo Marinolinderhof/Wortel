@@ -201,11 +201,8 @@ private struct GeneralRows: View {
             SwitchRow(title: "Commit box", note: "The message field in Source Control.",
                       isOn: $settings.showsCommitBox)
             Hairline()
-            // Said the positive way round, so on is the app: what is stored
-            // stays `opensServersInDefaultBrowser`, read here inverted.
             SwitchRow(title: "Open local servers in Wortel", note: "Other links open in your browser.",
-                      isOn: Binding(get: { !settings.opensServersInDefaultBrowser },
-                                    set: { settings.opensServersInDefaultBrowser = !$0 }))
+                      isOn: $settings.opensServersInApp)
         }
     }
 }

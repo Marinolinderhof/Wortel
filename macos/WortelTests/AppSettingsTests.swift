@@ -36,6 +36,18 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertTrue(relaunched.opensServersInDefaultBrowser)
     }
 
+    func testTheServersSwitchIsOnUntilSomeoneChoosesTheBrowser() {
+        let settings = AppSettings(defaults: defaults)
+        XCTAssertTrue(settings.opensServersInApp, "nothing written is a tab in the app")
+
+        settings.opensServersInApp = false
+        XCTAssertTrue(settings.opensServersInDefaultBrowser)
+        XCTAssertTrue(AppSettings(defaults: defaults).opensServersInDefaultBrowser)
+
+        settings.opensServersInApp = true
+        XCTAssertFalse(AppSettings(defaults: defaults).opensServersInDefaultBrowser)
+    }
+
     func testTurningTheCommitBoxBackOnIsRememberedToo() {
         let settings = AppSettings(defaults: defaults)
         settings.showsCommitBox = false
