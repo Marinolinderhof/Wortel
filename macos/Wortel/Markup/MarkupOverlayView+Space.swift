@@ -55,39 +55,40 @@ extension MarkupOverlayView {
     /// A key while a press is on, or while the Space that was held in one
     /// is still down: nil when it was Space and is taken here. Anything
     /// else goes on its way.
-    func heard(_ event: NSEvent) -> NSEvent? {
-        let passed = hear(event)
-        if passed == nil, event.type == .keyDown {
-            takenSpaces.append(event.timestamp)
-            if takenSpaces.count > 16 { takenSpaces.removeFirst() }
-        }
-        return passed
+    func heard(_ event: NSEvent) -> NSEvent? { hear(event) }
+
+    /// Whether the note is being handed a Space the layer took. Returning
+    /// nil from the monitor keeps the key from the note's `keyDown`, but the
+    /// text input system has the key too and inserts its space all the same
+    /// (measured 2026-12-01: one space in the note per press and repeat,
+    /// each with the taken Space as the current event), so the note asks.
+    /// The monitor runs before the key is dispatched, so while a Space it
+    /// took is down, a Space keyDown being handled is that one: no events
+    /// are matched by their timestamps, which the input system's copy of
+    /// the event rounds.
+    func took(_ event: NSEvent) -> Bool {
+        spaceDown && event.type == .keyDown && event.keyCode == Self.spaceKey
+            && event.modifierFlags.isDisjoint(with: Self.systemsModifiers)
     }
 
-    /// Whether a key event is a Space taken here. Returning nil from the
-    /// monitor keeps the key from the note's `keyDown`, but the text input
-    /// system has the key too and inserts its space all the same (measured
-    /// 2026-12-01: one space in the note per press and repeat, each with
-    /// the taken Space as the current event), so the note asks.
-    /// Matched by when it went down, to within a millisecond: the event
-    /// the text input system has is a copy whose timestamp has lost its
-    /// last digits, and repeats are some 30 ms apart.
-    func took(_ event: NSEvent) -> Bool {
-        event.type == .keyDown && event.keyCode == Self.spaceKey
-            && takenSpaces.contains { abs($0 - event.timestamp) < 0.001 }
-    }
+    /// ⌘Space, ⌃Space, ⌥Space and Globe+Space are the system's.
+    private static let systemsModifiers: NSEvent.ModifierFlags = [.command, .control, .option, .function]
 
     private func hear(_ event: NSEvent) -> NSEvent? {
         guard event.keyCode == Self.spaceKey, event.window === window else { return event }
         switch event.type {
         case .keyDown where event.isARepeat:
+            guard event.modifierFlags.isDisjoint(with: Self.systemsModifiers) else { return event }
             // A Space held from before the press: taken from here, so the
             // press types no row of spaces, but it carries nothing.
             if !spaceDown, press != nil { spaceDown = true }
             return spaceDown ? nil : event
         case .keyDown:
-            // ⌘Space, ⌃Space, ⌥Space and Globe+Space are the system's.
-            guard event.modifierFlags.isDisjoint(with: [.command, .control, .option, .function]) else { return event }
+            guard event.modifierFlags.isDisjoint(with: Self.systemsModifiers) else { return event }
+            // A Space going down is a new key: one still thought down was
+            // let go where this layer could not see it.
+            spaceDown = false
+            carryingStroke = false
             guard press != nil else { return event }
             spaceDown = true
             carryingStroke = true

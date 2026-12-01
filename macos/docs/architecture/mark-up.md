@@ -1138,11 +1138,14 @@ comes back.
   `keyDown`, but `NSTextInputContext` has it too and calls `insertText`
   with a space for every press and repeat, the taken Space as
   `NSApp.currentEvent` (measured 2026-12-01: 20 Space events, 20 spaces
-  in the note). So the layer keeps when the last few Spaces it took went
-  down, and `NoteTextView.insertText` lets no plain text in while the
-  current event is one of them; a chip is an attachment and always goes
-  in. They are matched to within a millisecond, not exactly: the input
-  system's copy of the event has a timestamp that lost its last digits.
+  in the note). The monitor runs before the key is dispatched, so while a
+  Space it took is down (`spaceDown`) a Space keyDown being handled is
+  that one, and `NoteTextView.insertText` lets in no `" "` while that is
+  so (`took`). Matching the events by timestamp was tried first and
+  dropped: the input system's copy rounds it. Only the space is refused:
+  what a Space ends in an input method or a dead key is the method's, and
+  a chip is an attachment and always goes in. ⌘, ⌃, ⌥ and Globe with
+  Space are not taken, their repeats included.
 - **A mark is called by what it was drawn with**: "area 2", "box 3",
   "arrow 4", "highlight 5", on its chip and in what is copied, and
   `details.json` has it as `shape`.

@@ -52,9 +52,6 @@ final class MarkupOverlayView: NSView {
     var spaceResign: NSObjectProtocol?
     var spaceDown = false
     var carryingStroke = false
-    /// When the Space keys taken lately went down, the last few: the text
-    /// input system still hands them to the note, which asks here.
-    var takenSpaces: [TimeInterval] = []
     /// The stroke as it was when it began to be carried, where the pointer
     /// was then, and the room it fills: what a carry is measured from, so
     /// a stroke held at the layer's edge does not drift from the pointer.
