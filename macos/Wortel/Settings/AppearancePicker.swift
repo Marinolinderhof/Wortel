@@ -50,6 +50,10 @@ struct AppearanceRow: View {
                     .frame(maxWidth: .infinity)
                 }
             }
+            // One group of three, so VoiceOver says which of them is chosen
+            // and not three unrelated buttons.
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Appearance")
         }
         .padding(.vertical, 10)
     }
