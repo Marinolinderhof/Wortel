@@ -38,7 +38,24 @@ final class MarkupOverlayView: NSView {
     var tracking: NSTrackingArea?
     /// The press in progress with a pen in hand: where the pointer has been
     /// since mouse-down.
-    var press: [CGPoint]?
+    var press: [CGPoint]? {
+        // Not `oldValue`: reading it copies the whole array on every point.
+        didSet { if press == nil { pressEnded() } }
+    }
+    /// Where the pointer was at the press's last event, outside the layer
+    /// too, where the stroke's own last point is held at its edge.
+    var pressPointer: CGPoint?
+    /// Space held during a press (`+Space`): the keys it is heard through,
+    /// whether it is down, and whether it went down in this press, which
+    /// is when the stroke is carried rather than drawn on.
+    var spaceMonitor: Any?
+    var spaceResign: NSObjectProtocol?
+    var spaceDown = false
+    var carryingStroke = false
+    /// The stroke as it was when it began to be carried, where the pointer
+    /// was then, and the room it fills: what a carry is measured from, so
+    /// a stroke held at the layer's edge does not drift from the pointer.
+    var carryBase: (points: [CGPoint], pointer: CGPoint, ink: CGRect)?
     /// A stroke whose mark is being made: drawn until its mark takes over.
     var pending = 0
     /// The drawing selected with the Move tool, by its number. One at most.
@@ -189,6 +206,7 @@ final class MarkupOverlayView: NSView {
         // A press that will never hear its mouse-up, and its stroke. One
         // whose mark is being made (`pending`) is hidden by its own reply.
         press = nil
+        stopHearingSpace()
         hideStroke()
         showHover(nil)
         selected = nil

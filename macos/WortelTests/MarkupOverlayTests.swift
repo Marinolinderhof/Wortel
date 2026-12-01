@@ -209,6 +209,180 @@ final class MarkupOverlayTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(page.placement(of: 1)).box(of: mark.shape), landed)
     }
 
+    // MARK: - Space while drawing
+
+    private func space(_ type: NSEvent.EventType, repeating: Bool = false) -> NSEvent {
+        NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [],
+                         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                         context: nil, characters: " ", charactersIgnoringModifiers: " ",
+                         isARepeat: repeating, keyCode: MarkupOverlayView.spaceKey)!
+    }
+
+    /// Globe+Space switches the input source: it is the system's, not a carry.
+    func testGlobeSpaceIsTheSystemsAndNotTaken() throws {
+        let overlay = mount()
+        session.tool = .box
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        let globe = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .function,
+                                     timestamp: ProcessInfo.processInfo.systemUptime,
+                                     windowNumber: window.windowNumber, context: nil, characters: " ",
+                                     charactersIgnoringModifiers: " ", isARepeat: false,
+                                     keyCode: MarkupOverlayView.spaceKey)!
+        XCTAssertNotNil(overlay.heard(globe))
+        XCTAssertFalse(overlay.spaceDown)
+    }
+
+    private func move(_ overlay: MarkupOverlayView, to point: CGPoint) {
+        overlay.mouseDragged(with: event(.leftMouseDragged, point, on: overlay))
+    }
+
+    /// Space held mid-drag carries the box at its size; let go, the drag
+    /// sizes it again from where it was carried. Space is the layer's
+    /// while it is down, its repeats too, even past the mouse-up.
+    func testSpaceMidDragCarriesTheBoxAndThenItIsDrawnOn() throws {
+        let overlay = mount()
+        session.tool = .box
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+
+        XCTAssertNil(overlay.heard(space(.keyDown)), "taken, not typed into the note")
+        move(overlay, to: CGPoint(x: 230, y: 180))
+        move(overlay, to: CGPoint(x: 250, y: 200))
+        XCTAssertNil(overlay.heard(space(.keyDown, repeating: true)))
+        XCTAssertEqual(overlay.press?.first, CGPoint(x: 150, y: 140), "carried by (50, 40)")
+        XCTAssertEqual(overlay.press?.last, CGPoint(x: 250, y: 200))
+
+        XCTAssertNil(overlay.heard(space(.keyUp)))
+        move(overlay, to: CGPoint(x: 270, y: 230))
+        overlay.mouseUp(with: event(.leftMouseUp, CGPoint(x: 270, y: 230), on: overlay))
+        let box = try XCTUnwrap(page.ties.first)
+        XCTAssertEqual(box.minX, 150 - MarkStroke.room, accuracy: 4)
+        XCTAssertEqual(box.maxX, 270 + MarkStroke.room, accuracy: 4)
+        XCTAssertEqual(box.height, 90 + MarkStroke.room * 2, accuracy: 4)
+        XCTAssertNil(overlay.spaceMonitor, "Space came up and the press ended")
+    }
+
+    /// A Space still down after the mouse-up is the layer's until it comes
+    /// up; one held before the press began is the note's, and the press
+    /// draws.
+    func testSpaceOutlivesThePressAndOneHeldBeforeItIsTheNotes() throws {
+        let overlay = mount()
+        session.tool = .arrow
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        XCTAssertNil(overlay.heard(space(.keyDown)))
+        overlay.mouseUp(with: event(.leftMouseUp, CGPoint(x: 200, y: 160), on: overlay))
+        XCTAssertNil(overlay.heard(space(.keyDown, repeating: true)), "a repeat after the mouse-up")
+        XCTAssertNil(overlay.heard(space(.keyUp)))
+        XCTAssertNil(overlay.spaceMonitor)
+
+        drag(overlay, from: CGPoint(x: 100, y: 250), to: CGPoint(x: 120, y: 260), letGo: false)
+        XCTAssertNotNil(overlay.heard(space(.keyDown, repeating: true)), "held from before the press")
+        move(overlay, to: CGPoint(x: 160, y: 300))
+        XCTAssertEqual(overlay.press?.first, CGPoint(x: 100, y: 250), "drawn on, not carried")
+        XCTAssertEqual(overlay.press?.last, CGPoint(x: 160, y: 300))
+    }
+
+    /// The pen's line keeps its shape and stays inside the layer whole.
+    func testACarriedPenLineStaysInsideTheLayer() throws {
+        let overlay = mount()
+        session.tool = .pen
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        let drawn = try XCTUnwrap(overlay.press)
+        XCTAssertNil(overlay.heard(space(.keyDown)))
+        move(overlay, to: CGPoint(x: -400, y: 160))
+        let carried = try XCTUnwrap(overlay.press)
+        XCTAssertEqual(carried.count, drawn.count)
+        XCTAssertEqual(carried.map(\.x).min(), overlay.bounds.minX)
+        XCTAssertEqual(zip(carried, drawn).map { $0.x - $1.x }.max(), -100)
+        XCTAssertEqual(carried.map(\.y), drawn.map(\.y))
+    }
+
+    /// A press that has not left its click is no stroke: Space does not
+    /// move its point, so the click still picks where it was made.
+    func testSpaceDuringAClickCarriesNothing() throws {
+        let overlay = mount()
+        session.tool = .box
+        overlay.mouseDown(with: event(.leftMouseDown, CGPoint(x: 100, y: 100), on: overlay))
+        XCTAssertNil(overlay.heard(space(.keyDown)))
+        move(overlay, to: CGPoint(x: 101, y: 101))
+        XCTAssertEqual(overlay.press?.first, CGPoint(x: 100, y: 100))
+        overlay.mouseUp(with: event(.leftMouseUp, CGPoint(x: 101, y: 101), on: overlay))
+        XCTAssertEqual(page.picks, 1)
+        XCTAssertNil(overlay.heard(space(.keyUp)))
+    }
+
+    /// Through the app's own event loop, as a key reaches the layer: the
+    /// monitor is there for a press, hears Space there, and is gone after
+    /// it. That it takes the key from the note is `heard` returning nil,
+    /// above; the window here is never key, so no key reaches a view.
+    func testTheSpaceMonitorIsThereForAPressAndGoneAfterIt() throws {
+        let overlay = mount()
+        session.tool = .box
+        XCTAssertNil(overlay.spaceMonitor, "none before a press")
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        XCTAssertNotNil(overlay.spaceMonitor)
+
+        NSApp.sendEvent(space(.keyDown))
+        XCTAssertTrue(overlay.spaceDown, "heard through the app's own loop")
+        move(overlay, to: CGPoint(x: 230, y: 180))
+        XCTAssertEqual(overlay.press?.first, CGPoint(x: 130, y: 120))
+
+        overlay.mouseUp(with: event(.leftMouseUp, CGPoint(x: 230, y: 180), on: overlay))
+        XCTAssertNotNil(overlay.spaceMonitor, "Space is still down")
+        NSApp.sendEvent(space(.keyUp))
+        XCTAssertNil(overlay.spaceMonitor, "gone with the key")
+        XCTAssertFalse(overlay.spaceDown)
+    }
+
+    /// A press that ends with no mouse-up the layer hears (it went off, or
+    /// the window lost the keyboard) leaves no monitor behind.
+    func testNoSpaceMonitorOutlivesALayerThatWentOff() throws {
+        let overlay = mount()
+        session.tool = .box
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        _ = overlay.heard(space(.keyDown))
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertNil(overlay.spaceMonitor)
+        XCTAssertFalse(overlay.spaceDown)
+    }
+
+    /// Held at the layer's edge and the pointer carried on past it, the
+    /// stroke is where the pointer would have it as soon as it is back, not
+    /// by as far as it overshot.
+    func testACarriedStrokeAtTheEdgeDoesNotDriftFromThePointer() throws {
+        let overlay = mount()
+        session.tool = .box
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        XCTAssertNil(overlay.heard(space(.keyDown)))
+        let far = overlay.bounds.maxX + 100
+        move(overlay, to: CGPoint(x: far, y: 160))
+        XCTAssertEqual(overlay.press?.map(\.x).max(), overlay.bounds.maxX, "held at the edge")
+        // 100 back from where it went out is still past the edge: no move.
+        move(overlay, to: CGPoint(x: far - 100, y: 160))
+        XCTAssertEqual(overlay.press?.map(\.x).max(), overlay.bounds.maxX)
+        // Back by as much as the stroke was carried: where the pointer has it.
+        move(overlay, to: CGPoint(x: 200 + 50, y: 160))
+        XCTAssertEqual(overlay.press?.last, CGPoint(x: 250, y: 160))
+        XCTAssertEqual(overlay.press?.first, CGPoint(x: 150, y: 100))
+    }
+
+    /// A Space still down when the next press begins is not typed into the
+    /// note, and carries nothing: that stroke is drawn.
+    func testASpaceStillDownIsNotTypedAndCarriesNothingInTheNextPress() throws {
+        let overlay = mount()
+        session.tool = .box
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        XCTAssertNil(overlay.heard(space(.keyDown)))
+        overlay.mouseUp(with: event(.leftMouseUp, CGPoint(x: 200, y: 160), on: overlay))
+
+        drag(overlay, from: CGPoint(x: 100, y: 250), to: CGPoint(x: 140, y: 270), letGo: false)
+        XCTAssertNil(overlay.heard(space(.keyDown, repeating: true)), "not typed")
+        move(overlay, to: CGPoint(x: 180, y: 300))
+        XCTAssertEqual(overlay.press?.first, CGPoint(x: 100, y: 250), "drawn on, not carried")
+        XCTAssertEqual(overlay.press?.last, CGPoint(x: 180, y: 300))
+        XCTAssertNil(overlay.heard(space(.keyUp)))
+    }
+
     // MARK: - One note in two windows
 
     /// A layer on the same note in a window of its own, over a preview of
