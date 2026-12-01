@@ -12,21 +12,23 @@ import AppKit
 /// heard until it comes up, even past the mouse-up: a key held a moment
 /// longer than the button repeats, and each repeat would type a space.
 ///
-/// Only a Space that went down during the press carries. One already held
-/// when the press began is a key for the note, as it was: the press draws.
+/// Only a Space that went down during the press carries. One still down
+/// from the press before is the layer's until it comes up (its repeats are
+/// not typed) but carries nothing, and one held before any press is a key
+/// for the note, as it was: the press draws.
 extension MarkupOverlayView {
-    /// A press began or ended (`press`'s `didSet`).
-    func pressChanged() {
-        if press != nil {
-            startHearingSpace()
-        } else {
-            carryingStroke = false
-            pressPointer = nil
-            if !spaceDown { stopHearingSpace() }
-        }
+    /// The press ended: nothing is carried, and the keys are not heard
+    /// past the Space that is still down, if one is.
+    func pressEnded() {
+        carryingStroke = false
+        carryBase = nil
+        pressPointer = nil
+        if !spaceDown { stopHearingSpace() }
     }
 
-    private func startHearingSpace() {
+    /// From a press's start, and only from there: a window that lost the
+    /// keyboard mid-press has let it go for good.
+    func startHearingSpace() {
         guard spaceMonitor == nil else { return }
         spaceMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
             self?.heard(event) ?? event
@@ -46,6 +48,7 @@ extension MarkupOverlayView {
         spaceResign = nil
         spaceDown = false
         carryingStroke = false
+        carryBase = nil
     }
 
     /// A key while a press is on, or while the Space that was held in one
@@ -67,6 +70,7 @@ extension MarkupOverlayView {
             guard spaceDown else { return event }
             spaceDown = false
             carryingStroke = false
+            carryBase = nil
             if press == nil { stopHearingSpace() }
             return nil
         default:
@@ -75,17 +79,27 @@ extension MarkupOverlayView {
     }
 
     /// The pointer moved with Space held: the stroke goes with it, kept
-    /// inside the layer whole. Says whether it was carried.
+    /// inside the layer whole. Measured from where the carry began, and not
+    /// step by step, so a stroke held at an edge is where the pointer would
+    /// have it again the moment the pointer is back. Says whether it was
+    /// carried.
     func carryStroke(to point: CGPoint) -> Bool {
         // A press that has not left its click is no stroke yet: moved, its
         // mouse-up would pick what is under the carried point.
-        guard carryingStroke, let from = pressPointer, let points = press, !MarkStroke.isClick(points)
+        guard carryingStroke, let last = pressPointer, let points = press, !MarkStroke.isClick(points)
         else { return false }
-        let xs = points.map(\.x), ys = points.map(\.y)
-        let dx = min(max(point.x - from.x, bounds.minX - xs.min()!), bounds.maxX - xs.max()!)
-        let dy = min(max(point.y - from.y, bounds.minY - ys.min()!), bounds.maxY - ys.max()!)
-        press = points.map { CGPoint(x: $0.x + dx, y: $0.y + dy) }
+        let base = carryBase ?? (points: points, pointer: last, ink: Self.ink(of: points))
+        carryBase = base
+        let dx = min(max(point.x - base.pointer.x, bounds.minX - base.ink.minX), bounds.maxX - base.ink.maxX)
+        let dy = min(max(point.y - base.pointer.y, bounds.minY - base.ink.minY), bounds.maxY - base.ink.maxY)
+        press = base.points.map { CGPoint(x: $0.x + dx, y: $0.y + dy) }
         return true
+    }
+
+    private static func ink(of points: [CGPoint]) -> CGRect {
+        let xs = points.map(\.x), ys = points.map(\.y)
+        let x = xs.min() ?? 0, y = ys.min() ?? 0
+        return CGRect(x: x, y: y, width: (xs.max() ?? 0) - x, height: (ys.max() ?? 0) - y)
     }
 
     /// The key code of Space, the same on every layout.

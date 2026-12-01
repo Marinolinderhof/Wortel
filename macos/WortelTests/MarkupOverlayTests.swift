@@ -332,6 +332,43 @@ final class MarkupOverlayTests: XCTestCase {
         XCTAssertFalse(overlay.spaceDown)
     }
 
+    /// Held at the layer's edge and the pointer carried on past it, the
+    /// stroke is where the pointer would have it as soon as it is back, not
+    /// by as far as it overshot.
+    func testACarriedStrokeAtTheEdgeDoesNotDriftFromThePointer() throws {
+        let overlay = mount()
+        session.tool = .box
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        XCTAssertNil(overlay.heard(space(.keyDown)))
+        let far = overlay.bounds.maxX + 100
+        move(overlay, to: CGPoint(x: far, y: 160))
+        XCTAssertEqual(overlay.press?.map(\.x).max(), overlay.bounds.maxX, "held at the edge")
+        // 100 back from where it went out is still past the edge: no move.
+        move(overlay, to: CGPoint(x: far - 100, y: 160))
+        XCTAssertEqual(overlay.press?.map(\.x).max(), overlay.bounds.maxX)
+        // Back by as much as the stroke was carried: where the pointer has it.
+        move(overlay, to: CGPoint(x: 200 + 50, y: 160))
+        XCTAssertEqual(overlay.press?.last, CGPoint(x: 250, y: 160))
+        XCTAssertEqual(overlay.press?.first, CGPoint(x: 150, y: 100))
+    }
+
+    /// A Space still down when the next press begins is not typed into the
+    /// note, and carries nothing: that stroke is drawn.
+    func testASpaceStillDownIsNotTypedAndCarriesNothingInTheNextPress() throws {
+        let overlay = mount()
+        session.tool = .box
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        XCTAssertNil(overlay.heard(space(.keyDown)))
+        overlay.mouseUp(with: event(.leftMouseUp, CGPoint(x: 200, y: 160), on: overlay))
+
+        drag(overlay, from: CGPoint(x: 100, y: 250), to: CGPoint(x: 140, y: 270), letGo: false)
+        XCTAssertNil(overlay.heard(space(.keyDown, repeating: true)), "not typed")
+        move(overlay, to: CGPoint(x: 180, y: 300))
+        XCTAssertEqual(overlay.press?.first, CGPoint(x: 100, y: 250), "drawn on, not carried")
+        XCTAssertEqual(overlay.press?.last, CGPoint(x: 180, y: 300))
+        XCTAssertNil(overlay.heard(space(.keyUp)))
+    }
+
     // MARK: - One note in two windows
 
     /// A layer on the same note in a window of its own, over a preview of

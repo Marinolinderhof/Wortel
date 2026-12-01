@@ -40,7 +40,7 @@ final class MarkupOverlayView: NSView {
     /// since mouse-down.
     var press: [CGPoint]? {
         // Not `oldValue`: reading it copies the whole array on every point.
-        didSet { pressChanged() }
+        didSet { if press == nil { pressEnded() } }
     }
     /// Where the pointer was at the press's last event, outside the layer
     /// too, where the stroke's own last point is held at its edge.
@@ -52,6 +52,10 @@ final class MarkupOverlayView: NSView {
     var spaceResign: NSObjectProtocol?
     var spaceDown = false
     var carryingStroke = false
+    /// The stroke as it was when it began to be carried, where the pointer
+    /// was then, and the room it fills: what a carry is measured from, so
+    /// a stroke held at the layer's edge does not drift from the pointer.
+    var carryBase: (points: [CGPoint], pointer: CGPoint, ink: CGRect)?
     /// A stroke whose mark is being made: drawn until its mark takes over.
     var pending = 0
     /// The drawing selected with the Move tool, by its number. One at most.
