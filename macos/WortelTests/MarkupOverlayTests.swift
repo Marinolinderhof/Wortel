@@ -218,6 +218,20 @@ final class MarkupOverlayTests: XCTestCase {
                          isARepeat: repeating, keyCode: MarkupOverlayView.spaceKey)!
     }
 
+    /// Globe+Space switches the input source: it is the system's, not a carry.
+    func testGlobeSpaceIsTheSystemsAndNotTaken() throws {
+        let overlay = mount()
+        session.tool = .box
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        let globe = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .function,
+                                     timestamp: ProcessInfo.processInfo.systemUptime,
+                                     windowNumber: window.windowNumber, context: nil, characters: " ",
+                                     charactersIgnoringModifiers: " ", isARepeat: false,
+                                     keyCode: MarkupOverlayView.spaceKey)!
+        XCTAssertNotNil(overlay.heard(globe))
+        XCTAssertFalse(overlay.spaceDown)
+    }
+
     private func move(_ overlay: MarkupOverlayView, to point: CGPoint) {
         overlay.mouseDragged(with: event(.leftMouseDragged, point, on: overlay))
     }

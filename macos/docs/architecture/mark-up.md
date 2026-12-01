@@ -1122,7 +1122,12 @@ comes back.
   has left its click. A carry is measured from where it began, so a stroke
   held at the layer's edge is back under the pointer's offset as soon as
   the pointer is, with no drift for the overshoot. A window losing the
-  keyboard lets the monitor go, since the key would come up elsewhere. Asked for by the
+  keyboard lets the monitor go, since the key would come up elsewhere, and
+  it is not put back if the window is key again before the mouse-up: Space
+  then types into the note for the rest of that drag. Known limits: let go
+  of Space with the stroke held at an edge and the drag draws on from the
+  pointer, so a box or arrow takes up what the pointer overshot; Fn or
+  Globe with Space is the system's (input source), as ⌘, ⌃ and ⌥ are. Asked for by the
   owner 2026-12-01; checked in `MarkupOverlayTests` the same day with
   events handed to the layer, not yet by hand.
 - **A mark is called by what it was drawn with**: "area 2", "box 3",

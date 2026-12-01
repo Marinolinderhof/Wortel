@@ -60,8 +60,8 @@ extension MarkupOverlayView {
         case .keyDown where event.isARepeat:
             return spaceDown ? nil : event
         case .keyDown:
-            // ⌘Space and the like are the system's.
-            guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return event }
+            // ⌘Space, ⌃Space, ⌥Space and Globe+Space are the system's.
+            guard event.modifierFlags.isDisjoint(with: [.command, .control, .option, .function]) else { return event }
             guard press != nil else { return event }
             spaceDown = true
             carryingStroke = true

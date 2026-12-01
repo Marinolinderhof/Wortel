@@ -2820,7 +2820,7 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   nobody. This is the one kind of removal the rule "Trash rather than
   `rm`" leaves out (`AGENTS.md`).
 - **2026-12-01. Space held while drawing a mark carries it.** The owner,
-  from Figma: move the mark you are drawing without letting go. Held
+  after the same move in design tools: move the mark you are drawing without letting go. Held
   mid-drag, the box keeps its size, the arrow its length and angle and the
   pen's line its shape, and they follow the pointer; let go of Space and
   the drag draws on from there. Only a Space that went down in the press
@@ -2828,7 +2828,8 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   by a local key monitor that lives from the press until Space comes up,
   past the mouse-up: a key held a moment longer than the button repeats,
   and each repeat typed a space into the note. Not built: Space held
-  *before* a press panning, as Figma has it (mark-up has no canvas to pan).
+  *before* a press panning, as a design tool's canvas does (mark-up has
+  no canvas to pan).
   `macos/docs/architecture/mark-up.md`, "The tools".
 - **2026-11-25. Mark Up is ⇧⌘M.** Preview's own key for its Markup toolbar
   is ⇧⌘A, which is Select All in a terminal here. cmux uses ⌃⌥⌘D. M is
