@@ -563,6 +563,7 @@ targets:
       - path: Wortel/Markup/MarkupOverlayView+Marking.swift
       - path: Wortel/Markup/MarkupOverlayView+Mouse.swift
       - path: Wortel/Markup/MarkupOverlayView+Move.swift
+      - path: Wortel/Markup/MarkupOverlayView+Space.swift
       - path: Wortel/Markup/MarkupNoteBar.swift
       - path: Wortel/Markup/NoteTextView.swift
       - path: Wortel/Markup/MarkLayer.swift

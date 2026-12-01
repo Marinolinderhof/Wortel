@@ -111,13 +111,16 @@ extension MarkupOverlayView {
         if let number = pinned(at: point) { return reveal(number) }
         if session.tool == .move { return moveBegan(at: point) }
         press = [point]
+        pressPointer = point
     }
 
     override func mouseDragged(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         if moveDragged(to: point, flags: event.modifierFlags) { return }
         guard press != nil, let pen = session.tool.pen else { return }
-        press?.append(point.held(in: bounds))
+        // Space held: the stroke is carried, not drawn on (`+Space`).
+        if !carryStroke(to: point) { press?.append(point.held(in: bounds)) }
+        pressPointer = point
         guard let press, !MarkStroke.isClick(press) else { return }
         showStroke(MarkStroke.points(for: pen, drawn: press, straight: event.modifierFlags.contains(.shift)),
                    pen: pen, colour: .of(session.upcomingNumber))

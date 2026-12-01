@@ -209,6 +209,79 @@ final class MarkupOverlayTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(page.placement(of: 1)).box(of: mark.shape), landed)
     }
 
+    // MARK: - Space while drawing
+
+    private func space(_ type: NSEvent.EventType, repeating: Bool = false) -> NSEvent {
+        NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [],
+                         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                         context: nil, characters: " ", charactersIgnoringModifiers: " ",
+                         isARepeat: repeating, keyCode: MarkupOverlayView.spaceKey)!
+    }
+
+    private func move(_ overlay: MarkupOverlayView, to point: CGPoint) {
+        overlay.mouseDragged(with: event(.leftMouseDragged, point, on: overlay))
+    }
+
+    /// Space held mid-drag carries the box at its size; let go, the drag
+    /// sizes it again from where it was carried. Space is the layer's
+    /// while it is down, its repeats too, even past the mouse-up.
+    func testSpaceMidDragCarriesTheBoxAndThenItIsDrawnOn() throws {
+        let overlay = mount()
+        session.tool = .box
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+
+        XCTAssertNil(overlay.heard(space(.keyDown)), "taken, not typed into the note")
+        move(overlay, to: CGPoint(x: 230, y: 180))
+        move(overlay, to: CGPoint(x: 250, y: 200))
+        XCTAssertNil(overlay.heard(space(.keyDown, repeating: true)))
+        XCTAssertEqual(overlay.press?.first, CGPoint(x: 150, y: 140), "carried by (50, 40)")
+        XCTAssertEqual(overlay.press?.last, CGPoint(x: 250, y: 200))
+
+        XCTAssertNil(overlay.heard(space(.keyUp)))
+        move(overlay, to: CGPoint(x: 270, y: 230))
+        overlay.mouseUp(with: event(.leftMouseUp, CGPoint(x: 270, y: 230), on: overlay))
+        let box = try XCTUnwrap(page.ties.first)
+        XCTAssertEqual(box.minX, 150 - MarkStroke.room, accuracy: 4)
+        XCTAssertEqual(box.maxX, 270 + MarkStroke.room, accuracy: 4)
+        XCTAssertEqual(box.height, 90 + MarkStroke.room * 2, accuracy: 4)
+        XCTAssertNil(overlay.spaceMonitor, "Space came up and the press ended")
+    }
+
+    /// A Space still down after the mouse-up is the layer's until it comes
+    /// up; one held before the press began is the note's, and the press
+    /// draws.
+    func testSpaceOutlivesThePressAndOneHeldBeforeItIsTheNotes() throws {
+        let overlay = mount()
+        session.tool = .arrow
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        XCTAssertNil(overlay.heard(space(.keyDown)))
+        overlay.mouseUp(with: event(.leftMouseUp, CGPoint(x: 200, y: 160), on: overlay))
+        XCTAssertNil(overlay.heard(space(.keyDown, repeating: true)), "a repeat after the mouse-up")
+        XCTAssertNil(overlay.heard(space(.keyUp)))
+        XCTAssertNil(overlay.spaceMonitor)
+
+        drag(overlay, from: CGPoint(x: 100, y: 250), to: CGPoint(x: 120, y: 260), letGo: false)
+        XCTAssertNotNil(overlay.heard(space(.keyDown, repeating: true)), "held from before the press")
+        move(overlay, to: CGPoint(x: 160, y: 300))
+        XCTAssertEqual(overlay.press?.first, CGPoint(x: 100, y: 250), "drawn on, not carried")
+        XCTAssertEqual(overlay.press?.last, CGPoint(x: 160, y: 300))
+    }
+
+    /// The pen's line keeps its shape and stays inside the layer whole.
+    func testACarriedPenLineStaysInsideTheLayer() throws {
+        let overlay = mount()
+        session.tool = .pen
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        let drawn = try XCTUnwrap(overlay.press)
+        XCTAssertNil(overlay.heard(space(.keyDown)))
+        move(overlay, to: CGPoint(x: -400, y: 160))
+        let carried = try XCTUnwrap(overlay.press)
+        XCTAssertEqual(carried.count, drawn.count)
+        XCTAssertEqual(carried.map(\.x).min(), overlay.bounds.minX)
+        XCTAssertEqual(zip(carried, drawn).map { $0.x - $1.x }.max(), -100)
+        XCTAssertEqual(carried.map(\.y), drawn.map(\.y))
+    }
+
     // MARK: - One note in two windows
 
     /// A layer on the same note in a window of its own, over a preview of

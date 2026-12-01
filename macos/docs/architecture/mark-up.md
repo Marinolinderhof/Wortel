@@ -81,6 +81,7 @@ All of it is in `Wortel/Markup/`.
 | The pointer, the outline of what a click would pick, the press, Esc | `MarkupOverlayView+Mouse.swift` |
 | A click picked, a stroke drawn, tied and pictured | `MarkupOverlayView+Marking.swift` |
 | The Move tool: carrying, selecting, resizing | `MarkupOverlayView+Move.swift` |
+| Space held while drawing: the stroke carried | `MarkupOverlayView+Space.swift` |
 | One mark on screen, and the selection's outline and handles | `MarkLayer.swift`, `MarkSelectionLayer.swift` |
 | The note bar: its card, the tools, Copy | `MarkupNoteBar.swift` |
 | The note's text view and its layout | `NoteTextView.swift`: `NoteTextView`, `NoteLayoutManager`, `NoteLines` |
@@ -1103,6 +1104,19 @@ comes back.
   not need to be square, and a rectangle says it as well (the owner,
   2026-11-25). Resizing a box by a handle is different: there Shift keeps
   its proportions, as it does everywhere on a Mac.
+- **Space carries the stroke being drawn**, as in a design tool: held
+  mid-drag, the box keeps its size, the arrow its length and angle and the
+  pen's line its shape, and they go with the pointer, whole inside the
+  layer; let go, the drag draws on from there. Every point of the press is
+  moved by what the pointer moved, so the last one stays under it and
+  nothing jumps (`MarkupOverlayView+Space.swift`). The keyboard is the
+  note's, so Space is heard by a local key monitor that lives from the
+  press until Space comes up, past the mouse-up: a key held a moment
+  longer than the button repeats, and each repeat typed a space into the
+  note. Only a Space that went down in the press carries; one already
+  held when it began is the note's, and the press draws. Asked for by the
+  owner 2026-12-01; checked in `MarkupOverlayTests` the same day with
+  events handed to the layer, not yet by hand.
 - **A mark is called by what it was drawn with**: "area 2", "box 3",
   "arrow 4", "highlight 5", on its chip and in what is copied, and
   `details.json` has it as `shape`.
