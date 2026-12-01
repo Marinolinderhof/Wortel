@@ -282,6 +282,56 @@ final class MarkupOverlayTests: XCTestCase {
         XCTAssertEqual(carried.map(\.y), drawn.map(\.y))
     }
 
+    /// A press that has not left its click is no stroke: Space does not
+    /// move its point, so the click still picks where it was made.
+    func testSpaceDuringAClickCarriesNothing() throws {
+        let overlay = mount()
+        session.tool = .box
+        overlay.mouseDown(with: event(.leftMouseDown, CGPoint(x: 100, y: 100), on: overlay))
+        XCTAssertNil(overlay.heard(space(.keyDown)))
+        move(overlay, to: CGPoint(x: 101, y: 101))
+        XCTAssertEqual(overlay.press?.first, CGPoint(x: 100, y: 100))
+        overlay.mouseUp(with: event(.leftMouseUp, CGPoint(x: 101, y: 101), on: overlay))
+        XCTAssertEqual(page.picks, 1)
+        XCTAssertNil(overlay.heard(space(.keyUp)))
+    }
+
+    /// Through the app's own event loop, as a key reaches the layer: the
+    /// monitor is there for a press, hears Space there, and is gone after
+    /// it. That it takes the key from the note is `heard` returning nil,
+    /// above; the window here is never key, so no key reaches a view.
+    func testTheSpaceMonitorIsThereForAPressAndGoneAfterIt() throws {
+        let overlay = mount()
+        session.tool = .box
+        XCTAssertNil(overlay.spaceMonitor, "none before a press")
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        XCTAssertNotNil(overlay.spaceMonitor)
+
+        NSApp.sendEvent(space(.keyDown))
+        XCTAssertTrue(overlay.spaceDown, "heard through the app's own loop")
+        move(overlay, to: CGPoint(x: 230, y: 180))
+        XCTAssertEqual(overlay.press?.first, CGPoint(x: 130, y: 120))
+
+        overlay.mouseUp(with: event(.leftMouseUp, CGPoint(x: 230, y: 180), on: overlay))
+        XCTAssertNotNil(overlay.spaceMonitor, "Space is still down")
+        NSApp.sendEvent(space(.keyUp))
+        XCTAssertNil(overlay.spaceMonitor, "gone with the key")
+        XCTAssertFalse(overlay.spaceDown)
+    }
+
+    /// A press that ends with no mouse-up the layer hears (it went off, or
+    /// the window lost the keyboard) leaves no monitor behind.
+    func testNoSpaceMonitorOutlivesALayerThatWentOff() throws {
+        let overlay = mount()
+        session.tool = .box
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        _ = overlay.heard(space(.keyDown))
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertNil(overlay.spaceMonitor)
+        XCTAssertFalse(overlay.spaceDown)
+    }
+
     // MARK: - One note in two windows
 
     /// A layer on the same note in a window of its own, over a preview of

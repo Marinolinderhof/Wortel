@@ -39,7 +39,8 @@ final class MarkupOverlayView: NSView {
     /// The press in progress with a pen in hand: where the pointer has been
     /// since mouse-down.
     var press: [CGPoint]? {
-        didSet { if (oldValue == nil) != (press == nil) { pressChanged() } }
+        // Not `oldValue`: reading it copies the whole array on every point.
+        didSet { pressChanged() }
     }
     /// Where the pointer was at the press's last event, outside the layer
     /// too, where the stroke's own last point is held at its edge.
@@ -48,6 +49,7 @@ final class MarkupOverlayView: NSView {
     /// whether it is down, and whether it went down in this press, which
     /// is when the stroke is carried rather than drawn on.
     var spaceMonitor: Any?
+    var spaceResign: NSObjectProtocol?
     var spaceDown = false
     var carryingStroke = false
     /// A stroke whose mark is being made: drawn until its mark takes over.

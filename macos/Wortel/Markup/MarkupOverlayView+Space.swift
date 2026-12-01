@@ -17,10 +17,10 @@ import AppKit
 extension MarkupOverlayView {
     /// A press began or ended (`press`'s `didSet`).
     func pressChanged() {
-        carryingStroke = false
         if press != nil {
             startHearingSpace()
         } else {
+            carryingStroke = false
             pressPointer = nil
             if !spaceDown { stopHearingSpace() }
         }
@@ -31,11 +31,19 @@ extension MarkupOverlayView {
         spaceMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
             self?.heard(event) ?? event
         }
+        // The key comes up in whatever window has the keyboard then: a Space
+        // that went down here and a window lost since would never be let go.
+        spaceResign = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification,
+                                                             object: window, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.stopHearingSpace() }
+        }
     }
 
     func stopHearingSpace() {
         if let spaceMonitor { NSEvent.removeMonitor(spaceMonitor) }
+        if let spaceResign { NotificationCenter.default.removeObserver(spaceResign) }
         spaceMonitor = nil
+        spaceResign = nil
         spaceDown = false
         carryingStroke = false
     }
@@ -69,7 +77,10 @@ extension MarkupOverlayView {
     /// The pointer moved with Space held: the stroke goes with it, kept
     /// inside the layer whole. Says whether it was carried.
     func carryStroke(to point: CGPoint) -> Bool {
-        guard carryingStroke, let from = pressPointer, let points = press, !points.isEmpty else { return false }
+        // A press that has not left its click is no stroke yet: moved, its
+        // mouse-up would pick what is under the carried point.
+        guard carryingStroke, let from = pressPointer, let points = press, !MarkStroke.isClick(points)
+        else { return false }
         let xs = points.map(\.x), ys = points.map(\.y)
         let dx = min(max(point.x - from.x, bounds.minX - xs.min()!), bounds.maxX - xs.max()!)
         let dy = min(max(point.y - from.y, bounds.minY - ys.min()!), bounds.maxY - ys.max()!)

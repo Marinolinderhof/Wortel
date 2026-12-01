@@ -1114,7 +1114,10 @@ comes back.
   press until Space comes up, past the mouse-up: a key held a moment
   longer than the button repeats, and each repeat typed a space into the
   note. Only a Space that went down in the press carries; one already
-  held when it began is the note's, and the press draws. Asked for by the
+  held when it began is the note's, and the press draws. A press that has
+  not left its click is not carried (its mouse-up would pick what is under
+  the moved point), and a window losing the keyboard lets the monitor go,
+  since the key would come up elsewhere. Asked for by the
   owner 2026-12-01; checked in `MarkupOverlayTests` the same day with
   events handed to the layer, not yet by hand.
 - **A mark is called by what it was drawn with**: "area 2", "box 3",

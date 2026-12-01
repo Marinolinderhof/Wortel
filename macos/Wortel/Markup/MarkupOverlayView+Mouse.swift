@@ -110,6 +110,7 @@ extension MarkupOverlayView {
         // a wish to see that mark, with any tool in hand.
         if let number = pinned(at: point) { return reveal(number) }
         if session.tool == .move { return moveBegan(at: point) }
+        carryingStroke = false
         press = [point]
         pressPointer = point
     }
