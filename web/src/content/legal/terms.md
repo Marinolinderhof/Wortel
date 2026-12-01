@@ -29,7 +29,7 @@ you like, for free. No licence key, no seat count, no registration.
 ## The source code
 
 Wortel is open source. Its source is published at
-[github.com/gielcobben/wortel](https://github.com/gielcobben/wortel) under the
+[github.com/gielcobben/Wortel](https://github.com/gielcobben/Wortel) under the
 GNU General Public License, version 3 or (at your option) any later version.
 That licence, not these terms, says what you may do with the code: use it,
 study it, change it, and share or sell it, as long as what you pass on comes
@@ -37,7 +37,7 @@ with the same freedoms and its source. Nothing here takes any of that away.
 
 The name Wortel and its icon are not licensed by the GPL. A modified build that
 you publish has to use its own name and icon, and must not use Wortel's update
-feed. [TRADEMARKS.md](https://github.com/gielcobben/wortel/blob/main/TRADEMARKS.md)
+feed. [TRADEMARKS.md](https://github.com/gielcobben/Wortel/blob/main/TRADEMARKS.md)
 says what that means in practice.
 
 ## What it is built from
@@ -47,7 +47,7 @@ tree-sitter grammars for syntax highlighting, among others. These are the work
 of other people, distributed under their own open-source licences, and nothing
 here overrides those licences or claims their work. Each one, with its licence
 and notices, is listed in
-[THIRD-PARTY-NOTICES.md](https://github.com/gielcobben/wortel/blob/main/THIRD-PARTY-NOTICES.md),
+[THIRD-PARTY-NOTICES.md](https://github.com/gielcobben/Wortel/blob/main/THIRD-PARTY-NOTICES.md),
 and a copy is inside the app.
 
 ## Updates

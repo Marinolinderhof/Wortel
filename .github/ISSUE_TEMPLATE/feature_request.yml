@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Wortel is small on purpose. Before you write this, read [docs/product.md](https://github.com/gielcobben/wortel/blob/main/docs/product.md): it lists what Wortel will not do and the questions a new feature is held to. [docs/decisions.md](https://github.com/gielcobben/wortel/blob/main/docs/decisions.md) may say it was tried already, and why it went.
+        Wortel is small on purpose. Before you write this, read [docs/product.md](https://github.com/gielcobben/Wortel/blob/main/docs/product.md): it lists what Wortel will not do and the questions a new feature is held to. [docs/decisions.md](https://github.com/gielcobben/Wortel/blob/main/docs/decisions.md) may say it was tried already, and why it went.
   - type: textarea
     id: problem
     attributes:
