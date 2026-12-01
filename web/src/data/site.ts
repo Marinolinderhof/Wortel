@@ -47,7 +47,7 @@ export const SITE = {
   author: 'Giel Cobben',
   authorUrl: 'https://gielcobben.com',
   /** The source, under the GPL. */
-  repo: 'https://github.com/gielcobben/wortel',
+  repo: 'https://github.com/gielcobben/Wortel',
   /** release.sh --publish always mirrors the newest notarized DMG here. */
   download: DOWNLOAD,
   appcast: 'https://updates.wortel.sh/appcast.xml',
@@ -1155,7 +1155,7 @@ const FAQ_AUTHORED: (Beta & { q: string; a: string })[] = [
   },
   {
     q: 'Is Wortel open source?',
-    a: 'Yes. Wortel is open source under the GNU General Public License, version 3 or later, and the source is on GitHub at github.com/gielcobben/wortel. The name Wortel and its icon are not part of that licence.',
+    a: 'Yes. Wortel is open source under the GNU General Public License, version 3 or later, and the source is on GitHub at github.com/gielcobben/Wortel. The name Wortel and its icon are not part of that licence.',
   },
   {
     q: 'What does “Wortel” mean?',
@@ -1246,7 +1246,7 @@ export const SPECS: [string, string][] = [
   ['Repositories', 'A git worktree for each agent, on its own branch'],
   ['Scripting', 'A wortel command inside the app, on every session’s PATH, no installer'],
   ['Price', 'Free'],
-  ['Source', 'Open, under the GPL (version 3 or later): github.com/gielcobben/wortel'],
+  ['Source', 'Open, under the GPL (version 3 or later): github.com/gielcobben/Wortel'],
   ['Updates', 'Sparkle, signed and notarized'],
   ['Configuration', 'Six settings. The terminal’s own is read-only, inside the app'],
   ['Privacy', 'Nothing about your work leaves the Mac. Anonymous usage data, with one switch to turn it off'],

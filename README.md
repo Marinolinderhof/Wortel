@@ -138,7 +138,7 @@ capability check, so on anything older they are simply absent.
 ### Build
 
 ```sh
-git clone https://github.com/gielcobben/wortel.git
+git clone https://github.com/gielcobben/Wortel.git
 cd wortel/macos
 scripts/build-ghostty.sh     # Ghostty from source: about five minutes, once
 xcodegen generate
