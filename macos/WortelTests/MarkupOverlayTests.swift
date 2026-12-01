@@ -262,9 +262,9 @@ final class MarkupOverlayTests: XCTestCase {
     }
 
     /// A Space still down after the mouse-up is the layer's until it comes
-    /// up; one held before the press began is the note's, and the press
-    /// draws.
-    func testSpaceOutlivesThePressAndOneHeldBeforeItIsTheNotes() throws {
+    /// up. One held before the press began types no spaces while the press
+    /// is on, nor after it until it comes up, and the press draws.
+    func testSpaceOutlivesThePressAndOneHeldBeforeItIsNotTyped() throws {
         let overlay = mount()
         session.tool = .arrow
         drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
@@ -275,10 +275,69 @@ final class MarkupOverlayTests: XCTestCase {
         XCTAssertNil(overlay.spaceMonitor)
 
         drag(overlay, from: CGPoint(x: 100, y: 250), to: CGPoint(x: 120, y: 260), letGo: false)
-        XCTAssertNotNil(overlay.heard(space(.keyDown, repeating: true)), "held from before the press")
+        XCTAssertNil(overlay.heard(space(.keyDown, repeating: true)), "held from before the press, not typed")
         move(overlay, to: CGPoint(x: 160, y: 300))
         XCTAssertEqual(overlay.press?.first, CGPoint(x: 100, y: 250), "drawn on, not carried")
         XCTAssertEqual(overlay.press?.last, CGPoint(x: 160, y: 300))
+        overlay.mouseUp(with: event(.leftMouseUp, CGPoint(x: 160, y: 300), on: overlay))
+        XCTAssertNil(overlay.heard(space(.keyDown, repeating: true)), "nor after the mouse-up")
+        XCTAssertNil(overlay.heard(space(.keyUp)))
+        XCTAssertNil(overlay.spaceMonitor)
+        XCTAssertNotNil(overlay.heard(space(.keyDown)), "a Space with no press is the note's")
+    }
+
+    /// A Space taken for a carry still reaches the note through the text
+    /// input system, with that Space as the event being handled: the note
+    /// lets no space in from it, and still takes the chip and other typing.
+    func testATakenSpaceTypesNothingThroughTheTextInputSystem() throws {
+        let overlay = mount()
+        session.tool = .box
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        let text = overlay.noteBar.textView
+        overlay.noteBar.focus()
+
+        // What the text input system does with a key: the monitor has
+        // seen it first, and the key is the event being handled.
+        func typed(_ key: NSEvent, as string: String = " ") -> NSEvent? {
+            let passed = overlay.heard(key)
+            text.eventBeingHandled = { key }
+            text.insertText(string, replacementRange: text.selectedRange())
+            return passed
+        }
+
+        XCTAssertNil(typed(space(.keyDown)))
+        XCTAssertNil(typed(space(.keyDown, repeating: true)))
+        XCTAssertNil(typed(space(.keyDown, repeating: true)))
+        XCTAssertEqual(text.string, "", "the text input system's spaces are not let in")
+
+        // Text that is not the Space's own space is the input method's.
+        _ = typed(space(.keyDown, repeating: true), as: "´")
+        XCTAssertEqual(text.string, "´")
+
+        overlay.mouseUp(with: event(.leftMouseUp, CGPoint(x: 200, y: 160), on: overlay))
+        XCTAssertNil(overlay.heard(space(.keyUp)))
+        text.string = ""
+
+        // The next Space, with no press, is the note's and types.
+        XCTAssertNotNil(typed(space(.keyDown)))
+        XCTAssertEqual(text.string, " ", "a Space the layer did not take types")
+    }
+
+    /// ⌘, ⌃, ⌥ and Globe with Space are the system's, repeats too.
+    func testTheSystemsSpaceRepeatsAreNotTaken() throws {
+        let overlay = mount()
+        session.tool = .box
+        drag(overlay, from: CGPoint(x: 100, y: 100), to: CGPoint(x: 200, y: 160), letGo: false)
+        for flags in [NSEvent.ModifierFlags.function, .option, .command, .control] {
+            let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
+                                       timestamp: ProcessInfo.processInfo.systemUptime,
+                                       windowNumber: window.windowNumber, context: nil, characters: " ",
+                                       charactersIgnoringModifiers: " ", isARepeat: true,
+                                       keyCode: MarkupOverlayView.spaceKey)!
+            XCTAssertNotNil(overlay.heard(key))
+            XCTAssertFalse(overlay.spaceDown)
+            XCTAssertFalse(overlay.took(key))
+        }
     }
 
     /// The pen's line keeps its shape and stays inside the layer whole.

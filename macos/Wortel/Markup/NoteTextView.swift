@@ -18,6 +18,11 @@ final class NoteTextView: NSTextView {
     /// The pointer came to rest on a mark's chip, or left it: the layer
     /// shows which mark that is.
     var onHoverMark: (Int?) -> Void = { _ in }
+    /// A key the layer took: what it would type is not let into the note.
+    var refusesKey: (NSEvent) -> Bool = { _ in false }
+    /// The event being handled, which says what key a typed character is
+    /// from. A seam for tests, which cannot put an event in `NSApp`'s hands.
+    var eventBeingHandled: () -> NSEvent? = { NSApp.currentEvent }
     /// A mark's chip was clicked: it is selected, and the layer brings its
     /// mark into view.
     var onPickMark: (Int) -> Void = { _ in }
@@ -222,6 +227,12 @@ final class NoteTextView: NSTextView {
     // What is typed takes the note's own font and colour: after a chip the
     // text view would otherwise go on in the attachment's attributes.
     override func insertText(_ string: Any, replacementRange: NSRange) {
+        // A Space the layer took for a carry still reaches the note through
+        // the text input system (`MarkupOverlayView+Space`): the space it
+        // types is not let in. Only that: what a Space ends in an input
+        // method or a dead key is the method's, and a chip (an attachment)
+        // goes in whatever key is down.
+        if let plain = string as? String, plain == " ", let event = eventBeingHandled(), refusesKey(event) { return }
         if let plain = string as? String {
             super.insertText(NSAttributedString(string: plain, attributes: MarkupNoteBar.attributes),
                              replacementRange: replacementRange)

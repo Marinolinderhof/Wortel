@@ -2830,6 +2830,14 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   and each repeat typed a space into the note. Not built: Space held
   *before* a press panning, as a design tool's canvas does (mark-up has
   no canvas to pan).
+  The monitor alone was not enough: the text input system hands the same
+  key to the note and types its space whatever the monitor returned (every
+  press and repeat, measured with a log of each change to the note), so
+  the note now refuses the one space typed while a Space the layer took is
+  down. A Space already held when the press began used to be the note's,
+  which typed a row of spaces during the drag; its repeats are taken too,
+  and it carries nothing. ⌘, ⌃, ⌥ and Globe with Space stay the system's,
+  repeats included.
   `macos/docs/architecture/mark-up.md`, "The tools".
 - **2026-11-25. Mark Up is ⇧⌘M.** Preview's own key for its Markup toolbar
   is ⇧⌘A, which is Select All in a terminal here. cmux uses ⌃⌥⌘D. M is
