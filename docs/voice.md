@@ -10,6 +10,9 @@ and why it does it that way. Never selling.
 
 - **Say the thing, then the reason.** "Closing archives. A monorepo's
   `git status` takes seconds and ⌘W can't."
+- **Clear and simple first.** The plainest words that are still true. If a
+  reader has to work out what a phrase means ("a tab beside the terminal"),
+  say it the way they would.
 - **Short sentences, ordinary words.** If a sentence needs reading twice, it is
   two sentences.
 - **Concrete over general.** A number, a key, a filename. "870 ms against
@@ -94,6 +97,19 @@ One word for one thing, on every page: the list is in `glossary.md`, under
   codes, no "Oops", no "Something went wrong".
 - **A notification is the news itself:** the start of the agent's answer, not
   "Task complete".
+- **A switch says what on does, the positive way round.** On is the thing
+  happening: "Open local servers in Wortel", not "Open servers in your
+  browser" with "Instead of a tab beside the terminal" under it. If the stored
+  value reads the other way, the row inverts it, not the copy.
+- **Inside the app, "Wortel" is said rarely.** You are already in it, and
+  the name on every row reads oddly. "In the app" or nothing at all is
+  usually right. Name it only where the contrast needs it: "Open local
+  servers in Wortel" sits against "your browser", and "in the app" there
+  would read as vaguer.
+- **A row promises exactly what it covers.** "Local servers", not "links",
+  when a GitHub link opens in the browser either way. The note under it
+  answers the next question in a few words: "Other links open in your
+  browser."
 - Title case for menu items and buttons, as macOS does. Sentence case for
   everything longer.
 - Internals never surface. There is no "keeper" in the UI. It is "the process
@@ -160,3 +176,4 @@ Attention: no dot for a turn that never happened
 | Oops! Something went wrong | The worktree has uncommitted changes, so it was kept |
 | Fully customisable | Almost nothing to configure, on purpose |
 | Fixed a bug with notifications | A notification no longer arrives for an answer you already read |
+| Open servers in your browser: Instead of a tab beside the terminal | Open local servers in Wortel: Other links open in your browser |

@@ -29,10 +29,10 @@ A row that survives gets a dated line in `docs/decisions.md`.
 
 | Row | Stored in | Read by |
 | --- | --- | --- |
-| Appearance | `AppSettings.appearance`, `app.appearance`: `system`, `light` or `dark`, System unless set | `AppAppearance.apply`, which sets `NSApp.appearance` at launch and at each choice (`AppDelegate`) |
 | New sessions start with | `AppSettings.newSessionCommand`, `sessions.newSessionCommand`, empty unless set | `SessionManager.makeSession`, through `SessionStart` |
+| Appearance | `AppSettings.appearance`, `app.appearance`: `system`, `light` or `dark`, System unless set | `AppAppearance.apply`, which sets `NSApp.appearance` at launch and at each choice (`AppDelegate`) |
 | Commit box in Source Control | `AppSettings.showsCommitBox`, `git.showsCommitBox`, on unless turned off | `SourceControlPanel` |
-| Open servers in default browser | `AppSettings.opensServersInDefaultBrowser`, `browser.opensServersInDefaultBrowser` | `RunningJobsPopover`, whose row menu has the same switch, and a ⌘-clicked `localhost` link (`AppDelegate`, `onOpenLocalServer`) |
+| Open local servers in Wortel (on unless turned off; the switch shows the stored value inverted) | `AppSettings.opensServersInDefaultBrowser`, `browser.opensServersInDefaultBrowser` | `RunningJobsPopover`, whose row menu has the same switch, and a ⌘-clicked `localhost` link (`AppDelegate`, `onOpenLocalServer`) |
 | Update automatically | Sparkle's own preferences, through `Updater.updatesAutomatically` and `setUpdatesAutomatically` | Sparkle |
 | Beta updates | `WortelBetaUpdates` in the app's defaults, through `Updater.getsBetaUpdates` and `setGetsBetaUpdates` | `Updater.allowedChannels(for:)`, which Sparkle asks on each check |
 | Share anonymous usage data | `TelemetrySettings.isEnabledByUser`, through `Telemetry.setReporting` | `TelemetrySettings.isEnabled` |

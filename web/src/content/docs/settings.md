@@ -11,7 +11,7 @@ Settings `⌘,` holds what differs from one person to the next, and it is short 
 | --- | --- |
 | New sessions start with | A command every new session runs, like `claude`. Empty is a terminal. [Start an agent](/docs/agents) |
 | Commit box | Shows or hides the message field in Changes |
-| Open servers in your browser | A local server’s address opens in your browser, not in a tab beside the terminal |
+| Open local servers in Wortel | A local server’s address opens in a tab in Wortel. Off, it opens in your browser. Other links always do |
 | Update automatically | New versions install when you quit |
 | Beta updates | New versions a few days before everyone else (beta) |
 | Share anonymous usage data | Which features are used, never your work |
