@@ -1113,9 +1113,12 @@ comes back.
   note's, so Space is heard by a local key monitor that lives from the
   press until Space comes up, past the mouse-up: a key held a moment
   longer than the button repeats, and each repeat typed a space into the
-  note. Only a Space that went down in the press carries; one already
-  held when it began is the note's, and the press draws; one still down
-  from the press before is not typed either, and carries nothing. A press
+  note. Only a Space that went down in the press carries. One already
+  held when it began typed its first space before the press, but its
+  repeats are taken from the first one in the press until it comes up,
+  and it carries nothing: the press draws (until 2026-12-01 they typed a
+  row of spaces into the note). One still down from the press before is
+  not typed either, and carries nothing. A press
   that has not left its click is not carried (its mouse-up would pick what
   is under the moved point), though the Space is still taken, since press,
   Space, then move is the natural order and the carry starts once the drag
@@ -1129,7 +1132,17 @@ comes back.
   pointer, so a box or arrow takes up what the pointer overshot; Fn or
   Globe with Space is the system's (input source), as ⌘, ⌃ and ⌥ are. Asked for by the
   owner 2026-12-01; checked in `MarkupOverlayTests` the same day with
-  events handed to the layer, not yet by hand.
+  events handed to the layer, and by hand the same day.
+- **A taken Space still reaches the note through the text input
+  system.** The monitor returning nil keeps the key from the note's
+  `keyDown`, but `NSTextInputContext` has it too and calls `insertText`
+  with a space for every press and repeat, the taken Space as
+  `NSApp.currentEvent` (measured 2026-12-01: 20 Space events, 20 spaces
+  in the note). So the layer keeps when the last few Spaces it took went
+  down, and `NoteTextView.insertText` lets no plain text in while the
+  current event is one of them; a chip is an attachment and always goes
+  in. They are matched to within a millisecond, not exactly: the input
+  system's copy of the event has a timestamp that lost its last digits.
 - **A mark is called by what it was drawn with**: "area 2", "box 3",
   "arrow 4", "highlight 5", on its chip and in what is copied, and
   `details.json` has it as `shape`.

@@ -13,9 +13,10 @@ import AppKit
 /// longer than the button repeats, and each repeat would type a space.
 ///
 /// Only a Space that went down during the press carries. One still down
-/// from the press before is the layer's until it comes up (its repeats are
-/// not typed) but carries nothing, and one held before any press is a key
-/// for the note, as it was: the press draws.
+/// from the press before, or held before this press began, is the layer's
+/// from its first repeat in the press until it comes up (its repeats are
+/// not typed) but carries nothing: the press draws. Its first space, typed
+/// before the press, stays in the note.
 extension MarkupOverlayView {
     /// The press ended: nothing is carried, and the keys are not heard
     /// past the Space that is still down, if one is.
@@ -55,9 +56,34 @@ extension MarkupOverlayView {
     /// is still down: nil when it was Space and is taken here. Anything
     /// else goes on its way.
     func heard(_ event: NSEvent) -> NSEvent? {
+        let passed = hear(event)
+        if passed == nil, event.type == .keyDown {
+            takenSpaces.append(event.timestamp)
+            if takenSpaces.count > 16 { takenSpaces.removeFirst() }
+        }
+        return passed
+    }
+
+    /// Whether a key event is a Space taken here. Returning nil from the
+    /// monitor keeps the key from the note's `keyDown`, but the text input
+    /// system has the key too and inserts its space all the same (measured
+    /// 2026-12-01: one space in the note per press and repeat, each with
+    /// the taken Space as the current event), so the note asks.
+    /// Matched by when it went down, to within a millisecond: the event
+    /// the text input system has is a copy whose timestamp has lost its
+    /// last digits, and repeats are some 30 ms apart.
+    func took(_ event: NSEvent) -> Bool {
+        event.type == .keyDown && event.keyCode == Self.spaceKey
+            && takenSpaces.contains { abs($0 - event.timestamp) < 0.001 }
+    }
+
+    private func hear(_ event: NSEvent) -> NSEvent? {
         guard event.keyCode == Self.spaceKey, event.window === window else { return event }
         switch event.type {
         case .keyDown where event.isARepeat:
+            // A Space held from before the press: taken from here, so the
+            // press types no row of spaces, but it carries nothing.
+            if !spaceDown, press != nil { spaceDown = true }
             return spaceDown ? nil : event
         case .keyDown:
             // ⌘Space, ⌃Space, ⌥Space and Globe+Space are the system's.

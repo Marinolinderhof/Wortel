@@ -52,6 +52,9 @@ final class MarkupOverlayView: NSView {
     var spaceResign: NSObjectProtocol?
     var spaceDown = false
     var carryingStroke = false
+    /// When the Space keys taken lately went down, the last few: the text
+    /// input system still hands them to the note, which asks here.
+    var takenSpaces: [TimeInterval] = []
     /// The stroke as it was when it began to be carried, where the pointer
     /// was then, and the room it fills: what a carry is measured from, so
     /// a stroke held at the layer's edge does not drift from the pointer.
@@ -121,6 +124,7 @@ final class MarkupOverlayView: NSView {
         noteBar.onHeightChange = { [weak self] in self?.needsLayout = true }
         noteBar.onHoverMark = { [weak self] in self?.pointOut($0) }
         noteBar.onPickMark = { [weak self] in self?.reveal($0) }
+        noteBar.textView.refusesKey = { [weak self] in self?.took($0) ?? false }
         addSubview(noteBar)
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
