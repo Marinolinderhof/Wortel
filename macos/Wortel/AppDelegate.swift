@@ -62,6 +62,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         // Menu must exist before launch so key equivalents resolve immediately.
         NSApp.mainMenu = MainMenu.build()
         MainMenu.browserInFront = { [weak self] in self?.frontBrowser() != nil }
+        // Light or dark, if Settings says one: before libghostty starts and
+        // the keeper is told (`GhosttyRuntime`), so nothing comes up in the
+        // Mac's and then changes.
+        let settings = AppSettings.shared
+        settings.appearance.apply()
+        settings.onAppearanceChange = { settings.appearance.apply() }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {

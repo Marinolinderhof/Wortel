@@ -17,7 +17,8 @@ import AppKit
 ///        .postNotificationNameObjectUserInfoDeliverImmediately(
 ///          "sh.wortel.test.appearance.<pid>", "dark", $(), true)'
 ///
-/// The object is `dark`, `light`, or `system` to hand it back to the Mac.
+/// The object is `dark`, `light`, or `system` to hand it back to the Mac (or
+/// to the choice saved in Settings).
 /// `macos/scripts/try-appearance.sh` wraps it.
 enum AppearanceTestHook {
     private static var observer: NSObjectProtocol?
@@ -30,7 +31,9 @@ enum AppearanceTestHook {
             switch note.object as? String {
             case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
             case "light": NSApp.appearance = NSAppearance(named: .aqua)
-            default: NSApp.appearance = nil
+            // "system" hands the copy back to where it started: the Mac's,
+            // or what Settings ▸ Appearance says.
+            default: AppSettings.shared.appearance.apply()
             }
         }
     }

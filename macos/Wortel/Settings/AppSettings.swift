@@ -23,6 +23,22 @@ import Observation
 final class AppSettings {
     static let shared = AppSettings()
 
+    /// Light or dark for the whole app, or the Mac's (`AppAppearance`).
+    /// Applied as `NSApp.appearance` by `AppAppearance.apply`, which is the
+    /// one thing it changes: everything that is light or dark already follows
+    /// the app's appearance (`docs/appearance.md`). System unless chosen.
+    var appearance: AppAppearance {
+        didSet {
+            guard appearance != oldValue else { return }
+            defaults.set(appearance.rawValue, forKey: Self.appearanceKey)
+            onAppearanceChange?()
+        }
+    }
+
+    /// Set by the app delegate, which owns `NSApp`; this file is Foundation
+    /// only.
+    @ObservationIgnored var onAppearanceChange: (() -> Void)?
+
     /// The commit message box under the changes in Source Control: the
     /// message, the button that drafts one, and Commit. Off for someone whose
     /// agent does the committing, who then reads the pane as a list of what
@@ -78,6 +94,7 @@ final class AppSettings {
     /// the choice made there carries over.
     static let serversKey = "browser.opensServersInDefaultBrowser"
     static let newSessionCommandKey = "sessions.newSessionCommand"
+    static let appearanceKey = "app.appearance"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -85,9 +102,30 @@ final class AppSettings {
         // written as off.
         showsCommitBox = defaults.object(forKey: Self.commitBoxKey) as? Bool ?? true
         opensServersInDefaultBrowser = defaults.bool(forKey: Self.serversKey)
+        // Absent, or a value some later build wrote and this one doesn't
+        // know, is the Mac's.
+        appearance = defaults.string(forKey: Self.appearanceKey).flatMap(AppAppearance.init(rawValue:)) ?? .system
         let command = (defaults.string(forKey: Self.newSessionCommandKey) ?? "")
             .trimmingCharacters(in: .whitespaces)
         savedCommand = command
         newSessionCommand = command
+    }
+}
+
+/// Settings ▸ Appearance: the Mac's light or dark, or one of them always.
+enum AppAppearance: String, CaseIterable {
+    case system
+    case light
+    case dark
+
+    /// What the picture under it says. "System" rather than the Mac's own
+    /// "Auto": that one names its own schedule, and this follows the Mac
+    /// whatever it is set to.
+    var title: String {
+        switch self {
+        case .system: return "System"
+        case .light: return "Light"
+        case .dark: return "Dark"
+        }
     }
 }

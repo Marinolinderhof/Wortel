@@ -115,6 +115,17 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   time. Not built: the same for updating an agent that is too old. Which
   installer it came from can be guessed wrong, and how often it happens is
   not known yet (`agent_outdated`, below, counts it).
+- **2026-12-01. Settings has Appearance: System, Light or Dark.** Asked for
+  by the owner. Who differs: someone who keeps the Mac light and wants the
+  terminal dark (or the other way round), which the app cannot know. A
+  Settings row and not a View menu checkmark, because it is set once. Drawn
+  as the Mac's System Settings ▸ Appearance draws its own, three pictures of
+  the window with the accent's ring around the one chosen, not a pop-up
+  menu: the choice is something to see. It sets `NSApp.appearance` and
+  nothing else, since every part of the app that is light or dark already
+  follows the app's appearance (`macos/docs/appearance.md`), and it is
+  applied before libghostty starts at launch. System, which is the Mac's,
+  is the default (`macos/docs/architecture/settings.md`).
 
 ## Window, terminal and keys
 

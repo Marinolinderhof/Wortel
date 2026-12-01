@@ -48,6 +48,18 @@ testing or in any other terminal's tracker, and each of these costs one
 comparison. A change found by one of them rather than by the notice is logged
 as an error under the `appearance` category, so if it ever happens it is seen.
 
+The app's appearance is the Mac's unless Settings ▸ Appearance says Light
+or Dark, which sets `NSApp.appearance` (`architecture/settings.md`). A
+choice there reaches everything here by the same road a change of the Mac's
+does: AppKit changes `effectiveAppearance` and the KVO above fires.
+
+A pick in Settings is such a change at once, so it is treated as one: an
+idle agent painted for the other appearance is restarted under the rules in
+"Agents that are restarted", whether the Mac changed or someone clicked a
+picture. Clicking through all three restarts nothing twice, because "painted
+for" is the appearance when the agent started against the one now, and an
+agent in front waits to have rested 5 s.
+
 Not used, on purpose:
 
 - **A view's own `effectiveAppearance`.** It is not told at all while the view
