@@ -48,6 +48,11 @@ testing or in any other terminal's tracker, and each of these costs one
 comparison. A change found by one of them rather than by the notice is logged
 as an error under the `appearance` category, so if it ever happens it is seen.
 
+The app's appearance is the Mac's unless Settings ▸ Appearance says Light
+or Dark, which sets `NSApp.appearance` (`architecture/settings.md`). A
+choice there reaches everything here by the same road a change of the Mac's
+does: AppKit changes `effectiveAppearance` and the KVO above fires.
+
 Not used, on purpose:
 
 - **A view's own `effectiveAppearance`.** It is not told at all while the view

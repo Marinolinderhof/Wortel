@@ -43,6 +43,26 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertTrue(AppSettings(defaults: defaults).showsCommitBox)
     }
 
+    func testAppearanceFollowsTheMacUntilChosen() {
+        XCTAssertEqual(AppSettings(defaults: defaults).appearance, .system)
+    }
+
+    func testAnAppearanceChosenIsRememberedAndApplied() {
+        let settings = AppSettings(defaults: defaults)
+        var applied = 0
+        settings.onAppearanceChange = { applied += 1 }
+        settings.appearance = .dark
+        settings.appearance = .dark
+        XCTAssertEqual(applied, 1, "picking the one already chosen changes nothing")
+        XCTAssertEqual(AppSettings(defaults: defaults).appearance, .dark)
+    }
+
+    /// A value a later build wrote, read by this one.
+    func testAnAppearanceThisBuildDoesNotKnowIsTheMacs() {
+        defaults.set("sepia", forKey: AppSettings.appearanceKey)
+        XCTAssertEqual(AppSettings(defaults: defaults).appearance, .system)
+    }
+
     /// The View menu's checkmark wrote this key before there was a window.
     func testTheServersChoiceMadeInTheOldMenuCarriesOver() {
         defaults.set(true, forKey: "browser.opensServersInDefaultBrowser")

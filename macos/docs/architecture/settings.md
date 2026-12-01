@@ -29,6 +29,7 @@ A row that survives gets a dated line in `docs/decisions.md`.
 
 | Row | Stored in | Read by |
 | --- | --- | --- |
+| Appearance | `AppSettings.appearance`, `app.appearance`: `system`, `light` or `dark`, System unless set | `AppAppearance.apply`, which sets `NSApp.appearance` at launch and at each choice (`AppDelegate`) |
 | New sessions start with | `AppSettings.newSessionCommand`, `sessions.newSessionCommand`, empty unless set | `SessionManager.makeSession`, through `SessionStart` |
 | Commit box in Source Control | `AppSettings.showsCommitBox`, `git.showsCommitBox`, on unless turned off | `SourceControlPanel` |
 | Open servers in default browser | `AppSettings.opensServersInDefaultBrowser`, `browser.opensServersInDefaultBrowser` | `RunningJobsPopover`, whose row menu has the same switch, and a ⌘-clicked `localhost` link (`AppDelegate`, `onOpenLocalServer`) |
@@ -47,6 +48,32 @@ beta's next launch doesn't join again; off on a regular build removes the
 key, so a beta DMG installed later still joins. The usage-data
 switch is also in the sidebar's ⓘ, which is where the first-run notice and
 the privacy page point.
+
+## Appearance
+
+System, Light or Dark, as three pictures of a Wortel window with the name
+under each (`AppearancePicker.swift`), the way the Mac's System Settings ▸
+Appearance offers its own. System is the Mac's light or dark, and is what
+every Mac had before the row.
+
+- **It sets `NSApp.appearance` and nothing else** (`nil` for System).
+  Everything light or dark already follows the app's appearance, by one road
+  (`../appearance.md`): the terminals and the theme reports, the keeper, the
+  agents restarted to repaint, every layer. A choice here is to them what a
+  change of the Mac's is.
+- **Applied in `applicationWillFinishLaunching`**, before libghostty starts
+  and the keeper is told, so a Mac in light with Dark chosen never shows a
+  light terminal first. Checked 2026-12-01 with a copy launched with each
+  value saved and a probe in its first session: on a light Mac, Dark
+  started dark and Light light.
+- **The pictures are drawn, in fixed colours**: a window on a foggy lake,
+  the sidebar on its glass with a selected session, the page with a few lines
+  and the theme's cursor. System is the light one with the dark one over its
+  right half, as the Mac draws Auto. Fixed, so Light is light in a dark app.
+  The one chosen has the accent's ring around it and its name in semibold;
+  room for the ring is kept on all three, so picking moves nothing.
+- **Named System, not Auto.** The Mac's Auto is its own schedule; this
+  follows the Mac whatever it is set to.
 
 ## New sessions start with
 
@@ -147,8 +174,8 @@ plain terminal.
   (`SettingsWindowController`): the titlebar row on the window's glass, an
   opaque page under its hairline (`BackdropController`,
   `ChromePaneController`, as the main and preview windows). The row holds
-  the two tabs in its middle, **General** (what a new session
-  starts, the commit box, where servers open) and **Updates** (automatic
+  the two tabs in its middle, **General** (light or dark, what a new
+  session starts, the commit box, where servers open) and **Updates** (automatic
   updates, usage data), drawn as every tab in the app is (`SettingsTabStrip`,
   to `SideTabStrip`'s numbers: 28pt, 8pt corners, a glyph and the name, the
   one in front on the band's selection fill). A pill switch like the

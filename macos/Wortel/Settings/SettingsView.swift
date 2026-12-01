@@ -184,12 +184,16 @@ private struct SettingsTabButton: View {
     }
 }
 
-/// General: what a new session starts, and what the window shows.
+/// General: light or dark, what a new session starts, and what the window
+/// shows.
 private struct GeneralRows: View {
     let state: SettingsTabState
     @Bindable var settings: AppSettings
 
     var body: some View {
+        SettingsBox {
+            AppearanceRow(settings: settings)
+        }
         SettingsBox {
             CommandRow(state: state, command: settings.newSessionCommand)
         }
