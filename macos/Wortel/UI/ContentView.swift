@@ -1342,7 +1342,8 @@ extension SessionRow.Waiting {
 /// colour on the selected row too. A non-selected session you haven't caught up
 /// with also carries a quiet hollow ring, which sits *next to* the busy dot rather
 /// than being replaced by it — otherwise a session that failed and immediately
-/// started working again would look like any other busy session.
+/// started working again would look like any other busy session. The one ring
+/// not drawn beside the dots is a finished agent turn's (below).
 ///
 /// It reads the manager directly rather than taking its state as arguments, so
 /// selection and attention changes redraw it through Observation without the
@@ -1397,7 +1398,15 @@ struct SessionStatusIndicator: View {
             // selected row (you're on it, the dwell clock is running).
             // Marked unread by hand shows even on the selected row: you asked
             // for it, and a flag you can't see looks like it didn't take.
-            if let kind = session.unread, !isSelected || session.markedUnread, session.attention == nil {
+            // Except a finished agent turn's, while the agent works: it has gone
+            // past that turn (a background task waking it is the usual way), and
+            // ring and dots side by side read as two states at once. Only the
+            // drawing: the session is still unread (Sort Unread First, Mark as
+            // Read), and the ring is back when the work stops. A plain command's
+            // `.finished` keeps its ring, since the next command or a watcher in
+            // that shell can be busy for hours and is no sign it was read.
+            if let kind = session.unread, !isSelected || session.markedUnread, session.attention == nil,
+               !(session.isBusy && kind == .turnDone && !session.markedUnread) {
                 // Quiet "you haven't caught up here" trail: a hollow ring in the
                 // kind's colour, no pulse.
                 Circle()

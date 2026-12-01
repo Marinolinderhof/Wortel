@@ -3923,3 +3923,14 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   from above, a ring, an edge under it that a press closes), the inline
   `kbd` the same way, and a chord goes down a cap at a time, modifiers
   first, and comes up together (`pressKeys`).
+
+- **2026-12-01. A finished turn's ring is not drawn beside the working dots.**
+  The unread ring sat beside the busy indicator on purpose, so a session
+  that failed and went straight back to work still said so. With agents
+  started again by their own background tasks (a `/code-review` finishing
+  wakes Claude a minute after its turn ended), rows showed a mint ring
+  and the three dots together, which read as two states at once. Now a
+  `.turnDone` ring is left out while the session is busy; a failure, a
+  plain command's `.finished` and a session marked unread by hand keep
+  theirs. Only the drawing changed: the session is still unread for Sort
+  Unread First and Mark as Read, and the ring is back when the work stops.
