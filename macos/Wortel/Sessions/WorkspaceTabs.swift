@@ -542,10 +542,23 @@ struct WorkspaceTabs: Equatable, Sendable {
 
     /// Show one leaf alone, or all of them again. Only a leaf that is
     /// there and not hidden, and only while more than one is on screen.
+    /// The tree is left as it was: the other leaves and their shares come
+    /// back on the next toggle.
     mutating func toggleZoom(_ region: TabRegion) {
         guard exists(region), layout.contains(region.leaf), !hiddenLeaves.contains(region.leaf),
               shownLeafCount > 1 else { return }
         zoomed = zoomed == region ? nil : region
+    }
+
+    /// A double-click on a tab. The preview tab is kept, and nothing zooms:
+    /// that double-click means the file stays. Any other tab toggles the
+    /// zoom of its split.
+    mutating func doubleClick(_ tab: SideTab, in region: TabRegion) {
+        if peek == tab {
+            keep(tab)
+            return
+        }
+        toggleZoom(region)
     }
 
     // MARK: - The column and the strip

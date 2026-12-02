@@ -737,24 +737,33 @@ The views:
   decrement move it 20pt through the drag's own path (press, drag,
   release), so a move made that way is saved and remembered like any other
   (`../accessibility.md`).
-- **One cut, except the side column and the strip opening.** A split
-  somebody makes or closes, a zoom, a divider's double-click, a session
+- **One cut, except a zoom and the side column and the strip opening.** A
+  split somebody makes or closes, a divider's double-click, a session
   switch, and the column or the strip going each land in one cut, so a
-  terminal gets one new size.
+  terminal gets one new size. A zoom does not: it slides, and the terminal
+  is resized once when the slide lands.
 - **The slide** (`SplitTreeView.apply(layout:zoomed:hidden:slides:)`).
   ⌥⌘B and ⌘J slid while the column and the strip were AppKit panes, and
-  opening still does: the tree moves the leaves itself.
-  `MainAreaController.slides` asks for it only when the set of those two on
-  screen changed, in the same session, with no zoom before or after, and
-  the model says the change was by hand
+  opening still does: the tree moves the leaves itself. A zoom does too
+  (⇧⌘↩, a double-click on a tab that is not the preview tab, the unzoom
+  button): the zoomed leaf grows to fill the area and the others yield,
+  and the way back returns every leaf to the share it had.
+  `MainAreaController.slides` (`SplitSlide.slides`) asks for it when a zoom
+  turns on or off and the tree is otherwise the same, in the same session.
+  It also asks when the set of the side column and the strip on screen
+  changed, in the same session, with no zoom before or after, and the
+  model says the change was by hand
   (`GitPanelModel.animatesVisibilityChange` for the column,
   `animatesBottomChange` for the strip). Since nothing is hidden, the only
   change by hand that sets them is a tab opened there: ⌥⌘B opening Changes
   and Files, ⌘J making the strip, a tab moved in. A column or strip goes
   only because its last tab closed, and that cuts: ⌥⌘B putting Changes and
   Files away closes their tabs first, and a slide would be of an empty
-  page. The view can still slide a leaf out (`leaving`, `Motion.closing`),
-  and nothing asks it to. Anything a session switch changes cuts too. The view
+  page. The view can still slide a leaf out (`leaving`, `Motion.closing`).
+  A zoom is what asks it to: the other leaves leave as the zoomed one
+  fills the area, and they come back when the zoom ends. Anything a
+  session switch changes cuts too. An equalize cuts, and so does a split
+  that is made or closed, even when that change also ends a zoom. The view
   slides only when a leaf really comes onto the screen or leaves it. It
   then steps every leaf's real frame from where it is to where it goes, on
   a timer at 120 a second in the common run loop modes, for `Motion.opening`

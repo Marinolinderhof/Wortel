@@ -72,9 +72,9 @@ final class SplitTreeView: NSView {
 
     /// `slides`: a leaf that comes onto the screen or leaves it with this
     /// change does so over a moment instead of in one cut. Asked for when
-    /// the side split or the strip is opened or put away by hand, which have
-    /// always slid; a split somebody makes or closes, a zoom and a session
-    /// switch cut.
+    /// the side split or the strip is opened by hand, and when a zoom turns
+    /// on or off with the same splits. A split somebody makes or closes, an
+    /// equalize and a session switch cut.
     func apply(layout: SplitLayout, zoomed: SplitLayout.Leaf?, hidden: Set<SplitLayout.Leaf> = [],
                slides: Bool = false) {
         guard layout != splitLayout || zoomed != self.zoomed || hidden != hiddenLeaves else { return }

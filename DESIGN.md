@@ -482,8 +482,11 @@ dimmed, as it never was: the cursor says where you are.
 - Putting them away cuts. ⌥⌘B closes the tabs of Changes and Files, and a
   split that has lost its last tab is gone at once: a slide would be of an
   empty page.
-- A split you make or close appears and goes in one cut. So do a zoom and
-  making the splits equal.
+- A split you make or close appears and goes in one cut. So does making
+  the splits equal. A zoom slides, in the times above: the zoomed split
+  grows to fill the split area and the others yield, and the way back
+  returns them to the same shares. The terminal still resizes once, when
+  that lands.
 - A new session's terminal is under an empty page of its own colour until
   its program has drawn. A start still going after 0.75 s gets a small
   system spinner in the middle of the page. The page comes off in one cut,

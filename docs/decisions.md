@@ -1801,6 +1801,22 @@ Deeper records for single areas: `macos/docs/worktrees.md`,
   it came as a double-click and zoomed, and that a zoom and back at once
   came as a 3 and a 4. And it starts no drag, since the zoom has just moved
   the row under the pointer.
+- **2026-12-02. A zoom slides. The cut of 2026-11-26 is reversed for that
+  one change.** That entry said a zoom lands in one cut, and the slide was
+  refused whenever a zoom was part of the change, so a terminal would get
+  one new size. A double-click on a tab (and ⇧⌘↩, and the unzoom button,
+  the same toggle) now hands that change to the slide a pane already uses:
+  the timer, `Motion.opening` and `Motion.closing`, the same curve, the
+  dividers hidden while it moves, the rows in their final look from the
+  first frame. The zoomed split grows to fill the split area and the
+  others yield. The way back, the same toggle, returns those splits and
+  their shares. The terminal is still resized once, when the motion lands,
+  not on the frames in between. It is not system fullscreen, and it does
+  not cover the menu bar or the sidebar. What still cuts is what that
+  entry left as a cut: a session switch, an equalize, and a split made or
+  closed, including one that also ends a zoom. A zoom is still not saved.
+  `SplitSlide.slides` is the decision, so a test can ask it without the
+  window.
 
 ## Sidebar
 

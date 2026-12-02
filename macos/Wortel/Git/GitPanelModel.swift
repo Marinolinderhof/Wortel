@@ -1467,8 +1467,19 @@ final class GitPanelModel {
     /// down: along the top it is the Mac's, and zooms the window.) With one
     /// split on screen there is nothing to zoom, and it does nothing.
     func doubleClick(_ tab: SideTab, in region: TabRegion) {
-        if session?.workspace.peek == tab { return keep(tab) }
-        toggleZoom(region)
+        guard let session else { return }
+        let before = session.zoomedRegion
+        // Read while the zoom is still on: it answers with the zoomed part
+        // then, whatever a click on the titlebar or the sidebar last wrote.
+        let here = lastRegion
+        // The preview tab is kept inside `WorkspaceTabs.doubleClick`, and
+        // the zoom does not move. The rest is the same toggle as ⇧⌘↩.
+        change(session) { $0.doubleClick(tab, in: region) }
+        guard session.zoomedRegion != before else { return }
+        mirror(session, animated: false)
+        resolveCurrent()
+        lastRegion = session.zoomedRegion != nil ? region : here
+        focusFront(of: lastRegion)
     }
 
     /// Show one part of the main area alone, or all of them again

@@ -894,3 +894,43 @@ extension SplitLayout: Codable {
         try container.encode(root)
     }
 }
+
+/// Whether a change of the split area uses the pane slide.
+///
+/// A zoom that turns on or off, and nothing else, does: the same splits, the
+/// same shares, the same leaves hidden. The view then moves every leaf's
+/// frame the way it opens a pane. Opening the side column or the strip by
+/// hand still slides, and never while a zoom is part of that change. A
+/// session switch, an equalize, and a split that is made or closed do not:
+/// those land in one cut, so a terminal still gets one new size.
+enum SplitSlide {
+    static func slides(
+        sameSession: Bool,
+        layoutBefore: SplitLayout,
+        layout: SplitLayout,
+        hiddenBefore: Set<SplitLayout.Leaf>,
+        hidden: Set<SplitLayout.Leaf>,
+        zoomedBefore: SplitLayout.Leaf?,
+        zoomed: SplitLayout.Leaf?,
+        animatesSide: Bool,
+        animatesBottom: Bool
+    ) -> Bool {
+        guard sameSession else { return false }
+        if zoomed != zoomedBefore, layout == layoutBefore, hidden == hiddenBefore {
+            return true
+        }
+        // The column and the strip, opened by hand. Never with a zoom in
+        // the change: a zoom of its own already returned, and one that
+        // arrives with a split made or closed cuts.
+        guard zoomed == nil, zoomedBefore == nil else { return false }
+        let changed = shownFixed(layoutBefore, hidden: hiddenBefore)
+            .symmetricDifference(shownFixed(layout, hidden: hidden))
+        return (changed.contains(.side) && animatesSide)
+            || (changed.contains(.bottom) && animatesBottom)
+    }
+
+    /// The side column and the strip while they take room.
+    private static func shownFixed(_ layout: SplitLayout, hidden: Set<SplitLayout.Leaf>) -> Set<SplitLayout.Leaf> {
+        Set(layout.leaves.filter { ($0 == .side || $0 == .bottom) && !hidden.contains($0) })
+    }
+}

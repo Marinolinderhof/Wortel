@@ -231,29 +231,37 @@ final class MainAreaController: NSViewController {
         if !dead.isEmpty { onRowsChanged() }
     }
 
-    /// The side split and the strip as they were at the last sync, for
-    /// `slides`.
-    private var shownBefore = Set<SplitLayout.Leaf>()
+    /// The tree as it was at the last sync, for `slides`.
+    private var layoutBefore = SplitLayout()
+    private var hiddenBefore = Set<SplitLayout.Leaf>()
     private weak var sessionBefore: Session?
     private var zoomedBefore: TabRegion?
 
-    /// Whether this change slides: the side split or the strip opened by
-    /// hand (⌥⌘B, ⌘J, a tab opened there), as they always have. Not when
-    /// one goes with its last tab, which cuts (a close is mirrored without
-    /// animation), not a session switch, which is instant, and not with a
-    /// zoom in it.
+    /// Whether this change slides. A zoom that turns on or off, with the
+    /// same splits, does: the tree moves the frames the way a pane opens.
+    /// The side split or the strip opened by hand (⌥⌘B, ⌘J, a tab opened
+    /// there) still does, and never while a zoom is part of that change.
+    /// A session switch is instant. An equalize, and a split made or
+    /// closed, land in one cut. So does a column or strip that goes with
+    /// its last tab (a close is mirrored without animation).
     private func slides(zoomed: TabRegion?) -> Bool {
+        let layout = git.splitLayout
         let hidden = git.hiddenLeaves
-        let shown = Set(git.splitLayout.leaves.filter { ($0 == .side || $0 == .bottom) && !hidden.contains($0) })
-        defer {
-            shownBefore = shown
-            sessionBefore = git.session
-            zoomedBefore = zoomed
-        }
-        guard git.session === sessionBefore, zoomed == nil, zoomedBefore == nil else { return false }
-        let changed = shown.symmetricDifference(shownBefore)
-        return (changed.contains(.side) && git.animatesVisibilityChange)
-            || (changed.contains(.bottom) && git.animatesBottomChange)
+        let answer = SplitSlide.slides(
+            sameSession: git.session === sessionBefore,
+            layoutBefore: layoutBefore,
+            layout: layout,
+            hiddenBefore: hiddenBefore,
+            hidden: hidden,
+            zoomedBefore: zoomedBefore?.leaf,
+            zoomed: zoomed?.leaf,
+            animatesSide: git.animatesVisibilityChange,
+            animatesBottom: git.animatesBottomChange)
+        layoutBefore = layout
+        hiddenBefore = hidden
+        sessionBefore = git.session
+        zoomedBefore = zoomed
+        return answer
     }
 
     /// The side split and the strip, the first time this window lays them
